@@ -56,6 +56,9 @@ export default function App(): React.JSX.Element {
             onPick={ws.pick}
             onRemove={ws.remove}
             onInfo={ws.setInfo}
+            download={ws.download}
+            onAddLink={ws.addLink}
+            onCancelLink={ws.cancelLink}
           />
           <Preview
             resource={selected}

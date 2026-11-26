@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Workspace } from '../../../shared/types'
 
+/** A video being fetched from a link: its progress, or why it failed. */
+export type Download = { percent: number | null; error: string | null }
+
 type Api = {
   workspace: Workspace | null
   /** import files dropped from Finder */
@@ -10,13 +13,30 @@ type Api = {
   remove: (id: string) => void
   setInfo: (text: string) => void
   setPrompt: (text: string) => void
+  download: Download
+  /** fetch a video from a web link and import it */
+  addLink: (link: string) => void
+  cancelLink: () => void
 }
 
 /** Imported files, campaign info and prompt. The main process owns and saves them; this mirrors them for the UI. */
 export function useWorkspace(): Api {
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
+  const [download, setDownload] = useState<Download>({ percent: null, error: null })
   useEffect(() => {
     window.api.getWorkspace().then(setWorkspace)
+    return window.api.onDownload((e) => {
+      if (e.type === 'progress') setDownload({ percent: e.percent, error: null })
+      else if (e.type === 'error') setDownload({ percent: null, error: e.text })
+      else setDownload({ percent: null, error: null })
+      if (e.type === 'done') setWorkspace(e.workspace)
+    })
+  }, [])
+  const addLink = useCallback((link: string) => {
+    window.api.downloadLink(link)
+  }, [])
+  const cancelLink = useCallback(() => {
+    window.api.stopDownload()
   }, [])
   const importPaths = useCallback((paths: string[]) => {
     window.api.importFiles(paths).then(setWorkspace)
@@ -36,5 +56,5 @@ export function useWorkspace(): Api {
     setWorkspace((w) => w && { ...w, prompt })
     window.api.setPrompt(prompt)
   }, [])
-  return { workspace, importPaths, pick, remove, setInfo, setPrompt }
+  return { workspace, importPaths, pick, remove, setInfo, setPrompt, download, addLink, cancelLink }
 }

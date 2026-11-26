@@ -5,8 +5,10 @@ import type { Resource, Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
 import { Textarea } from '@renderer/components/ui/textarea'
+import type { Download } from '@renderer/hooks/useWorkspace'
 import { fmtSize } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { LinkImport } from './LinkImport'
 
 type Props = {
   workspace: Workspace | null
@@ -16,6 +18,9 @@ type Props = {
   onPick: () => void
   onRemove: (id: string) => void
   onInfo: (text: string) => void
+  download: Download
+  onAddLink: (link: string) => void
+  onCancelLink: () => void
 }
 
 function Thumb({ item }: { item: Resource }): React.JSX.Element {
@@ -99,6 +104,7 @@ function Row(props: {
 /** Left panel: the files to clip from, and the campaign info that goes with them. */
 export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.Element {
   const { workspace, selectedId, onSelect, onImportPaths, onPick, onRemove, onInfo } = props
+  const { download, onAddLink, onCancelLink } = props
   const [over, setOver] = useState(false)
   const resources = workspace?.resources ?? []
 
@@ -137,6 +143,8 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
           Browse
         </Button>
       </div>
+
+      <LinkImport download={download} onAdd={onAddLink} onCancel={onCancelLink} />
 
       <Tabs defaultValue="resources" className="flex min-h-0 flex-1 flex-col">
         <TabsList className="mx-2.5 grid grid-cols-2">
