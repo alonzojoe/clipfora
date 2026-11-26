@@ -1,4 +1,5 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { downloadLink, stopDownload } from './services/download'
 import { EXTENSIONS } from './services/media'
 import { getTheme, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
@@ -41,6 +42,11 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     })
     return r.canceled ? getWorkspace() : importFiles(r.filePaths)
   })
+  ipcMain.handle('download:start', (_e, link: unknown) => {
+    const w = getWin()
+    if (w) downloadLink(w, link)
+  })
+  ipcMain.handle('download:stop', () => stopDownload())
   ipcMain.handle('workspace:remove', (_e, id: unknown) => removeResource(id))
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))

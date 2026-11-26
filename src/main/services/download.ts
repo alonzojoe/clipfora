@@ -1,0 +1,84 @@
+import { app, type BrowserWindow } from 'electron'
+import type { ChildProcess } from 'node:child_process'
+import { existsSync, mkdirSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
+import type { DownloadEvent } from '../../shared/types'
+import { errorOf, progressOf, videoLink } from './link'
+import { loginShell, q } from './shell'
+import { importFiles } from './workspace'
+
+let child: ChildProcess | null = null
+
+/** Where videos fetched from a link are saved: ~/Movies/Clipfora/downloads. */
+const downloadsDir = (): string => join(app.getPath('videos'), 'Clipfora', 'downloads')
+
+/**
+ * Fetch a video from a link with yt-dlp, then import the file like a dropped one.
+ * Up to 1080p, H.264 + AAC in an mp4, so the preview and ffmpeg both read it. One download at a time.
+ */
+export function downloadLink(win: BrowserWindow, link: unknown): void {
+  const send = (e: DownloadEvent): void => {
+    if (!win.isDestroyed()) win.webContents.send('download:event', e)
+  }
+  const url = videoLink(link)
+  if (!url)
+    return send({
+      type: 'error',
+      text: 'That is not a web link. Paste one that starts with https://'
+    })
+  if (child) return send({ type: 'error', text: 'Another download is still running.' })
+
+  const dir = downloadsDir()
+  mkdirSync(dir, { recursive: true })
+  const args = [
+    '--no-playlist',
+    '--newline',
+    '--progress',
+    ...['-S', 'res:1080,vcodec:h264,acodec:m4a'],
+    ...['--merge-output-format', 'mp4'],
+    ...['-o', join(dir, '%(title).80B [%(id)s].%(ext)s')],
+    ...['--print', 'after_move:filepath'],
+    '--',
+    url
+  ]
+  const proc = loginShell(`yt-dlp ${args.map(q).join(' ')}`)
+  child = proc
+  send({ type: 'progress', percent: 0 })
+
+  let file = ''
+  let out = ''
+  let err = ''
+  proc.stdout?.on('data', (b: Buffer) => {
+    out += b.toString()
+    const lines = out.split('\n')
+    out = lines.pop() ?? ''
+    for (const line of lines) {
+      const percent = progressOf(line)
+      if (percent !== null) send({ type: 'progress', percent })
+      else if (isAbsolute(line.trim())) file = line.trim() // --print after_move:filepath
+    }
+  })
+  proc.stderr?.on('data', (b: Buffer) => {
+    err += b.toString()
+  })
+  proc.on('error', (e) => {
+    if (child === proc) child = null
+    send({ type: 'error', text: e.message })
+  })
+  proc.on('exit', (code, signal) => {
+    if (child === proc) child = null
+    if (signal) return send({ type: 'cancelled' })
+    if (code === 127)
+      return send({
+        type: 'error',
+        text: 'yt-dlp is not installed. In Terminal: brew install yt-dlp'
+      })
+    if (code !== 0 || !existsSync(file))
+      return send({ type: 'error', text: errorOf(err) || 'The download failed.' })
+    send({ type: 'done', workspace: importFiles([file]) })
+  })
+}
+
+export function stopDownload(): void {
+  child?.kill('SIGTERM')
+}

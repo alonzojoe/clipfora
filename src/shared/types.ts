@@ -20,3 +20,10 @@ export type Resource = {
 
 /** Everything the editor shows: imported files, the campaign info and the clipping prompt. */
 export type Workspace = { resources: Resource[]; info: string; prompt: string }
+
+/** Progress of a video being fetched from a link. `done` carries the workspace with the new file in it. */
+export type DownloadEvent =
+  | { type: 'progress'; percent: number }
+  | { type: 'done'; workspace: Workspace }
+  | { type: 'cancelled' }
+  | { type: 'error'; text: string }
