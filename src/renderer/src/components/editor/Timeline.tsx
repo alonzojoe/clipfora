@@ -1,6 +1,15 @@
 import { Captions, Loader2, Minus, Plus, X } from 'lucide-react'
 import type * as React from 'react'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import type { Caption } from '../../../../shared/srt'
 import type { Clip, Resource } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
@@ -116,13 +125,15 @@ function Handle(props: {
 /** Both edges of a range, as handles. */
 function Edges(props: {
   base: Range
+  /** what the edges belong to, for their labels */
+  name: string
   pps: number
   duration: number
   className?: string
   onDrag: (e: React.PointerEvent, base: Range, edge: 'start' | 'end') => void
   onChange: (r: Range) => void
 }): React.JSX.Element {
-  const { base, pps, duration, className, onDrag, onChange } = props
+  const { base, name, pps, duration, className, onDrag, onChange } = props
   return (
     <>
       {(['start', 'end'] as const).map((edge) => (
@@ -131,7 +142,7 @@ function Edges(props: {
           x={base[edge] * pps}
           at={base[edge]}
           max={duration}
-          label={edge === 'start' ? 'Start of the range' : 'End of the range'}
+          label={`${edge === 'start' ? 'Start' : 'End'} of ${name}`}
           className={className}
           onDrag={(e) => onDrag(e, base, edge)}
           onNudge={(by) => onChange(moveEdge(base, edge, base[edge] + by, duration))}
@@ -412,12 +423,17 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                     width: Math.max(6, (range.end - range.start) * pps)
                   }}
                 >
-                  <span className="truncate">New clip</span>
+                  <span className="truncate">
+                    {range.clipId
+                      ? `Trim · ${clips.find((c) => c.id === range.clipId)?.title ?? ''}`
+                      : 'New clip'}
+                  </span>
                 </div>
               )}
               {range && duration > 0 && (
                 <Edges
                   base={range}
+                  name="the range"
                   pps={pps}
                   duration={duration}
                   onDrag={dragEdge}
@@ -425,20 +441,33 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                 />
               )}
               {duration > 0 &&
-                clips.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    title={`${c.title} · click to jump here, double-click to open the clip`}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => onSeek(c.start)}
-                    onDoubleClick={() => onOpenClip(c.id)}
-                    className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-primary/60 bg-primary/20 px-2 text-left font-medium text-xs hover:bg-primary/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
-                    style={{ left: c.start * pps, width: Math.max(6, (c.end - c.start) * pps) }}
-                  >
-                    <span className="truncate">{c.title}</span>
-                  </button>
-                ))}
+                clips
+                  // the clip being trimmed is drawn as the range instead
+                  .filter((c) => c.id !== range?.clipId)
+                  .map((c) => (
+                    <Fragment key={c.id}>
+                      <button
+                        type="button"
+                        title={`${c.title} · click to jump here, double-click to open the clip`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => onSeek(c.start)}
+                        onDoubleClick={() => onOpenClip(c.id)}
+                        className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-primary/60 bg-primary/20 px-2 text-left font-medium text-xs hover:bg-primary/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                        style={{ left: c.start * pps, width: Math.max(6, (c.end - c.start) * pps) }}
+                      >
+                        <span className="truncate">{c.title}</span>
+                      </button>
+                      <Edges
+                        base={{ clipId: c.id, start: c.start, end: c.end }}
+                        name={c.title}
+                        pps={pps}
+                        duration={duration}
+                        className="bg-primary/40 hover:bg-primary"
+                        onDrag={dragEdge}
+                        onChange={setRange}
+                      />
+                    </Fragment>
+                  ))}
             </div>
           </div>
 
