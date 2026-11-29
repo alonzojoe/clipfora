@@ -17,6 +17,7 @@ import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
 import type { Transcribing } from '@renderer/hooks/useTranscript'
 import { clamp, fmtTime } from '@renderer/lib/format'
+import { snap } from '@renderer/lib/snap'
 import { cn } from '@renderer/lib/utils'
 
 const HEADER = 120
@@ -221,6 +222,11 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     window.addEventListener('pointerup', up)
   }
 
+  // range edges land on caption boundaries (sentence breaks) when one is within 8px; Option drags freely
+  const breaks = useMemo(() => captions.flatMap((c) => [c.start, c.end]), [captions])
+  const snapped = (t: number, free: boolean): number =>
+    free || pps <= 0 ? t : snap(t, breaks, 8 / pps)
+
   // drag on the empty clips track to mark a new clip; a plain click still jumps there
   const mark = (e: React.PointerEvent): void => {
     if (e.button !== 0 || duration <= 0) return
@@ -230,7 +236,9 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
       const to = timeAt(ev.clientX)
       if (!marked && Math.abs(to - from) < MIN_RANGE) return
       marked = true
-      setRange({ clipId: null, start: Math.min(from, to), end: Math.max(from, to) })
+      const a = snapped(Math.min(from, to), ev.altKey)
+      const b = snapped(Math.max(from, to), ev.altKey)
+      if (b - a >= MIN_RANGE) setRange({ clipId: null, start: a, end: b })
     }
     const up = (): void => {
       window.removeEventListener('pointermove', move)
@@ -246,7 +254,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     if (e.button !== 0) return
     setRange(base)
     const move = (ev: PointerEvent): void =>
-      setRange(moveEdge(base, edge, timeAt(ev.clientX), duration))
+      setRange(moveEdge(base, edge, snapped(timeAt(ev.clientX), ev.altKey), duration))
     const up = (): void => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
