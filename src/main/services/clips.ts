@@ -1,0 +1,66 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { basename, join, relative, sep } from 'node:path'
+import type { Clip } from '../../shared/types'
+import { clipforaDir } from './home'
+import { kindOf } from './media'
+
+const clipsDir = (): string => join(clipforaDir(), 'clips')
+
+const idOf = (path: string): string => Buffer.from(path).toString('base64url')
+
+/** One entry of a clips.json the agent wrote. Checked field by field: the file is not ours. */
+type Entry = { file?: unknown; start?: unknown; end?: unknown; title?: unknown }
+
+/**
+ * A manifest entry → a clip, or null when it is not usable. `file` must be a plain file name of a video that
+ * exists in the manifest's own folder, so a manifest can never point the app at a file somewhere else.
+ */
+export function toClip(dir: string, source: unknown, entry: Entry): Clip | null {
+  const { file, start, end, title } = entry
+  if (typeof file !== 'string' || file !== basename(file) || kindOf(file) !== 'video') return null
+  if (typeof start !== 'number' || typeof end !== 'number' || !(end > start) || start < 0)
+    return null
+  const path = join(dir, file)
+  if (!existsSync(path) || !statSync(path).isFile()) return null
+  return {
+    id: idOf(path),
+    path,
+    name: file,
+    title: typeof title === 'string' && title.trim() ? title.trim().slice(0, 200) : file,
+    source: typeof source === 'string' ? source : '',
+    start,
+    end,
+    size: statSync(path).size,
+    url: `clip://clip/${idOf(path)}`
+  }
+}
+
+/** Every finished clip: each folder in ~/Movies/Clipfora/clips holds one source's clips and their clips.json. */
+export function listClips(): Clip[] {
+  const root = clipsDir()
+  if (!existsSync(root)) return []
+  return readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
+    .flatMap((d) => {
+      const dir = join(root, d.name)
+      try {
+        const m = JSON.parse(readFileSync(join(dir, 'clips.json'), 'utf8')) as {
+          source?: unknown
+          clips?: unknown
+        }
+        const entries = Array.isArray(m.clips) ? (m.clips as Entry[]) : []
+        return entries.map((e) => toClip(dir, m.source, e ?? {})).filter((c) => c !== null)
+      } catch {
+        return [] // no manifest yet, or one still being written
+      }
+    })
+}
+
+/** The path behind clip://clip/<id>: only video files inside the clips folder. */
+export function clipPath(id: unknown): string | null {
+  if (typeof id !== 'string') return null
+  const path = Buffer.from(id, 'base64url').toString()
+  const rel = relative(clipsDir(), path)
+  if (!rel || rel.startsWith('..') || rel.split(sep).some((p) => p.startsWith('.'))) return null
+  return kindOf(path) === 'video' && existsSync(path) ? path : null
+}
