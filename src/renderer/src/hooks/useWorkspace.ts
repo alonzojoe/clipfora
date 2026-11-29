@@ -6,6 +6,8 @@ export type Download = { percent: number | null; error: string | null }
 
 type Api = {
   workspace: Workspace | null
+  /** read it again from disk, for when the agent has written new clips */
+  reload: () => void
   /** import files dropped from Finder */
   importPaths: (paths: string[]) => void
   /** open the file picker */
@@ -38,6 +40,9 @@ export function useWorkspace(): Api {
   const cancelLink = useCallback(() => {
     window.api.stopDownload()
   }, [])
+  const reload = useCallback(() => {
+    window.api.getWorkspace().then(setWorkspace)
+  }, [])
   const importPaths = useCallback((paths: string[]) => {
     window.api.importFiles(paths).then(setWorkspace)
   }, [])
@@ -56,5 +61,16 @@ export function useWorkspace(): Api {
     setWorkspace((w) => w && { ...w, prompt })
     window.api.setPrompt(prompt)
   }, [])
-  return { workspace, importPaths, pick, remove, setInfo, setPrompt, download, addLink, cancelLink }
+  return {
+    workspace,
+    reload,
+    importPaths,
+    pick,
+    remove,
+    setInfo,
+    setPrompt,
+    download,
+    addLink,
+    cancelLink
+  }
 }
