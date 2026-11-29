@@ -1,0 +1,142 @@
+import type { BrowserWindow } from 'electron'
+import type { ChildProcess } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { buildBrief } from '../../shared/brief'
+import type { ChatEvent } from '../../shared/types'
+import guide from '../agent/guide.md?raw'
+import { clipforaDir, ffmpegBin } from './home'
+import { loginShell, q } from './shell'
+import { getWorkspace } from './workspace'
+
+/**
+ * The only commands the agent may run. Headless Claude Code cannot ask for permission, so anything not listed
+ * here is refused: media tools only, no scripts and no arbitrary code.
+ */
+const allowed = (): string[] =>
+  [...new Set(['ffmpeg', ffmpegBin(), 'ffprobe', 'whisper-cli', 'yt-dlp', 'ls', 'mkdir'])].map(
+    (c) => `Bash(${c}:*)`
+  )
+
+/** The parts of Claude Code's `--output-format stream-json` lines that the app reads. */
+type StreamPart =
+  | { type: 'text'; text?: string }
+  | { type: 'tool_use'; name: string; input?: Record<string, unknown> }
+type StreamMessage = {
+  type: 'system' | 'assistant' | 'user' | 'result'
+  session_id?: string
+  message?: { content?: StreamPart[] }
+  is_error?: boolean
+  result?: string
+  subtype?: string
+}
+
+let child: ChildProcess | null = null
+let sessionId: string | null = null
+let n = 0
+
+const brief = (input: Record<string, unknown> = {}): string => {
+  const v = input.command ?? input.file_path ?? input.pattern ?? input.path ?? input.description
+  return typeof v === 'string'
+    ? v.split('\n')[0].slice(0, 140)
+    : JSON.stringify(input).slice(0, 140)
+}
+
+/** Create ~/Movies/Clipfora and refresh the agent's instructions there. The guide belongs to the app, not the user. */
+function prepare(): string {
+  const dir = clipforaDir()
+  for (const sub of ['clips', 'work', 'models']) mkdirSync(join(dir, sub), { recursive: true })
+  writeFileSync(join(dir, 'CLAUDE.md'), guide.replaceAll('{{ffmpeg}}', ffmpegBin()))
+  return dir
+}
+
+/**
+ * The clipping agent is Claude Code running headless in ~/Movies/Clipfora (`claude -p … --output-format
+ * stream-json`), on the user's own Claude login. It reads the guide the app writes there, cuts with the media
+ * tools above and leaves its clips in clips/. A follow-up message resumes the same session.
+ */
+export function sendChat(
+  win: BrowserWindow,
+  message: unknown,
+  openPath: unknown,
+  fresh: unknown
+): string {
+  stopChat()
+  if (fresh) sessionId = null
+  const id = `chat-${++n}`
+  const send = (e: ChatEvent): void => {
+    if (!win.isDestroyed()) win.webContents.send('chat:event', e)
+  }
+  if (typeof message !== 'string' || !message.trim()) {
+    send({ id, type: 'done', ok: false })
+    return id
+  }
+  const { info, resources } = getWorkspace()
+  const open =
+    typeof openPath === 'string' && openPath ? `\n\nOpen in the preview right now: ${openPath}` : ''
+  const prompt = buildBrief(info, resources, message) + open
+  const args = [
+    'claude -p',
+    q(prompt),
+    '--output-format stream-json --verbose',
+    '--permission-mode acceptEdits',
+    // the user's own hooks, plugins and rules are for their coding sessions, not for this agent
+    '--setting-sources project,local',
+    `--allowedTools ${allowed().map(q).join(' ')}`,
+    sessionId ? `--resume ${q(sessionId)}` : ''
+  ].join(' ')
+  const proc = loginShell(args, { cwd: prepare() })
+  child = proc
+  let buf = ''
+  let errText = ''
+  proc.stdout?.on('data', (b: Buffer) => {
+    buf += b.toString()
+    const lines = buf.split('\n')
+    buf = lines.pop() ?? ''
+    for (const line of lines) {
+      let m: StreamMessage
+      try {
+        m = JSON.parse(line) as StreamMessage
+      } catch {
+        continue // not a JSON line (a shell banner, a blank line)
+      }
+      if (m.session_id) sessionId = m.session_id
+      if (m.type === 'assistant') {
+        for (const part of m.message?.content ?? []) {
+          if (part.type === 'text' && part.text?.trim()) send({ id, type: 'text', text: part.text })
+          if (part.type === 'tool_use')
+            send({ id, type: 'tool', name: part.name, detail: brief(part.input) })
+        }
+      } else if (m.type === 'result') {
+        if (m.is_error)
+          send({ id, type: 'error', text: String(m.result ?? m.subtype ?? 'Claude Code stopped') })
+        send({ id, type: 'done', ok: !m.is_error })
+      }
+    }
+  })
+  proc.stderr?.on('data', (b: Buffer) => {
+    errText += b.toString()
+  })
+  proc.on('exit', (code, signal) => {
+    if (child === proc) child = null
+    if (signal) return send({ id, type: 'done', ok: false }) // stopped by the user
+    if (code !== 0) {
+      const missing =
+        code === 127
+          ? 'Claude Code is not installed. In Terminal: npm install -g @anthropic-ai/claude-code'
+          : ''
+      send({
+        id,
+        type: 'error',
+        text: missing || errText.trim().slice(-800) || `claude exited with code ${code}`
+      })
+      send({ id, type: 'done', ok: false })
+    }
+  })
+  return id
+}
+
+export function stopChat(): void {
+  child?.kill('SIGTERM')
+  child = null
+}
