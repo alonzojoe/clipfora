@@ -1,4 +1,5 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
 import { EXTENSIONS } from './services/media'
@@ -55,6 +56,11 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     const path = resourcePath(id) ?? clipPath(id)
     if (path) shell.showItemInFolder(path)
   })
+  ipcMain.handle('chat:send', (_e, message: unknown, openPath: unknown, fresh: unknown) => {
+    const w = getWin()
+    return w ? sendChat(w, message, openPath, fresh) : ''
+  })
+  ipcMain.handle('chat:stop', () => stopChat())
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
   })
