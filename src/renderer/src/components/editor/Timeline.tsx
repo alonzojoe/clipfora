@@ -7,7 +7,7 @@ import { Button } from '@renderer/components/ui/button'
 import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
 import type { Transcribing } from '@renderer/hooks/useTranscript'
-import { clamp } from '@renderer/lib/format'
+import { clamp, fmtTime } from '@renderer/lib/format'
 
 const HEADER = 120
 const RULER = 24
@@ -35,6 +35,12 @@ type Props = {
   onTranscribe: () => void
   onStopTranscribe: () => void
 }
+
+/** A stretch of the open file marked on the clips track: a new clip, or a new length for the clip `clipId`. */
+export type Range = { clipId: string | null; start: number; end: number }
+
+/** The shortest range a drag makes, in seconds; anything shorter counts as a click. */
+const MIN_RANGE = 0.5
 
 const label = (s: number, long: boolean): string =>
   long ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${s}s`
@@ -78,6 +84,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   const { resource, clock, duration, onSeek, clips, onOpenClip, captions } = props
   const { canTranscribe, transcribing, onTranscribe, onStopTranscribe } = props
   const [zoom, setZoom] = useState(1)
+  const [range, setRange] = useState<Range | null>(null)
   const [viewW, setViewW] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
   const keepInView = useCallback((x: number): void => {
@@ -126,6 +133,26 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     window.addEventListener('pointerup', up)
   }
 
+  // drag on the empty clips track to mark a new clip; a plain click still jumps there
+  const mark = (e: React.PointerEvent): void => {
+    if (e.button !== 0 || duration <= 0) return
+    const from = timeAt(e.clientX)
+    let marked = false
+    const move = (ev: PointerEvent): void => {
+      const to = timeAt(ev.clientX)
+      if (!marked && Math.abs(to - from) < MIN_RANGE) return
+      marked = true
+      setRange({ clipId: null, start: Math.min(from, to), end: Math.max(from, to) })
+    }
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      if (!marked) onSeek(from)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
   return (
     <section aria-label="Timeline" className="flex h-[234px] shrink-0 flex-col border-t bg-panel">
       <div className="flex h-10 shrink-0 items-center gap-2 border-subtle border-b px-3">
@@ -162,6 +189,24 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </span>
         )}
         <div className="flex-1" />
+        {range && (
+          <span className="flex items-center gap-1.5 text-xs">
+            <span className="tabular font-mono">
+              {fmtTime(range.start)} → {fmtTime(range.end)}
+            </span>
+            <span className="text-muted-foreground">{(range.end - range.start).toFixed(1)} s</span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Clear the marked range"
+              title="Clear"
+              onClick={() => setRange(null)}
+            >
+              <X />
+            </Button>
+            <span className="mx-1 h-4 w-px bg-border" />
+          </span>
+        )}
         <span className="text-muted-foreground text-xs">Zoom</span>
         <Button
           variant="ghost"
@@ -264,11 +309,22 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
 
           <div className="flex h-11 border-subtle border-b">
             <TrackHeader name="Clips" dot="bg-primary" />
-            <div className="relative" style={{ width }} onPointerDown={scrub}>
-              {clips.length === 0 && (
-                <span className="absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
-                  Clips cut from this file show up here
+            <div className="relative cursor-crosshair" style={{ width }} onPointerDown={mark}>
+              {clips.length === 0 && !range && (
+                <span className="pointer-events-none absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
+                  Drag here to mark a new clip. Finished clips show up here too.
                 </span>
+              )}
+              {range && duration > 0 && (
+                <div
+                  className="pointer-events-none absolute top-1 z-10 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-primary border-dashed bg-primary/10 px-2 font-medium text-xs"
+                  style={{
+                    left: range.start * pps,
+                    width: Math.max(6, (range.end - range.start) * pps)
+                  }}
+                >
+                  <span className="truncate">New clip</span>
+                </div>
               )}
               {duration > 0 &&
                 clips.map((c) => (
