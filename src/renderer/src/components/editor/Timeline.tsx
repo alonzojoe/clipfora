@@ -1,4 +1,4 @@
-import { Captions, Loader2, Minus, Plus, X } from 'lucide-react'
+import { Captions, Loader2, Minus, Plus, Send, X } from 'lucide-react'
 import type * as React from 'react'
 import {
   Fragment,
@@ -44,6 +44,8 @@ type Props = {
   transcribing: Transcribing
   onTranscribe: () => void
   onStopTranscribe: () => void
+  /** hand a marked range to the clipping prompt */
+  onUseRange: (r: Range) => void
 }
 
 /** A stretch of the open file marked on the clips track: a new clip, or a new length for the clip `clipId`. */
@@ -168,7 +170,7 @@ function TrackHeader({ name, dot }: { name: string; dot: string }): React.JSX.El
 /** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. At zoom 1 the whole file fits. */
 export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
   const { resource, clock, duration, onSeek, clips, onOpenClip, captions } = props
-  const { canTranscribe, transcribing, onTranscribe, onStopTranscribe } = props
+  const { canTranscribe, transcribing, onTranscribe, onStopTranscribe, onUseRange } = props
   const [zoom, setZoom] = useState(1)
   const [range, setRange] = useState<Range | null>(null)
   const [viewW, setViewW] = useState(0)
@@ -295,6 +297,16 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
               {fmtTime(range.start)} → {fmtTime(range.end)}
             </span>
             <span className="text-muted-foreground">{(range.end - range.start).toFixed(1)} s</span>
+            <Button
+              size="sm"
+              onClick={() => {
+                onUseRange(range)
+                setRange(null)
+              }}
+            >
+              <Send />
+              {range.clipId ? 'Remake in prompt' : 'Use in prompt'}
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
