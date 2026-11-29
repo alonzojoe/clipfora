@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { TranscribeEvent } from '../../shared/types'
 import { clipforaDir, ffmpegBin, transcriptPath } from './home'
-import { loginShell, q } from './shell'
+import { loginShell, q, stopGroup } from './shell'
 import { getWorkspace, resourcePath } from './workspace'
 
 let child: ChildProcess | null = null
@@ -41,7 +41,7 @@ export function transcribe(win: BrowserWindow, id: unknown): void {
     `${q(ffmpegBin())} -v error -y -i ${q(path)} -vn -ar 16000 -ac 1 -c:a pcm_s16le ${q(wav)}`,
     `whisper-cli -m ${q(modelPath())} -f ${q(wav)} -l en -np -pp -osrt -of ${q(part)}`
   ].join(' && ')
-  const proc = loginShell(cmd)
+  const proc = loginShell(cmd, { detached: true })
   child = proc
   send({ id: key, type: 'progress', percent: 0 })
 
@@ -88,5 +88,5 @@ export function transcribe(win: BrowserWindow, id: unknown): void {
 }
 
 export function stopTranscribe(): void {
-  child?.kill('SIGTERM')
+  stopGroup(child)
 }

@@ -14,3 +14,13 @@ export function loginShell(cmd: string, opts: SpawnOptions = {}): ChildProcess {
     env: { ...process.env, FORCE_COLOR: '0', ...opts.env }
   })
 }
+
+/** A job run in its own process group (spawned with `detached: true`), so stopping it ends every command in it. */
+export function stopGroup(proc: ChildProcess | null): void {
+  if (!proc?.pid) return
+  try {
+    process.kill(-proc.pid, 'SIGTERM')
+  } catch {
+    proc.kill('SIGTERM') // the group is already gone
+  }
+}
