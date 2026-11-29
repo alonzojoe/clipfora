@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 import type * as React from 'react'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Resource } from '../../../../shared/types'
+import type { Clip, Resource } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
@@ -21,6 +21,10 @@ type Props = {
   clock: Clock
   duration: number
   onSeek: (t: number) => void
+  /** finished clips cut from the open file, drawn where they sit in it */
+  clips: Clip[]
+  /** open a finished clip in the preview */
+  onOpenClip: (id: string) => void
 }
 
 const label = (s: number, long: boolean): string =>
@@ -48,12 +52,8 @@ function Playhead(props: {
 }
 
 /** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. At zoom 1 the whole file fits. */
-export const Timeline = memo(function Timeline({
-  resource,
-  clock,
-  duration,
-  onSeek
-}: Props): React.JSX.Element {
+export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
+  const { resource, clock, duration, onSeek, clips, onOpenClip } = props
   const [zoom, setZoom] = useState(1)
   const [viewW, setViewW] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
@@ -104,7 +104,7 @@ export const Timeline = memo(function Timeline({
   }
 
   return (
-    <section aria-label="Timeline" className="flex h-[150px] shrink-0 flex-col border-t bg-panel">
+    <section aria-label="Timeline" className="flex h-[190px] shrink-0 flex-col border-t bg-panel">
       <div className="flex h-10 shrink-0 items-center gap-2 border-subtle border-b px-3">
         <span className="font-semibold text-xs">Timeline</span>
         <div className="flex-1" />
@@ -184,6 +184,38 @@ export const Timeline = memo(function Timeline({
                   Open a video or audio file to see it here
                 </span>
               )}
+            </div>
+          </div>
+
+          <div className="flex h-11 border-subtle border-b">
+            <div
+              className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel px-3 font-medium"
+              style={{ width: HEADER }}
+            >
+              <span className="h-2 w-2 rounded-sm bg-primary" />
+              Clips
+            </div>
+            <div className="relative" style={{ width }} onPointerDown={scrub}>
+              {clips.length === 0 && (
+                <span className="absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
+                  Clips cut from this file show up here
+                </span>
+              )}
+              {duration > 0 &&
+                clips.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    title={`${c.title} · click to jump here, double-click to open the clip`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => onSeek(c.start)}
+                    onDoubleClick={() => onOpenClip(c.id)}
+                    className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-primary/60 bg-primary/20 px-2 text-left font-medium text-xs hover:bg-primary/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                    style={{ left: c.start * pps, width: Math.max(6, (c.end - c.start) * pps) }}
+                  >
+                    <span className="truncate">{c.title}</span>
+                  </button>
+                ))}
             </div>
           </div>
 

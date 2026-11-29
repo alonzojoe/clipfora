@@ -33,6 +33,8 @@ export default function App(): React.JSX.Element {
     : null
   // nothing picked yet (or the picked file was removed): show the first one
   const selected = asResource ?? resources.find((r) => r.id === selectedId) ?? resources[0] ?? null
+  // on the timeline of a source: the clips that were cut from it
+  const cuts = clip || !selected ? [] : clips.filter((c) => c.source === selected.path)
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
 
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
@@ -86,7 +88,14 @@ export default function App(): React.JSX.Element {
           />
           <PromptPanel workspace={ws.workspace} onPrompt={ws.setPrompt} />
         </div>
-        <Timeline resource={playable} clock={clock} duration={duration} onSeek={seek} />
+        <Timeline
+          resource={playable}
+          clock={clock}
+          duration={duration}
+          onSeek={seek}
+          clips={cuts}
+          onOpenClip={setSelectedId}
+        />
       </div>
     </TooltipProvider>
   )
