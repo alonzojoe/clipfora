@@ -8,6 +8,7 @@ import { Timeline } from '@renderer/components/editor/Timeline'
 import { TitleBar } from '@renderer/components/editor/TitleBar'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
 import { usePlayer } from '@renderer/hooks/usePlayer'
+import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
 
 /** One frame at 30 fps, the step of the arrow keys. */
@@ -39,6 +40,7 @@ export default function App(): React.JSX.Element {
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
 
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
+  const transcript = useTranscript(playable, ws.reload)
 
   // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), unless typing
   useEffect(() => {
@@ -101,6 +103,7 @@ export default function App(): React.JSX.Element {
           onSeek={seek}
           clips={cuts}
           onOpenClip={setSelectedId}
+          captions={transcript.captions}
         />
       </div>
     </TooltipProvider>

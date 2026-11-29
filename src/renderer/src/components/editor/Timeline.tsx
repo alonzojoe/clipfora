@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 import type * as React from 'react'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { Caption } from '../../../../shared/srt'
 import type { Clip, Resource } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Slider } from '@renderer/components/ui/slider'
@@ -25,6 +26,8 @@ type Props = {
   clips: Clip[]
   /** open a finished clip in the preview */
   onOpenClip: (id: string) => void
+  /** what is said where in the open file, empty until it is transcribed */
+  captions: Caption[]
 }
 
 const label = (s: number, long: boolean): string =>
@@ -66,7 +69,7 @@ function TrackHeader({ name, dot }: { name: string; dot: string }): React.JSX.El
 
 /** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. At zoom 1 the whole file fits. */
 export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
-  const { resource, clock, duration, onSeek, clips, onOpenClip } = props
+  const { resource, clock, duration, onSeek, clips, onOpenClip, captions } = props
   const [zoom, setZoom] = useState(1)
   const [viewW, setViewW] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
@@ -117,7 +120,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   }
 
   return (
-    <section aria-label="Timeline" className="flex h-[190px] shrink-0 flex-col border-t bg-panel">
+    <section aria-label="Timeline" className="flex h-[234px] shrink-0 flex-col border-t bg-panel">
       <div className="flex h-10 shrink-0 items-center gap-2 border-subtle border-b px-3">
         <span className="font-semibold text-xs">Timeline</span>
         <div className="flex-1" />
@@ -191,6 +194,33 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                   Open a video or audio file to see it here
                 </span>
               )}
+            </div>
+          </div>
+
+          <div className="flex h-11 border-subtle border-b">
+            <TrackHeader name="Captions" dot="bg-muted-foreground" />
+            <div className="relative" style={{ width }} onPointerDown={scrub}>
+              {captions.length === 0 && (
+                <span className="absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
+                  {resource
+                    ? 'Transcribe this file to see what is said where'
+                    : 'Captions show up here'}
+                </span>
+              )}
+              {duration > 0 &&
+                captions.map((c) => (
+                  <button
+                    key={`${c.start}-${c.end}`}
+                    type="button"
+                    title={c.text}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => onSeek(c.start)}
+                    className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-border bg-secondary px-1.5 text-left text-xs hover:border-primary/60 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                    style={{ left: c.start * pps, width: Math.max(3, (c.end - c.start) * pps) }}
+                  >
+                    <span className="truncate">{c.text}</span>
+                  </button>
+                ))}
             </div>
           </div>
 
