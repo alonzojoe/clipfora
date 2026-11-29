@@ -43,6 +43,12 @@ export type Range = { clipId: string | null; start: number; end: number }
 /** The shortest range a drag makes, in seconds; anything shorter counts as a click. */
 const MIN_RANGE = 0.5
 
+/** `base` with one edge at `t`, kept inside the file and at least MIN_RANGE long. */
+const moveEdge = (base: Range, edge: 'start' | 'end', t: number, duration: number): Range =>
+  edge === 'start'
+    ? { ...base, start: clamp(t, 0, base.end - MIN_RANGE) }
+    : { ...base, end: clamp(t, base.start + MIN_RANGE, duration) }
+
 const label = (s: number, long: boolean): string =>
   long ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${s}s`
 
@@ -104,6 +110,34 @@ function Handle(props: {
       )}
       style={{ left: x - 4 }}
     />
+  )
+}
+
+/** Both edges of a range, as handles. */
+function Edges(props: {
+  base: Range
+  pps: number
+  duration: number
+  className?: string
+  onDrag: (e: React.PointerEvent, base: Range, edge: 'start' | 'end') => void
+  onChange: (r: Range) => void
+}): React.JSX.Element {
+  const { base, pps, duration, className, onDrag, onChange } = props
+  return (
+    <>
+      {(['start', 'end'] as const).map((edge) => (
+        <Handle
+          key={edge}
+          x={base[edge] * pps}
+          at={base[edge]}
+          max={duration}
+          label={edge === 'start' ? 'Start of the range' : 'End of the range'}
+          className={className}
+          onDrag={(e) => onDrag(e, base, edge)}
+          onNudge={(by) => onChange(moveEdge(base, edge, base[edge] + by, duration))}
+        />
+      ))}
+    </>
   )
 }
 
@@ -194,17 +228,12 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     window.addEventListener('pointerup', up)
   }
 
-  /** `base` with one edge at `t`, kept inside the file and at least MIN_RANGE long */
-  const moveEdge = (base: Range, edge: 'start' | 'end', t: number): Range =>
-    edge === 'start'
-      ? { ...base, start: clamp(t, 0, base.end - MIN_RANGE) }
-      : { ...base, end: clamp(t, base.start + MIN_RANGE, duration) }
-
   const dragEdge = (e: React.PointerEvent, base: Range, edge: 'start' | 'end'): void => {
     e.stopPropagation()
     if (e.button !== 0) return
     setRange(base)
-    const move = (ev: PointerEvent): void => setRange(moveEdge(base, edge, timeAt(ev.clientX)))
+    const move = (ev: PointerEvent): void =>
+      setRange(moveEdge(base, edge, timeAt(ev.clientX), duration))
     const up = (): void => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
@@ -212,21 +241,6 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
   }
-
-  /** Both edges of `base`, as handles. */
-  const handles = (base: Range, className?: string): React.JSX.Element[] =>
-    (['start', 'end'] as const).map((edge) => (
-      <Handle
-        key={edge}
-        x={base[edge] * pps}
-        at={base[edge]}
-        max={duration}
-        label={edge === 'start' ? 'Start of the range' : 'End of the range'}
-        className={className}
-        onDrag={(e) => dragEdge(e, base, edge)}
-        onNudge={(by) => setRange(moveEdge(base, edge, base[edge] + by))}
-      />
-    ))
 
   return (
     <section aria-label="Timeline" className="flex h-[234px] shrink-0 flex-col border-t bg-panel">
@@ -401,7 +415,15 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                   <span className="truncate">New clip</span>
                 </div>
               )}
-              {range && duration > 0 && handles(range)}
+              {range && duration > 0 && (
+                <Edges
+                  base={range}
+                  pps={pps}
+                  duration={duration}
+                  onDrag={dragEdge}
+                  onChange={setRange}
+                />
+              )}
               {duration > 0 &&
                 clips.map((c) => (
                   <button
