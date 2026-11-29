@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { ThemeSource, ThemeState, Workspace } from '../shared/types'
+import type { ChatEvent, DownloadEvent, ThemeSource, ThemeState, Workspace } from '../shared/types'
 
 // Theme before first paint: ask main for the saved theme synchronously, then tag <html> the moment the parser
 // creates it (the preload runs before it exists). CSS reads html.dark / html.light, so nothing flashes.
@@ -31,10 +31,30 @@ const api = {
     ipcRenderer.invoke('workspace:import', paths),
   /** open the macOS file picker, then import what was chosen */
   pickFiles: (): Promise<Workspace> => ipcRenderer.invoke('workspace:pick'),
+  /** fetch a video from a web link (yt-dlp), then import it; progress arrives through onDownload */
+  downloadLink: (link: string): Promise<void> => ipcRenderer.invoke('download:start', link),
+  stopDownload: (): Promise<void> => ipcRenderer.invoke('download:stop'),
+  onDownload: (cb: (e: DownloadEvent) => void): (() => void) => {
+    const fn = (_: unknown, e: DownloadEvent): void => cb(e)
+    ipcRenderer.on('download:event', fn)
+    return () => ipcRenderer.removeListener('download:event', fn)
+  },
   removeResource: (id: string): Promise<Workspace> => ipcRenderer.invoke('workspace:remove', id),
   setInfo: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setInfo', text),
   setPrompt: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setPrompt', text),
-  /** show an imported file in Finder */
+  /**
+   * send a message to the clipping agent; its work arrives through onChat. `openPath` is the file in the preview,
+   * `fresh` starts a new conversation. Returns the id its events carry.
+   */
+  chat: (message: string, openPath: string | null, fresh: boolean): Promise<string> =>
+    ipcRenderer.invoke('chat:send', message, openPath, fresh),
+  stopChat: (): Promise<void> => ipcRenderer.invoke('chat:stop'),
+  onChat: (cb: (e: ChatEvent) => void): (() => void) => {
+    const fn = (_: unknown, e: ChatEvent): void => cb(e)
+    ipcRenderer.on('chat:event', fn)
+    return () => ipcRenderer.removeListener('chat:event', fn)
+  },
+  /** show an imported file or a finished clip in Finder */
   reveal: (id: string): Promise<void> => ipcRenderer.invoke('resource:reveal', id),
   copyText: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:write', text),
   /** absolute path of a file dropped from Finder */

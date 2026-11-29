@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import type { Resource } from '../../../shared/types'
+import { fmtSize, fmtTime } from '../renderer/src/lib/format'
 import { buildBrief } from './brief'
-import { fmtSize, fmtTime } from './format'
+import type { Resource } from './types'
 
 const file = (path: string, missing = false): Resource => ({
   id: path,

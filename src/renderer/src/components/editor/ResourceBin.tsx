@@ -1,12 +1,14 @@
-import { FileAudio, FileVideo, FolderOpen, ImageIcon, Upload, X } from 'lucide-react'
+import { FileAudio, FileVideo, FolderOpen, ImageIcon, Scissors, Upload, X } from 'lucide-react'
 import type * as React from 'react'
 import { memo, useState } from 'react'
-import type { Resource, Workspace } from '../../../../shared/types'
+import type { Clip, Resource, Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
 import { Textarea } from '@renderer/components/ui/textarea'
-import { fmtSize } from '@renderer/lib/format'
+import type { Download } from '@renderer/hooks/useWorkspace'
+import { fmtSize, fmtTime } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { LinkImport } from './LinkImport'
 
 type Props = {
   workspace: Workspace | null
@@ -16,6 +18,9 @@ type Props = {
   onPick: () => void
   onRemove: (id: string) => void
   onInfo: (text: string) => void
+  download: Download
+  onAddLink: (link: string) => void
+  onCancelLink: () => void
 }
 
 function Thumb({ item }: { item: Resource }): React.JSX.Element {
@@ -96,11 +101,58 @@ function Row(props: {
   )
 }
 
+function ClipRow(props: {
+  clip: Clip
+  selected: boolean
+  onSelect: () => void
+}): React.JSX.Element {
+  const { clip, selected, onSelect } = props
+  return (
+    <li
+      className={cn(
+        'group flex items-center gap-1 rounded-lg border bg-surface pr-1 hover:border-primary/60',
+        selected ? 'border-primary' : 'border-border'
+      )}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        title={clip.path}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+          <Scissors className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{clip.title}</span>
+          <span className="block truncate text-muted-foreground text-xs">
+            {Math.round(clip.end - clip.start)} s · from {fmtTime(clip.start)} ·{' '}
+            {fmtSize(clip.size)}
+          </span>
+        </span>
+      </button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Show ${clip.name} in Finder`}
+        title="Show in Finder"
+        onClick={() => window.api.reveal(clip.id)}
+        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        <FolderOpen />
+      </Button>
+    </li>
+  )
+}
+
 /** Left panel: the files to clip from, and the campaign info that goes with them. */
 export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.Element {
   const { workspace, selectedId, onSelect, onImportPaths, onPick, onRemove, onInfo } = props
+  const { download, onAddLink, onCancelLink } = props
   const [over, setOver] = useState(false)
   const resources = workspace?.resources ?? []
+  const clips = workspace?.clips ?? []
 
   const onDrop = (e: React.DragEvent): void => {
     e.preventDefault()
@@ -138,12 +190,19 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
         </Button>
       </div>
 
+      <LinkImport download={download} onAdd={onAddLink} onCancel={onCancelLink} />
+
       <Tabs defaultValue="resources" className="flex min-h-0 flex-1 flex-col">
-        <TabsList className="mx-2.5 grid grid-cols-2">
-          <TabsTrigger value="resources">
+        <TabsList className="mx-2.5 grid grid-cols-3">
+          <TabsTrigger value="resources" className="px-1.5">
             Resources{resources.length > 0 && ` (${resources.length})`}
           </TabsTrigger>
-          <TabsTrigger value="info">Info</TabsTrigger>
+          <TabsTrigger value="clips" className="px-1.5">
+            Clips{clips.length > 0 && ` (${clips.length})`}
+          </TabsTrigger>
+          <TabsTrigger value="info" className="px-1.5">
+            Info
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="resources" className="min-h-0 flex-1 overflow-y-auto p-2.5">
@@ -163,6 +222,26 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
             <p className="px-1 text-muted-foreground text-xs leading-snug">
               Nothing imported yet. Drop the long video you want to clip, plus any logo or music the
               campaign gives you.
+            </p>
+          )}
+        </TabsContent>
+
+        <TabsContent value="clips" className="min-h-0 flex-1 overflow-y-auto p-2.5">
+          {clips.length > 0 ? (
+            <ul className="flex flex-col gap-1">
+              {clips.map((c) => (
+                <ClipRow
+                  key={c.id}
+                  clip={c}
+                  selected={c.id === selectedId}
+                  onSelect={() => onSelect(c.id)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="px-1 text-muted-foreground text-xs leading-snug">
+              No clips yet. Ask for some in the clipping prompt and they appear here, saved in
+              Movies/Clipfora/clips.
             </p>
           )}
         </TabsContent>

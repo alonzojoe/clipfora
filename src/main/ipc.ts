@@ -1,4 +1,7 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { sendChat, stopChat } from './services/agent'
+import { clipPath } from './services/clips'
+import { downloadLink, stopDownload } from './services/download'
 import { EXTENSIONS } from './services/media'
 import { getTheme, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
@@ -41,13 +44,23 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     })
     return r.canceled ? getWorkspace() : importFiles(r.filePaths)
   })
+  ipcMain.handle('download:start', (_e, link: unknown) => {
+    const w = getWin()
+    if (w) downloadLink(w, link)
+  })
+  ipcMain.handle('download:stop', () => stopDownload())
   ipcMain.handle('workspace:remove', (_e, id: unknown) => removeResource(id))
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
   ipcMain.handle('resource:reveal', (_e, id: unknown) => {
-    const path = resourcePath(id)
+    const path = resourcePath(id) ?? clipPath(id)
     if (path) shell.showItemInFolder(path)
   })
+  ipcMain.handle('chat:send', (_e, message: unknown, openPath: unknown, fresh: unknown) => {
+    const w = getWin()
+    return w ? sendChat(w, message, openPath, fresh) : ''
+  })
+  ipcMain.handle('chat:stop', () => stopChat())
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
   })

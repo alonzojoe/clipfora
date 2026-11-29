@@ -2,12 +2,12 @@
 
 A macOS app for clipping long videos into 9:16 content, built with Electron, React, TypeScript and Tailwind CSS.
 
-| Panel                       | What it does                                                                                                                  |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Resources** (left)        | Drop or browse for video, audio and images. Files stay where they are on your Mac. The **Info** tab holds the campaign rules. |
-| **Preview** (center)        | The open file inside a 1080 × 1920 frame, with a safe zone overlay and a fill or fit switch.                                  |
-| **Clipping prompt** (right) | Describe the clips you want. The prompt, the campaign info and the files become one brief to copy.                            |
-| **Timeline** (bottom)       | The open file on a time ruler. Click or drag to scrub, and zoom in on long recordings.                                        |
+| Panel                       | What it does                                                                                                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Resources** (left)        | Drop or browse for video, audio and images, or paste a video link. Files stay where they are on your Mac, and linked videos are saved to `~/Movies/Clipfora/downloads`. The **Clips** tab lists finished clips and the **Info** tab holds the campaign rules. |
+| **Preview** (center)        | The open file inside a 1080 × 1920 frame, with a safe zone overlay and a fill or fit switch.                                                                                                                                                                  |
+| **Clipping prompt** (right) | Tell the clipping agent what to make. It finds the moments, cuts them to 9:16, burns in word captions and adds a hook title, push-in or fades when asked.                                                                                                     |
+| **Timeline** (bottom)       | The open file on a time ruler, with the clips cut from it underneath. Click or drag to scrub, click a clip to jump to it, double-click to open it.                                                                                                            |
 
 Keys: Space plays or pauses, Home and End jump to the start and end, the arrow keys step one frame, and Shift with an arrow steps one second.
 
@@ -16,5 +16,23 @@ npm install        # install dependencies and the Electron binary
 npm run dev        # run the app with hot reload
 npm run build:mac  # package a macOS build into dist/
 ```
+
+## The clipping agent
+
+The prompt panel runs Claude Code on this Mac, on your own Claude login, inside `~/Movies/Clipfora`. Each message carries the campaign info and the imported files. Finished clips land in `~/Movies/Clipfora/clips/<source>/` with a `clips.json` the app reads.
+
+The agent may only run `ffmpeg`, `ffprobe`, `whisper-cli`, `yt-dlp`, `ls` and `mkdir`. Its instructions are `src/main/agent/guide.md`, which the app copies to `~/Movies/Clipfora/CLAUDE.md` before every message.
+
+It needs these once:
+
+```bash
+npm install -g @anthropic-ai/claude-code && claude   # sign in when it asks
+brew install yt-dlp whisper.cpp ffmpeg-full          # link import, speech to text, subtitle filters
+mkdir -p ~/Movies/Clipfora/models
+curl -L -o ~/Movies/Clipfora/models/ggml-base.en.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+```
+
+The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps.
 
 Before committing: `npm run format && npm run lint && npm run typecheck && npm test`.

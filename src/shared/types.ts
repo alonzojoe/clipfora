@@ -18,5 +18,35 @@ export type Resource = {
   missing: boolean
 }
 
-/** Everything the editor shows: imported files, the campaign info and the clipping prompt. */
-export type Workspace = { resources: Resource[]; info: string; prompt: string }
+/** A finished clip the agent cut, read from a clips.json manifest in ~/Movies/Clipfora/clips. */
+export type Clip = {
+  id: string
+  /** the rendered 9:16 file */
+  path: string
+  name: string
+  title: string
+  /** the long video it was cut from, and where in it (seconds) */
+  source: string
+  start: number
+  end: number
+  size: number
+  /** clip://clip/<id> */
+  url: string
+}
+
+/** Everything the editor shows: imported files, finished clips, the campaign info and the prompt draft. */
+export type Workspace = { resources: Resource[]; clips: Clip[]; info: string; prompt: string }
+
+/** Progress of a video being fetched from a link. `done` carries the workspace with the new file in it. */
+export type DownloadEvent =
+  | { type: 'progress'; percent: number }
+  | { type: 'done'; workspace: Workspace }
+  | { type: 'cancelled' }
+  | { type: 'error'; text: string }
+
+/** What the clipping agent (Claude Code, running headless) reports while it works on one message. */
+export type ChatEvent =
+  | { id: string; type: 'text'; text: string }
+  | { id: string; type: 'tool'; name: string; detail: string }
+  | { id: string; type: 'error'; text: string }
+  | { id: string; type: 'done'; ok: boolean }
