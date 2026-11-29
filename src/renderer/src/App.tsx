@@ -104,6 +104,10 @@ export default function App(): React.JSX.Element {
           clips={cuts}
           onOpenClip={setSelectedId}
           captions={transcript.captions}
+          canTranscribe={!clip && !!playable && !playable.transcript}
+          transcribing={transcript.transcribing}
+          onTranscribe={transcript.start}
+          onStopTranscribe={transcript.stop}
         />
       </div>
     </TooltipProvider>

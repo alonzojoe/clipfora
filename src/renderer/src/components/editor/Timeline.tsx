@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react'
+import { Captions, Loader2, Minus, Plus, X } from 'lucide-react'
 import type * as React from 'react'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Caption } from '../../../../shared/srt'
@@ -6,6 +6,7 @@ import type { Clip, Resource } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
+import type { Transcribing } from '@renderer/hooks/useTranscript'
 import { clamp } from '@renderer/lib/format'
 
 const HEADER = 120
@@ -28,6 +29,11 @@ type Props = {
   onOpenClip: (id: string) => void
   /** what is said where in the open file, empty until it is transcribed */
   captions: Caption[]
+  /** the open file is an imported one without a transcript yet */
+  canTranscribe: boolean
+  transcribing: Transcribing
+  onTranscribe: () => void
+  onStopTranscribe: () => void
 }
 
 const label = (s: number, long: boolean): string =>
@@ -70,6 +76,7 @@ function TrackHeader({ name, dot }: { name: string; dot: string }): React.JSX.El
 /** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. At zoom 1 the whole file fits. */
 export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
   const { resource, clock, duration, onSeek, clips, onOpenClip, captions } = props
+  const { canTranscribe, transcribing, onTranscribe, onStopTranscribe } = props
   const [zoom, setZoom] = useState(1)
   const [viewW, setViewW] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
@@ -123,6 +130,37 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     <section aria-label="Timeline" className="flex h-[234px] shrink-0 flex-col border-t bg-panel">
       <div className="flex h-10 shrink-0 items-center gap-2 border-subtle border-b px-3">
         <span className="font-semibold text-xs">Timeline</span>
+        {transcribing.percent !== null ? (
+          <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+            Transcribing {Math.round(transcribing.percent)}%
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Stop transcribing"
+              title="Stop"
+              onClick={onStopTranscribe}
+            >
+              <X />
+            </Button>
+          </span>
+        ) : (
+          canTranscribe && (
+            <Button variant="outline" size="sm" onClick={onTranscribe}>
+              <Captions />
+              Transcribe
+            </Button>
+          )
+        )}
+        {transcribing.error && (
+          <span
+            role="alert"
+            title={transcribing.error}
+            className="min-w-0 truncate text-destructive text-xs"
+          >
+            {transcribing.error}
+          </span>
+        )}
         <div className="flex-1" />
         <span className="text-muted-foreground text-xs">Zoom</span>
         <Button
