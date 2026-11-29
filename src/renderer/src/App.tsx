@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { Preview } from '@renderer/components/editor/Preview'
 import { ResourceBin } from '@renderer/components/editor/ResourceBin'
-import { Timeline } from '@renderer/components/editor/Timeline'
+import { type Range, Timeline } from '@renderer/components/editor/Timeline'
 import { TitleBar } from '@renderer/components/editor/TitleBar'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
 import { usePlayer } from '@renderer/hooks/usePlayer'
+import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
 
 /** One frame at 30 fps, the step of the arrow keys. */
@@ -28,7 +29,8 @@ export default function App(): React.JSX.Element {
         kind: 'video',
         size: clip.size,
         url: clip.url,
-        missing: false
+        missing: false,
+        transcript: null
       }
     : null
   // nothing picked yet (or the picked file was removed): show the first one
@@ -38,12 +40,27 @@ export default function App(): React.JSX.Element {
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
 
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
+  const transcript = useTranscript(playable, ws.reload)
+
+  // a range marked on the timeline becomes an instruction in the prompt box, for the user to check and send
+  const rangeToPrompt = (r: Range): void => {
+    const span = `start ${r.start.toFixed(2)} s and end ${r.end.toFixed(2)} s`
+    const trimmed = clips.find((c) => c.id === r.clipId)
+    ws.setPrompt(
+      trimmed
+        ? `Remake ${trimmed.name} with ${span} in its source. Keep its captions, hook title and style.`
+        : `Cut one clip from the open video with ${span}. Add word captions.`
+    )
+  }
 
   // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), unless typing
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target
-      if (t instanceof Element && t.closest('input, textarea, select, button, [contenteditable]'))
+      if (
+        t instanceof Element &&
+        t.closest('input, textarea, select, button, [contenteditable], [role=slider]')
+      )
         return
       if (e.code === 'Space') {
         e.preventDefault()
@@ -100,6 +117,12 @@ export default function App(): React.JSX.Element {
           onSeek={seek}
           clips={cuts}
           onOpenClip={setSelectedId}
+          captions={transcript.captions}
+          canTranscribe={!clip && !!playable && !playable.transcript}
+          transcribing={transcript.transcribing}
+          onTranscribe={transcript.start}
+          onStopTranscribe={transcript.stop}
+          onUseRange={rangeToPrompt}
         />
       </div>
     </TooltipProvider>

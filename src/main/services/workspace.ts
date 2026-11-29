@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
 import { listClips } from './clips'
+import { transcriptPath } from './home'
 import { importable, kindOf } from './media'
 
 /** What is saved: only the path of each imported file. Size and "missing" are read fresh every time. */
@@ -52,7 +53,8 @@ function toResource({ id, path }: { id: string; path: string }): Resource | null
     kind,
     size: missing ? 0 : statSync(path).size,
     url: `clip://media/${id}`,
-    missing
+    missing,
+    transcript: isFile(transcriptPath(id)) ? transcriptPath(id) : null
   }
 }
 

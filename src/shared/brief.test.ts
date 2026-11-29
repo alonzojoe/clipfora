@@ -10,7 +10,8 @@ const file = (path: string, missing = false): Resource => ({
   kind: 'video',
   size: 1,
   url: `clip://media/${path}`,
-  missing
+  missing,
+  transcript: null
 })
 
 test('the brief joins info, files and prompt in that order', () => {
@@ -28,6 +29,13 @@ test('the brief joins info, files and prompt in that order', () => {
 test('empty parts and missing files are left out', () => {
   expect(buildBrief('', [file('/Movies/gone.mp4', true)], '  ')).toBe(
     'Make vertical 9:16 clips (1080 x 1920).'
+  )
+})
+
+test('a transcribed file lists its transcript under it', () => {
+  const done = { ...file('/Movies/a.mp4'), transcript: '/Clipfora/transcripts/a.srt' }
+  expect(buildBrief('', [done], 'Clip it')).toContain(
+    'Source files:\n- /Movies/a.mp4\n  transcript: /Clipfora/transcripts/a.srt'
   )
 })
 

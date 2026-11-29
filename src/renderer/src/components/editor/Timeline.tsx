@@ -1,11 +1,24 @@
-import { Minus, Plus } from 'lucide-react'
+import { Captions, Loader2, Minus, Plus, Send, X } from 'lucide-react'
 import type * as React from 'react'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
+import type { Caption } from '../../../../shared/srt'
 import type { Clip, Resource } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
-import { clamp } from '@renderer/lib/format'
+import type { Transcribing } from '@renderer/hooks/useTranscript'
+import { clamp, fmtTime } from '@renderer/lib/format'
+import { snap } from '@renderer/lib/snap'
+import { cn } from '@renderer/lib/utils'
 
 const HEADER = 120
 const RULER = 24
@@ -25,7 +38,28 @@ type Props = {
   clips: Clip[]
   /** open a finished clip in the preview */
   onOpenClip: (id: string) => void
+  /** what is said where in the open file, empty until it is transcribed */
+  captions: Caption[]
+  /** the open file is an imported one without a transcript yet */
+  canTranscribe: boolean
+  transcribing: Transcribing
+  onTranscribe: () => void
+  onStopTranscribe: () => void
+  /** hand a marked range to the clipping prompt */
+  onUseRange: (r: Range) => void
 }
+
+/** A stretch of the open file marked on the clips track: a new clip, or a new length for the clip `clipId`. */
+export type Range = { clipId: string | null; start: number; end: number }
+
+/** The shortest range a drag makes, in seconds; anything shorter counts as a click. */
+const MIN_RANGE = 0.5
+
+/** `base` with one edge at `t`, kept inside the file and at least MIN_RANGE long. */
+const moveEdge = (base: Range, edge: 'start' | 'end', t: number, duration: number): Range =>
+  edge === 'start'
+    ? { ...base, start: clamp(t, 0, base.end - MIN_RANGE) }
+    : { ...base, end: clamp(t, base.start + MIN_RANGE, duration) }
 
 const label = (s: number, long: boolean): string =>
   long ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${s}s`
@@ -51,10 +85,95 @@ function Playhead(props: {
   )
 }
 
+/**
+ * A draggable edge of a range. Arrow keys move it by a tenth of a second, or a full second with Shift.
+ * `x` is where it sits on the track, in pixels.
+ */
+function Handle(props: {
+  x: number
+  at: number
+  max: number
+  label: string
+  className?: string
+  onDrag: (e: React.PointerEvent) => void
+  onNudge: (by: number) => void
+}): React.JSX.Element {
+  const { x, at, max, label, className, onDrag, onNudge } = props
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: an input range cannot sit on the track as a drag handle
+    <span
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(max * 100) / 100}
+      aria-valuenow={Math.round(at * 100) / 100}
+      aria-valuetext={fmtTime(at)}
+      title={label}
+      onPointerDown={onDrag}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        onNudge((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1))
+      }}
+      className={cn(
+        'absolute top-1 z-20 h-9 w-2 cursor-ew-resize rounded-sm bg-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+        className
+      )}
+      style={{ left: x - 4 }}
+    />
+  )
+}
+
+/** Both edges of a range, as handles. */
+function Edges(props: {
+  base: Range
+  /** what the edges belong to, for their labels */
+  name: string
+  pps: number
+  duration: number
+  className?: string
+  onDrag: (e: React.PointerEvent, base: Range, edge: 'start' | 'end') => void
+  onChange: (r: Range) => void
+}): React.JSX.Element {
+  const { base, name, pps, duration, className, onDrag, onChange } = props
+  return (
+    <>
+      {(['start', 'end'] as const).map((edge) => (
+        <Handle
+          key={edge}
+          x={base[edge] * pps}
+          at={base[edge]}
+          max={duration}
+          label={`${edge === 'start' ? 'Start' : 'End'} of ${name}`}
+          className={className}
+          onDrag={(e) => onDrag(e, base, edge)}
+          onNudge={(by) => onChange(moveEdge(base, edge, base[edge] + by, duration))}
+        />
+      ))}
+    </>
+  )
+}
+
+/** The name at the left of a track. It stays put while the timeline scrolls sideways. */
+function TrackHeader({ name, dot }: { name: string; dot: string }): React.JSX.Element {
+  return (
+    <div
+      className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel px-3 font-medium"
+      style={{ width: HEADER }}
+    >
+      <span className={`h-2 w-2 rounded-sm ${dot}`} />
+      {name}
+    </div>
+  )
+}
+
 /** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. At zoom 1 the whole file fits. */
 export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
-  const { resource, clock, duration, onSeek, clips, onOpenClip } = props
+  const { resource, clock, duration, onSeek, clips, onOpenClip, captions } = props
+  const { canTranscribe, transcribing, onTranscribe, onStopTranscribe, onUseRange } = props
   const [zoom, setZoom] = useState(1)
+  const [range, setRange] = useState<Range | null>(null)
   const [viewW, setViewW] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
   const keepInView = useCallback((x: number): void => {
@@ -103,11 +222,111 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     window.addEventListener('pointerup', up)
   }
 
+  // range edges land on caption boundaries (sentence breaks) when one is within 8px; Option drags freely
+  const breaks = useMemo(() => captions.flatMap((c) => [c.start, c.end]), [captions])
+  const snapped = (t: number, free: boolean): number =>
+    free || pps <= 0 ? t : snap(t, breaks, 8 / pps)
+
+  // drag on the empty clips track to mark a new clip; a plain click still jumps there
+  const mark = (e: React.PointerEvent): void => {
+    if (e.button !== 0 || duration <= 0) return
+    const from = timeAt(e.clientX)
+    let marked = false
+    const move = (ev: PointerEvent): void => {
+      const to = timeAt(ev.clientX)
+      if (!marked && Math.abs(to - from) < MIN_RANGE) return
+      marked = true
+      const a = snapped(Math.min(from, to), ev.altKey)
+      const b = snapped(Math.max(from, to), ev.altKey)
+      if (b - a >= MIN_RANGE) setRange({ clipId: null, start: a, end: b })
+    }
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      if (!marked) onSeek(from)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  const dragEdge = (e: React.PointerEvent, base: Range, edge: 'start' | 'end'): void => {
+    e.stopPropagation()
+    if (e.button !== 0) return
+    setRange(base)
+    const move = (ev: PointerEvent): void =>
+      setRange(moveEdge(base, edge, snapped(timeAt(ev.clientX), ev.altKey), duration))
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
   return (
-    <section aria-label="Timeline" className="flex h-[190px] shrink-0 flex-col border-t bg-panel">
+    <section aria-label="Timeline" className="flex h-[234px] shrink-0 flex-col border-t bg-panel">
       <div className="flex h-10 shrink-0 items-center gap-2 border-subtle border-b px-3">
         <span className="font-semibold text-xs">Timeline</span>
+        {transcribing.percent !== null ? (
+          <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+            Transcribing {Math.round(transcribing.percent)}%
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Stop transcribing"
+              title="Stop"
+              onClick={onStopTranscribe}
+            >
+              <X />
+            </Button>
+          </span>
+        ) : (
+          canTranscribe && (
+            <Button variant="outline" size="sm" onClick={onTranscribe}>
+              <Captions />
+              Transcribe
+            </Button>
+          )
+        )}
+        {transcribing.error && (
+          <span
+            role="alert"
+            title={transcribing.error}
+            className="min-w-0 truncate text-destructive text-xs"
+          >
+            {transcribing.error}
+          </span>
+        )}
         <div className="flex-1" />
+        {range && (
+          <span className="flex items-center gap-1.5 text-xs">
+            <span className="tabular font-mono">
+              {fmtTime(range.start)} → {fmtTime(range.end)}
+            </span>
+            <span className="text-muted-foreground">{(range.end - range.start).toFixed(1)} s</span>
+            <Button
+              size="sm"
+              onClick={() => {
+                onUseRange(range)
+                setRange(null)
+              }}
+            >
+              <Send />
+              {range.clipId ? 'Remake in prompt' : 'Use in prompt'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Clear the marked range"
+              title="Clear"
+              onClick={() => setRange(null)}
+            >
+              <X />
+            </Button>
+            <span className="mx-1 h-4 w-px bg-border" />
+          </span>
+        )}
         <span className="text-muted-foreground text-xs">Zoom</span>
         <Button
           variant="ghost"
@@ -163,13 +382,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </div>
 
           <div className="flex h-11 border-subtle border-b">
-            <div
-              className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel px-3 font-medium"
-              style={{ width: HEADER }}
-            >
-              <span className="h-2 w-2 rounded-sm bg-brand-blue" />
-              Source
-            </div>
+            <TrackHeader name="Source" dot="bg-brand-blue" />
             <div className="relative" style={{ width }} onPointerDown={scrub}>
               {resource && duration > 0 ? (
                 <div
@@ -188,34 +401,93 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </div>
 
           <div className="flex h-11 border-subtle border-b">
-            <div
-              className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel px-3 font-medium"
-              style={{ width: HEADER }}
-            >
-              <span className="h-2 w-2 rounded-sm bg-primary" />
-              Clips
-            </div>
+            <TrackHeader name="Captions" dot="bg-muted-foreground" />
             <div className="relative" style={{ width }} onPointerDown={scrub}>
-              {clips.length === 0 && (
+              {captions.length === 0 && (
                 <span className="absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
-                  Clips cut from this file show up here
+                  {resource
+                    ? 'Transcribe this file to see what is said where'
+                    : 'Captions show up here'}
                 </span>
               )}
               {duration > 0 &&
-                clips.map((c) => (
+                captions.map((c) => (
                   <button
-                    key={c.id}
+                    key={`${c.start}-${c.end}`}
                     type="button"
-                    title={`${c.title} · click to jump here, double-click to open the clip`}
+                    title={c.text}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => onSeek(c.start)}
-                    onDoubleClick={() => onOpenClip(c.id)}
-                    className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-primary/60 bg-primary/20 px-2 text-left font-medium text-xs hover:bg-primary/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
-                    style={{ left: c.start * pps, width: Math.max(6, (c.end - c.start) * pps) }}
+                    className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-border bg-secondary px-1.5 text-left text-xs hover:border-primary/60 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                    style={{ left: c.start * pps, width: Math.max(3, (c.end - c.start) * pps) }}
                   >
-                    <span className="truncate">{c.title}</span>
+                    <span className="truncate">{c.text}</span>
                   </button>
                 ))}
+            </div>
+          </div>
+
+          <div className="flex h-11 border-subtle border-b">
+            <TrackHeader name="Clips" dot="bg-primary" />
+            <div className="relative cursor-crosshair" style={{ width }} onPointerDown={mark}>
+              {clips.length === 0 && !range && (
+                <span className="pointer-events-none absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
+                  Drag here to mark a new clip. Finished clips show up here too.
+                </span>
+              )}
+              {range && duration > 0 && (
+                <div
+                  className="pointer-events-none absolute top-1 z-10 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-primary border-dashed bg-primary/10 px-2 font-medium text-xs"
+                  style={{
+                    left: range.start * pps,
+                    width: Math.max(6, (range.end - range.start) * pps)
+                  }}
+                >
+                  <span className="truncate">
+                    {range.clipId
+                      ? `Trim · ${clips.find((c) => c.id === range.clipId)?.title ?? ''}`
+                      : 'New clip'}
+                  </span>
+                </div>
+              )}
+              {range && duration > 0 && (
+                <Edges
+                  base={range}
+                  name="the range"
+                  pps={pps}
+                  duration={duration}
+                  onDrag={dragEdge}
+                  onChange={setRange}
+                />
+              )}
+              {duration > 0 &&
+                clips
+                  // the clip being trimmed is drawn as the range instead
+                  .filter((c) => c.id !== range?.clipId)
+                  .map((c) => (
+                    <Fragment key={c.id}>
+                      <button
+                        type="button"
+                        title={`${c.title} · click to jump here, double-click to open the clip`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => onSeek(c.start)}
+                        onDoubleClick={() => onOpenClip(c.id)}
+                        className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-primary/60 bg-primary/20 px-2 text-left font-medium text-xs hover:bg-primary/30 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                        style={{ left: c.start * pps, width: Math.max(6, (c.end - c.start) * pps) }}
+                      >
+                        <span className="truncate">{c.title}</span>
+                      </button>
+                      <Edges
+                        base={{ clipId: c.id, start: c.start, end: c.end }}
+                        name={c.title}
+                        pps={pps}
+                        duration={duration}
+                        className="bg-primary/40 hover:bg-primary"
+                        onDrag={dragEdge}
+                        onChange={setRange}
+                      />
+                    </Fragment>
+                  ))}
             </div>
           </div>
 

@@ -5,7 +5,7 @@ import { isAbsolute, join } from 'node:path'
 import type { DownloadEvent } from '../../shared/types'
 import { clipforaDir } from './home'
 import { errorOf, progressOf, videoLink } from './link'
-import { loginShell, q } from './shell'
+import { loginShell, q, stopGroup } from './shell'
 import { importFiles } from './workspace'
 
 let child: ChildProcess | null = null
@@ -42,7 +42,7 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
     '--',
     url
   ]
-  const proc = loginShell(`yt-dlp ${args.map(q).join(' ')}`)
+  const proc = loginShell(`yt-dlp ${args.map(q).join(' ')}`, { detached: true })
   child = proc
   send({ type: 'progress', percent: 0 })
 
@@ -81,5 +81,5 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
 }
 
 export function stopDownload(): void {
-  child?.kill('SIGTERM')
+  stopGroup(child)
 }

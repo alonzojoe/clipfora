@@ -5,6 +5,7 @@ import { downloadLink, stopDownload } from './services/download'
 import { EXTENSIONS } from './services/media'
 import { getTheme, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
+import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
 import {
   getWorkspace,
   importFiles,
@@ -49,6 +50,12 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     if (w) downloadLink(w, link)
   })
   ipcMain.handle('download:stop', () => stopDownload())
+  ipcMain.handle('transcribe:start', (_e, id: unknown) => {
+    const w = getWin()
+    if (w) transcribe(w, id)
+  })
+  ipcMain.handle('transcribe:stop', () => stopTranscribe())
+  ipcMain.handle('transcript:get', (_e, id: unknown) => getTranscript(id))
   ipcMain.handle('workspace:remove', (_e, id: unknown) => removeResource(id))
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
