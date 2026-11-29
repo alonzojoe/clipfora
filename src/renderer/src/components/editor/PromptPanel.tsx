@@ -4,7 +4,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import type { Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Textarea } from '@renderer/components/ui/textarea'
-import { buildBrief } from '@renderer/lib/brief'
+import { buildBrief } from '../../../../shared/brief'
 
 const STARTERS = [
   'Find the 5 best moments that stand alone, 20 to 60 seconds each',

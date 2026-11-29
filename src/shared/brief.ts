@@ -1,4 +1,4 @@
-import type { Resource } from '../../../shared/types'
+import type { Resource } from './types'
 
 /**
  * The clipping brief: the campaign info, the imported files and what the user asked for, as one prompt.
