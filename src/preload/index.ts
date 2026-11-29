@@ -1,5 +1,13 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { ChatEvent, DownloadEvent, ThemeSource, ThemeState, Workspace } from '../shared/types'
+import type { Caption } from '../shared/srt'
+import type {
+  ChatEvent,
+  DownloadEvent,
+  ThemeSource,
+  ThemeState,
+  TranscribeEvent,
+  Workspace
+} from '../shared/types'
 
 // Theme before first paint: ask main for the saved theme synchronously, then tag <html> the moment the parser
 // creates it (the preload runs before it exists). CSS reads html.dark / html.light, so nothing flashes.
@@ -42,6 +50,16 @@ const api = {
   removeResource: (id: string): Promise<Workspace> => ipcRenderer.invoke('workspace:remove', id),
   setInfo: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setInfo', text),
   setPrompt: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setPrompt', text),
+  /** transcribe an imported file with whisper.cpp; progress arrives through onTranscribe */
+  transcribe: (id: string): Promise<void> => ipcRenderer.invoke('transcribe:start', id),
+  stopTranscribe: (): Promise<void> => ipcRenderer.invoke('transcribe:stop'),
+  onTranscribe: (cb: (e: TranscribeEvent) => void): (() => void) => {
+    const fn = (_: unknown, e: TranscribeEvent): void => cb(e)
+    ipcRenderer.on('transcribe:event', fn)
+    return () => ipcRenderer.removeListener('transcribe:event', fn)
+  },
+  /** the captions of an imported file, empty until it is transcribed */
+  getTranscript: (id: string): Promise<Caption[]> => ipcRenderer.invoke('transcript:get', id),
   /**
    * send a message to the clipping agent; its work arrives through onChat. `openPath` is the file in the preview,
    * `fresh` starts a new conversation. Returns the id its events carry.
