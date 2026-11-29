@@ -51,6 +51,19 @@ function Playhead(props: {
   )
 }
 
+/** The name at the left of a track. It stays put while the timeline scrolls sideways. */
+function TrackHeader({ name, dot }: { name: string; dot: string }): React.JSX.Element {
+  return (
+    <div
+      className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel px-3 font-medium"
+      style={{ width: HEADER }}
+    >
+      <span className={`h-2 w-2 rounded-sm ${dot}`} />
+      {name}
+    </div>
+  )
+}
+
 /** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. At zoom 1 the whole file fits. */
 export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
   const { resource, clock, duration, onSeek, clips, onOpenClip } = props
@@ -163,13 +176,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </div>
 
           <div className="flex h-11 border-subtle border-b">
-            <div
-              className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel px-3 font-medium"
-              style={{ width: HEADER }}
-            >
-              <span className="h-2 w-2 rounded-sm bg-brand-blue" />
-              Source
-            </div>
+            <TrackHeader name="Source" dot="bg-brand-blue" />
             <div className="relative" style={{ width }} onPointerDown={scrub}>
               {resource && duration > 0 ? (
                 <div
@@ -188,13 +195,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </div>
 
           <div className="flex h-11 border-subtle border-b">
-            <div
-              className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel px-3 font-medium"
-              style={{ width: HEADER }}
-            >
-              <span className="h-2 w-2 rounded-sm bg-primary" />
-              Clips
-            </div>
+            <TrackHeader name="Clips" dot="bg-primary" />
             <div className="relative" style={{ width }} onPointerDown={scrub}>
               {clips.length === 0 && (
                 <span className="absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
