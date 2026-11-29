@@ -1,8 +1,8 @@
 import type * as React from 'react'
 import type { Resource } from '../../shared/types'
 import { useEffect, useState } from 'react'
+import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { Preview } from '@renderer/components/editor/Preview'
-import { PromptPanel } from '@renderer/components/editor/PromptPanel'
 import { ResourceBin } from '@renderer/components/editor/ResourceBin'
 import { Timeline } from '@renderer/components/editor/Timeline'
 import { TitleBar } from '@renderer/components/editor/TitleBar'
@@ -86,7 +86,12 @@ export default function App(): React.JSX.Element {
             onSeek={seek}
             onToggle={toggle}
           />
-          <PromptPanel workspace={ws.workspace} onPrompt={ws.setPrompt} />
+          <ChatPanel
+            workspace={ws.workspace}
+            openPath={selected?.path ?? null}
+            onPrompt={ws.setPrompt}
+            onDone={ws.reload}
+          />
         </div>
         <Timeline
           resource={playable}
