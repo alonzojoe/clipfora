@@ -43,3 +43,10 @@ export type DownloadEvent =
   | { type: 'done'; workspace: Workspace }
   | { type: 'cancelled' }
   | { type: 'error'; text: string }
+
+/** What the clipping agent (Claude Code, running headless) reports while it works on one message. */
+export type ChatEvent =
+  | { id: string; type: 'text'; text: string }
+  | { id: string; type: 'tool'; name: string; detail: string }
+  | { id: string; type: 'error'; text: string }
+  | { id: string; type: 'done'; ok: boolean }
