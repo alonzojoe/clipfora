@@ -8,6 +8,7 @@ import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
 import type { Transcribing } from '@renderer/hooks/useTranscript'
 import { clamp, fmtTime } from '@renderer/lib/format'
+import { cn } from '@renderer/lib/utils'
 
 const HEADER = 120
 const RULER = 24
@@ -63,6 +64,46 @@ function Playhead(props: {
     >
       <span className="-left-[6px] absolute top-0 h-3 w-3.5 rounded-t-sm rounded-b-md bg-primary" />
     </div>
+  )
+}
+
+/**
+ * A draggable edge of a range. Arrow keys move it by a tenth of a second, or a full second with Shift.
+ * `x` is where it sits on the track, in pixels.
+ */
+function Handle(props: {
+  x: number
+  at: number
+  max: number
+  label: string
+  className?: string
+  onDrag: (e: React.PointerEvent) => void
+  onNudge: (by: number) => void
+}): React.JSX.Element {
+  const { x, at, max, label, className, onDrag, onNudge } = props
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: an input range cannot sit on the track as a drag handle
+    <span
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(max * 100) / 100}
+      aria-valuenow={Math.round(at * 100) / 100}
+      aria-valuetext={fmtTime(at)}
+      title={label}
+      onPointerDown={onDrag}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        onNudge((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1))
+      }}
+      className={cn(
+        'absolute top-1 z-20 h-9 w-2 cursor-ew-resize rounded-sm bg-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+        className
+      )}
+      style={{ left: x - 4 }}
+    />
   )
 }
 
@@ -152,6 +193,40 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
   }
+
+  /** `base` with one edge at `t`, kept inside the file and at least MIN_RANGE long */
+  const moveEdge = (base: Range, edge: 'start' | 'end', t: number): Range =>
+    edge === 'start'
+      ? { ...base, start: clamp(t, 0, base.end - MIN_RANGE) }
+      : { ...base, end: clamp(t, base.start + MIN_RANGE, duration) }
+
+  const dragEdge = (e: React.PointerEvent, base: Range, edge: 'start' | 'end'): void => {
+    e.stopPropagation()
+    if (e.button !== 0) return
+    setRange(base)
+    const move = (ev: PointerEvent): void => setRange(moveEdge(base, edge, timeAt(ev.clientX)))
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  /** Both edges of `base`, as handles. */
+  const handles = (base: Range, className?: string): React.JSX.Element[] =>
+    (['start', 'end'] as const).map((edge) => (
+      <Handle
+        key={edge}
+        x={base[edge] * pps}
+        at={base[edge]}
+        max={duration}
+        label={edge === 'start' ? 'Start of the range' : 'End of the range'}
+        className={className}
+        onDrag={(e) => dragEdge(e, base, edge)}
+        onNudge={(by) => setRange(moveEdge(base, edge, base[edge] + by))}
+      />
+    ))
 
   return (
     <section aria-label="Timeline" className="flex h-[234px] shrink-0 flex-col border-t bg-panel">
@@ -326,6 +401,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                   <span className="truncate">New clip</span>
                 </div>
               )}
+              {range && duration > 0 && handles(range)}
               {duration > 0 &&
                 clips.map((c) => (
                   <button

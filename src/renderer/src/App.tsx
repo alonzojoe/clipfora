@@ -46,7 +46,10 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target
-      if (t instanceof Element && t.closest('input, textarea, select, button, [contenteditable]'))
+      if (
+        t instanceof Element &&
+        t.closest('input, textarea, select, button, [contenteditable], [role=slider]')
+      )
         return
       if (e.code === 'Space') {
         e.preventDefault()
