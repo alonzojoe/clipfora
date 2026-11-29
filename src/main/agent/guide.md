@@ -26,7 +26,7 @@ Done when you know the duration, the size and whether there is an audio stream. 
 
 ## 2. Transcript
 
-Skip this step when `clips/<source>/transcript.srt` already exists.
+Skip this step when the source's line in the message names a transcript (the app made it with the same model: read that file), or when `clips/<source>/transcript.srt` already exists.
 
 ```bash
 mkdir -p clips/<source>
