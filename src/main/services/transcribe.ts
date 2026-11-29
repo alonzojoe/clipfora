@@ -1,7 +1,8 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { type Caption, parseSrt } from '../../shared/srt'
 import type { TranscribeEvent } from '../../shared/types'
 import { clipforaDir, ffmpegBin, transcriptPath } from './home'
 import { loginShell, q, stopGroup } from './shell'
@@ -85,6 +86,13 @@ export function transcribe(win: BrowserWindow, id: unknown): void {
     renameSync(done, out)
     send({ id: key, type: 'done', workspace: getWorkspace() })
   })
+}
+
+/** The captions of an imported file, empty until it is transcribed. */
+export function getTranscript(id: unknown): Caption[] {
+  if (typeof id !== 'string' || !resourcePath(id)) return []
+  const path = transcriptPath(id)
+  return existsSync(path) ? parseSrt(readFileSync(path, 'utf8')) : []
 }
 
 export function stopTranscribe(): void {
