@@ -1,4 +1,5 @@
 import type * as React from 'react'
+import type { Resource } from '../../shared/types'
 import { useEffect, useState } from 'react'
 import { Preview } from '@renderer/components/editor/Preview'
 import { PromptPanel } from '@renderer/components/editor/PromptPanel'
@@ -16,8 +17,22 @@ export default function App(): React.JSX.Element {
   const ws = useWorkspace()
   const resources = ws.workspace?.resources ?? []
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const clips = ws.workspace?.clips ?? []
+  // a finished clip opens in the preview like any other video
+  const clip = clips.find((c) => c.id === selectedId)
+  const asResource: Resource | null = clip
+    ? {
+        id: clip.id,
+        path: clip.path,
+        name: clip.name,
+        kind: 'video',
+        size: clip.size,
+        url: clip.url,
+        missing: false
+      }
+    : null
   // nothing picked yet (or the picked file was removed): show the first one
-  const selected = resources.find((r) => r.id === selectedId) ?? resources[0] ?? null
+  const selected = asResource ?? resources.find((r) => r.id === selectedId) ?? resources[0] ?? null
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
 
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
