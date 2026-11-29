@@ -1,8 +1,9 @@
-import { app, type BrowserWindow } from 'electron'
+import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { DownloadEvent } from '../../shared/types'
+import { clipforaDir } from './home'
 import { errorOf, progressOf, videoLink } from './link'
 import { loginShell, q } from './shell'
 import { importFiles } from './workspace'
@@ -10,7 +11,7 @@ import { importFiles } from './workspace'
 let child: ChildProcess | null = null
 
 /** Where videos fetched from a link are saved: ~/Movies/Clipfora/downloads. */
-const downloadsDir = (): string => join(app.getPath('videos'), 'Clipfora', 'downloads')
+const downloadsDir = (): string => join(clipforaDir(), 'downloads')
 
 /**
  * Fetch a video from a link with yt-dlp, then import the file like a dropped one.
