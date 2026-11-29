@@ -16,6 +16,8 @@ export type Resource = {
   url: string
   /** the file was moved or deleted after it was imported */
   missing: boolean
+  /** the SRT the app made of it with whisper.cpp, or null before it is transcribed */
+  transcript: string | null
 }
 
 /** A finished clip the agent cut, read from a clips.json manifest in ~/Movies/Clipfora/clips. */

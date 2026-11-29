@@ -10,7 +10,8 @@ const file = (path: string, missing = false): Resource => ({
   kind: 'video',
   size: 1,
   url: `clip://media/${path}`,
-  missing
+  missing,
+  transcript: null
 })
 
 test('the brief joins info, files and prompt in that order', () => {

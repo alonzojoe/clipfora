@@ -28,7 +28,8 @@ export default function App(): React.JSX.Element {
         kind: 'video',
         size: clip.size,
         url: clip.url,
-        missing: false
+        missing: false,
+        transcript: null
       }
     : null
   // nothing picked yet (or the picked file was removed): show the first one
