@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
+import { listClips } from './clips'
 import { importable, kindOf } from './media'
 
 /** What is saved: only the path of each imported file. Size and "missing" are read fresh every time. */
@@ -59,6 +60,7 @@ export function getWorkspace(): Workspace {
   const s = read()
   return {
     resources: s.resources.map(toResource).filter((r) => r !== null),
+    clips: listClips(),
     info: s.info,
     prompt: s.prompt
   }

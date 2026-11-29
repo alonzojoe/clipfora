@@ -34,8 +34,8 @@ export type Clip = {
   url: string
 }
 
-/** Everything the editor shows: imported files, the campaign info and the clipping prompt. */
-export type Workspace = { resources: Resource[]; info: string; prompt: string }
+/** Everything the editor shows: imported files, finished clips, the campaign info and the prompt draft. */
+export type Workspace = { resources: Resource[]; clips: Clip[]; info: string; prompt: string }
 
 /** Progress of a video being fetched from a link. `done` carries the workspace with the new file in it. */
 export type DownloadEvent =
