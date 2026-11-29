@@ -1,4 +1,5 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
 import { EXTENSIONS } from './services/media'
 import { getTheme, setTheme } from './services/settings'
@@ -51,7 +52,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
   ipcMain.handle('resource:reveal', (_e, id: unknown) => {
-    const path = resourcePath(id)
+    const path = resourcePath(id) ?? clipPath(id)
     if (path) shell.showItemInFolder(path)
   })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
