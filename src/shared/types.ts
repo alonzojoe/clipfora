@@ -18,6 +18,22 @@ export type Resource = {
   missing: boolean
 }
 
+/** A finished clip the agent cut, read from a clips.json manifest in ~/Movies/Clipfora/clips. */
+export type Clip = {
+  id: string
+  /** the rendered 9:16 file */
+  path: string
+  name: string
+  title: string
+  /** the long video it was cut from, and where in it (seconds) */
+  source: string
+  start: number
+  end: number
+  size: number
+  /** clip://clip/<id> */
+  url: string
+}
+
 /** Everything the editor shows: imported files, the campaign info and the clipping prompt. */
 export type Workspace = { resources: Resource[]; info: string; prompt: string }
 
