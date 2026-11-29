@@ -32,6 +32,13 @@ test('empty parts and missing files are left out', () => {
   )
 })
 
+test('a transcribed file lists its transcript under it', () => {
+  const done = { ...file('/Movies/a.mp4'), transcript: '/Clipfora/transcripts/a.srt' }
+  expect(buildBrief('', [done], 'Clip it')).toContain(
+    'Source files:\n- /Movies/a.mp4\n  transcript: /Clipfora/transcripts/a.srt'
+  )
+})
+
 test('time and size read the way the panels show them', () => {
   expect(fmtTime(77.2)).toBe('01:17.20')
   expect(fmtTime(-1)).toBe('00:00.00')
