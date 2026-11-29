@@ -6,6 +6,7 @@ An Electron + TypeScript app for macOS, used for clipping content.
 
 - The main process (`src/main`) owns the filesystem. The window only reaches it through the typed `window.api` from `src/preload`, and types used by both sides live in `src/shared/types.ts`.
 - The window reads imported files through `clip://media/<id>` only, never `file://`. An id must be one the workspace store knows, so add new file access there.
+- The clipping agent is Claude Code run headless by `src/main/services/agent.ts` in `~/Movies/Clipfora`. What it knows is `src/main/agent/guide.md`: change how clips are cut, captioned or animated there, and run each new command by hand first. What it may run is the `allowed` list in `agent.ts`.
 - UI follows vfx Studio's layout with Clipfora's own brand: colors are the CSS variables in `src/renderer/src/assets/main.css`, primitives are in `src/renderer/src/components/ui`.
 
 ## Branch names
