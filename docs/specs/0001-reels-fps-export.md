@@ -2,7 +2,7 @@
 
 Status: planned · 2026-12-01
 
-Clipfora gets reels like vfx Studio: every reel is a folder that holds its own imports, clips and exports. The title bar gets a reel picker with **New reel** beside the logo, a frame rate switch, and **Export** in place of **Import**. Export renders the clip open in the preview into the reel's `output/` folder at the chosen frame rate.
+Clipfora gets reels like vfx Studio: every reel is a folder that holds its own imports, clips and exports. The title bar gets a reel picker with **New reel** beside the logo, a frame rate switch, and **Export** in place of **Import**. Export renders the clip open in the preview into the reel's `output/` folder at the chosen frame rate, and **Clean up** then clears the reel's heavy leftovers.
 
 ## Decisions
 
@@ -13,12 +13,13 @@ Clipfora gets reels like vfx Studio: every reel is a folder that holds its own i
 | Imported files | Copied into the reel's `media/` folder, like vfx. Videos fetched from a link download there too. |
 | Where reels live | `~/Movies/Clipfora/reels/<reel>/`, next to the agent's guide, skills and speech model. |
 | Reel names | `new-reel`, then `new-reel-2` and so on, as in vfx. |
+| Cleanup | After an export, **Clean up** deletes the reel's copied sources, transcripts, campaign assets and the agent's scratch files. Clips and exports stay. It asks first. |
 
 ## Reel folders
 
 ```
 ~/Movies/Clipfora/
-├── CLAUDE.md, skills/, models/, work/     the agent's guide, skills, speech model and scratch (shared)
+├── CLAUDE.md, skills/, models/          the agent's guide, skills and speech model (shared)
 └── reels/
     └── <reel>/
         ├── reel.json        imported files, campaign brief, prompt draft
@@ -26,6 +27,7 @@ Clipfora gets reels like vfx Studio: every reel is a folder that holds its own i
         ├── transcripts/     one SRT per imported file, by its id
         ├── assets/          footage, logos and sounds the campaign brief links to
         ├── clips/<source>/  the agent's clips, clips.json, transcript.srt, .post.txt kits
+        ├── work/            the agent's scratch: audio, cuts, subtitle files, test frames
         └── output/          exports
 ```
 
@@ -69,10 +71,19 @@ While it runs, the Export button shows the percent, read from ffmpeg's `-progres
 
 Export is disabled when nothing is open, for images and audio files, and while another export runs.
 
+## Clean up
+
+A finished reel still holds a copy of every long source, which can be gigabytes. Once an export is done, the done line offers **Clean up reel**.
+
+- It first shows what it will delete and the space that frees: `media/`, `transcripts/`, `assets/` and `work/`.
+- A confirm in the main process does the deleting, so the window cannot delete anything by itself.
+- `clips/`, `output/` and `reel.json`, the brief and prompt, stay. The deleted files drop out of the reel's file list.
+- New clips from the same source need it imported again.
+
 ## Clipping agent
 
 - The agent keeps running in `~/Movies/Clipfora`, where its guide and skills are.
-- The brief gains a line naming the open reel's folder. The guide's paths change from `clips/`, `assets/` to `<reel>/clips/`, `<reel>/assets/`, and joined videos go to `<reel>/clips/joined/`.
+- The brief gains a line naming the open reel's folder. The guide's paths change from `clips/`, `assets/`, `work/` to `<reel>/clips/`, `<reel>/assets/`, `<reel>/work/`, and joined videos go to `<reel>/clips/joined/`.
 - The app reads clips from the open reel's `clips/` only, so each reel shows its own clips.
 
 ## Today's imports and clips
@@ -97,7 +108,8 @@ Each step is one small commit and is checked before the next. Main process first
 12. Export progress and the done line with **Show in Finder**.
 13. Arrow keys step one frame at the chosen rate.
 14. Agent: reel folder in the brief, reel paths in the guide.
-15. README and CLAUDE.md.
+15. Clean up: plan and delete, with a test for what it keeps.
+16. README and CLAUDE.md.
 
 Tested in the running app: create two reels and switch between them, import and drop into each, export a clip and a source at 30, 60 and 120 fps, and check each file with ffprobe for size, rate and loudness.
 
