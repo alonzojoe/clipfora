@@ -19,6 +19,7 @@ import type { Transcribing } from '@renderer/hooks/useTranscript'
 import { clamp, fmtTime } from '@renderer/lib/format'
 import { snap } from '@renderer/lib/snap'
 import { cn } from '@renderer/lib/utils'
+import { UsageMeter } from './UsageMeter'
 
 const HEADER = 120
 const RULER = 24
@@ -327,6 +328,8 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
             <span className="mx-1 h-4 w-px bg-border" />
           </span>
         )}
+        <UsageMeter />
+        <span className="mx-1 h-4 w-px bg-border" />
         <span className="text-muted-foreground text-xs">Zoom</span>
         <Button
           variant="ghost"
