@@ -7,6 +7,7 @@ import type { ChatEvent } from '../../shared/types'
 import guide from '../agent/guide.md?raw'
 import { clipforaDir, ffmpegBin } from './home'
 import { loginShell, q } from './shell'
+import { noteClaudeLine } from './usageStore'
 import { getWorkspace } from './workspace'
 
 /**
@@ -23,7 +24,7 @@ type StreamPart =
   | { type: 'text'; text?: string }
   | { type: 'tool_use'; name: string; input?: Record<string, unknown> }
 type StreamMessage = {
-  type: 'system' | 'assistant' | 'user' | 'result'
+  type: 'system' | 'assistant' | 'user' | 'result' | 'rate_limit_event'
   session_id?: string
   message?: { content?: StreamPart[] }
   is_error?: boolean
@@ -101,6 +102,7 @@ export function sendChat(
         continue // not a JSON line (a shell banner, a blank line)
       }
       if (m.session_id) sessionId = m.session_id
+      noteClaudeLine(m) // plan limits → the usage meter
       if (m.type === 'assistant') {
         for (const part of m.message?.content ?? []) {
           if (part.type === 'text' && part.text?.trim()) send({ id, type: 'text', text: part.text })
