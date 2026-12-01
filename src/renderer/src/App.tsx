@@ -7,15 +7,14 @@ import { ResourceBin } from '@renderer/components/editor/ResourceBin'
 import { type Range, Timeline } from '@renderer/components/editor/Timeline'
 import { TitleBar } from '@renderer/components/editor/TitleBar'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
+import { useFps } from '@renderer/hooks/useFps'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
 
-/** One frame at 30 fps, the step of the arrow keys. */
-const FRAME = 1 / 30
-
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
+  const { fps, setFps } = useFps()
   const resources = ws.workspace?.resources ?? []
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const clips = ws.workspace?.clips ?? []
@@ -76,12 +75,12 @@ export default function App(): React.JSX.Element {
         seek(e.key === 'Home' ? 0 : duration)
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
-        seek(clock.get() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : FRAME))
+        seek(clock.get() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / fps))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [clock, duration, seek, toggle])
+  }, [clock, duration, seek, toggle, fps])
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -92,6 +91,8 @@ export default function App(): React.JSX.Element {
           onOpenReel={ws.openReel}
           onNewReel={ws.newReel}
           onImport={ws.pick}
+          fps={fps}
+          onFps={setFps}
         />
         <div className="flex min-h-0 flex-1">
           <ResourceBin
