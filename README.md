@@ -21,6 +21,8 @@ npm run build:mac  # package a macOS build into dist/
 
 The prompt panel runs Claude Code on this Mac, on your own Claude login, inside `~/Movies/Clipfora`. Each message carries the campaign info and the imported files. Finished clips land in `~/Movies/Clipfora/clips/<source>/` with a `clips.json` the app reads.
 
+Paste the campaign's whole brief into the **Info** tab. The agent turns it into a checklist and holds every clip to it, puts the disclosure on screen, fetches any footage, logos or sounds the brief links to, and writes a `.post.txt` next to each clip with the post caption, tags and what is left to check. What it knows about Content Rewards campaigns is `src/main/agent/skills/content-rewards/SKILL.md`, and it writes hook titles with the `hook-writer` skill from social-media-skills, under its MIT license. The app copies both to `~/Movies/Clipfora/skills`.
+
 The agent may only run `ffmpeg`, `ffprobe`, `whisper-cli`, `yt-dlp`, `ls` and `mkdir`. Its instructions are `src/main/agent/guide.md`, which the app copies to `~/Movies/Clipfora/CLAUDE.md` before every message.
 
 It needs these once:
