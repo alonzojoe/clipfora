@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Workspace } from '../../../shared/types'
+import type { ReelSummary, Workspace } from '../../../shared/types'
 
 /** A video being fetched from a link: its progress, or why it failed. */
 export type Download = { percent: number | null; error: string | null }
 
 type Api = {
   workspace: Workspace | null
+  /** every reel, the one changed last first */
+  reels: ReelSummary[]
+  /** make the next new-reel and open it */
+  newReel: () => void
+  openReel: (name: string) => void
   /** read it again from disk, for when the agent has written new clips */
   reload: () => void
   /** import files dropped from Finder */
@@ -21,19 +26,37 @@ type Api = {
   cancelLink: () => void
 }
 
-/** Imported files, campaign info and prompt. The main process owns and saves them; this mirrors them for the UI. */
+/**
+ * The open reel's files, campaign info and prompt, and the list of reels. The main process owns and saves them;
+ * this mirrors them for the UI.
+ */
 export function useWorkspace(): Api {
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
   const [download, setDownload] = useState<Download>({ percent: null, error: null })
+  const [reels, setReels] = useState<ReelSummary[]>([])
+  // a reel's place in the list moves when it changes, so the list is read again after each switch
+  const show = useCallback((w: Workspace) => {
+    setWorkspace(w)
+    window.api.listReels().then(setReels)
+  }, [])
   useEffect(() => {
-    window.api.getWorkspace().then(setWorkspace)
+    window.api.getWorkspace().then(show)
     return window.api.onDownload((e) => {
       if (e.type === 'progress') setDownload({ percent: e.percent, error: null })
       else if (e.type === 'error') setDownload({ percent: null, error: e.text })
       else setDownload({ percent: null, error: null })
       if (e.type === 'done') setWorkspace(e.workspace)
     })
-  }, [])
+  }, [show])
+  const newReel = useCallback(() => {
+    window.api.createReel().then(show)
+  }, [show])
+  const openReel = useCallback(
+    (name: string) => {
+      window.api.openReel(name).then(show)
+    },
+    [show]
+  )
   const addLink = useCallback((link: string) => {
     window.api.downloadLink(link)
   }, [])
@@ -63,6 +86,9 @@ export function useWorkspace(): Api {
   }, [])
   return {
     workspace,
+    reels,
+    newReel,
+    openReel,
     reload,
     importPaths,
     pick,
