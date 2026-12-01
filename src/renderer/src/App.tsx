@@ -1,5 +1,5 @@
 import type * as React from 'react'
-import type { Resource } from '../../shared/types'
+import type { Clip, Resource } from '../../shared/types'
 import { useEffect, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { Preview } from '@renderer/components/editor/Preview'
@@ -53,6 +53,12 @@ export default function App(): React.JSX.Element {
     )
   }
 
+  // clips ticked in the Clips tab become a join instruction in the prompt box, in the order they were ticked
+  const joinToPrompt = (picked: Clip[]): void =>
+    ws.setPrompt(
+      `Join these clips into one video, in this order:\n${picked.map((c) => `- ${c.path}`).join('\n')}`
+    )
+
   // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), unless typing
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -93,6 +99,7 @@ export default function App(): React.JSX.Element {
             download={ws.download}
             onAddLink={ws.addLink}
             onCancelLink={ws.cancelLink}
+            onJoin={joinToPrompt}
           />
           <Preview
             resource={selected}

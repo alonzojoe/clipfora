@@ -54,7 +54,7 @@ The first 3 seconds decide whether a viewer stays: start on the strongest line, 
 
 ## 4. Cut to 9:16
 
-Whisper's times are approximate, so start 0.3 s early and end 0.3 s late.
+Whisper's times are approximate, so start 0.3 s early and end 0.3 s late. Times the user gave are where they want the cut, but they come from the same transcript and sit tight on the words: pad them by 0.15 s on each side so the first and last word stay whole.
 
 ```bash
 {{ffmpeg}} -y -ss <start> -i "<source file>" -t <length> \
@@ -137,6 +137,21 @@ Write `clips/<source>/clips.json`. The app reads it to show the clips on the tim
   ]
 }
 ```
+
+## Join clips
+
+When the request asks to join finished clips into one video, skip steps 1 to 6. Join them in the order given, re-encoding so clips from different sources (other frame rates, other sample rates) line up:
+
+```bash
+mkdir -p clips/joined
+{{ffmpeg}} -y -i clips/<a>/<nn>-<clip>.mp4 -i clips/<b>/<nn>-<clip>.mp4 \
+  -filter_complex "[0:v]fps=30,setsar=1[v0];[1:v]fps=30,setsar=1[v1];[0:a]aresample=48000[a0];[1:a]aresample=48000[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" \
+  -map "[v]" -map "[a]" -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 clips/joined/<nn>-<name>.mp4
+```
+
+For more clips, add an input and its `fps`, `setsar` and `aresample` chains, and raise `n`. Their captions are already burned in, so add nothing on top unless asked.
+
+Then add an entry to `clips/joined/clips.json`, with `"source": ""` because a joined video has no single source, `start` 0 and `end` its duration from ffprobe.
 
 ## 8. Report
 

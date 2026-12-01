@@ -1,4 +1,13 @@
-import { FileAudio, FileVideo, FolderOpen, ImageIcon, Scissors, Upload, X } from 'lucide-react'
+import {
+  Combine,
+  FileAudio,
+  FileVideo,
+  FolderOpen,
+  ImageIcon,
+  Scissors,
+  Upload,
+  X
+} from 'lucide-react'
 import type * as React from 'react'
 import { memo, useState } from 'react'
 import type { Clip, Resource, Workspace } from '../../../../shared/types'
@@ -21,6 +30,8 @@ type Props = {
   download: Download
   onAddLink: (link: string) => void
   onCancelLink: () => void
+  /** hand the clips picked to join, in order, to the clipping prompt */
+  onJoin: (clips: Clip[]) => void
 }
 
 function Thumb({ item }: { item: Resource }): React.JSX.Element {
@@ -105,8 +116,11 @@ function ClipRow(props: {
   clip: Clip
   selected: boolean
   onSelect: () => void
+  /** its place among the clips picked to join (1, 2…), or 0 when not picked */
+  pick: number
+  onTogglePick: () => void
 }): React.JSX.Element {
-  const { clip, selected, onSelect } = props
+  const { clip, selected, onSelect, pick, onTogglePick } = props
   return (
     <li
       className={cn(
@@ -114,6 +128,16 @@ function ClipRow(props: {
         selected ? 'border-primary' : 'border-border'
       )}
     >
+      <label className="flex shrink-0 cursor-pointer items-center gap-1 self-stretch pl-2">
+        <input
+          type="checkbox"
+          checked={pick > 0}
+          onChange={onTogglePick}
+          aria-label={`Pick ${clip.title} to join`}
+          className="h-3.5 w-3.5 accent-[var(--primary)]"
+        />
+        {pick > 0 && <span className="tabular w-3 text-primary text-xs">{pick}</span>}
+      </label>
       <button
         type="button"
         onClick={onSelect}
@@ -127,8 +151,8 @@ function ClipRow(props: {
         <span className="min-w-0 flex-1">
           <span className="block truncate">{clip.title}</span>
           <span className="block truncate text-muted-foreground text-xs">
-            {Math.round(clip.end - clip.start)} s · from {fmtTime(clip.start)} ·{' '}
-            {fmtSize(clip.size)}
+            {Math.round(clip.end - clip.start)} s ·{' '}
+            {clip.source ? `from ${fmtTime(clip.start)}` : 'joined'} · {fmtSize(clip.size)}
           </span>
         </span>
       </button>
@@ -149,10 +173,16 @@ function ClipRow(props: {
 /** Left panel: the files to clip from, and the campaign info that goes with them. */
 export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.Element {
   const { workspace, selectedId, onSelect, onImportPaths, onPick, onRemove, onInfo } = props
-  const { download, onAddLink, onCancelLink } = props
+  const { download, onAddLink, onCancelLink, onJoin } = props
+  // clips ticked to join, in the order they were ticked
+  const [picks, setPicks] = useState<string[]>([])
+  const togglePick = (id: string): void =>
+    setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const [over, setOver] = useState(false)
   const resources = workspace?.resources ?? []
   const clips = workspace?.clips ?? []
+  // a removed clip drops out of the picks
+  const picked = picks.flatMap((id) => clips.filter((c) => c.id === id))
 
   const onDrop = (e: React.DragEvent): void => {
     e.preventDefault()
@@ -227,6 +257,27 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
         </TabsContent>
 
         <TabsContent value="clips" className="min-h-0 flex-1 overflow-y-auto p-2.5">
+          {picked.length > 0 && (
+            <div className="mb-2 flex items-center gap-1.5">
+              <Button
+                size="sm"
+                disabled={picked.length < 2}
+                onClick={() => {
+                  onJoin(picked)
+                  setPicks([])
+                }}
+              >
+                <Combine />
+                Join {picked.length} in prompt
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setPicks([])}>
+                Clear
+              </Button>
+              {picked.length < 2 && (
+                <span className="text-muted-foreground text-xs">Tick one more</span>
+              )}
+            </div>
+          )}
           {clips.length > 0 ? (
             <ul className="flex flex-col gap-1">
               {clips.map((c) => (
@@ -235,6 +286,8 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
                   clip={c}
                   selected={c.id === selectedId}
                   onSelect={() => onSelect(c.id)}
+                  pick={picks.indexOf(c.id) + 1}
+                  onTogglePick={() => togglePick(c.id)}
                 />
               ))}
             </ul>
