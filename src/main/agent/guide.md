@@ -54,7 +54,7 @@ The first 3 seconds decide whether a viewer stays: start on the strongest line, 
 
 ## 4. Cut to 9:16
 
-Whisper's times are approximate, so start 0.3 s early and end 0.3 s late.
+Whisper's times are approximate, so start 0.3 s early and end 0.3 s late. Times the user gave are where they want the cut, but they come from the same transcript and sit tight on the words: pad them by 0.15 s on each side so the first and last word stay whole.
 
 ```bash
 {{ffmpeg}} -y -ss <start> -i "<source file>" -t <length> \
