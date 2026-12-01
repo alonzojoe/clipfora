@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { Caption } from '../shared/srt'
 import type {
   ChatEvent,
+  ClaudeUsage,
   DownloadEvent,
   ThemeSource,
   ThemeState,
@@ -71,6 +72,15 @@ const api = {
     const fn = (_: unknown, e: ChatEvent): void => cb(e)
     ipcRenderer.on('chat:event', fn)
     return () => ipcRenderer.removeListener('chat:event', fn)
+  },
+  /** the last Claude plan reading, or null before the first one */
+  getUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:get'),
+  /** ask Claude Code for a fresh reading (one tiny Haiku turn) */
+  refreshUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:refresh'),
+  onUsage: (cb: (u: ClaudeUsage | null) => void): (() => void) => {
+    const fn = (_: unknown, u: ClaudeUsage | null): void => cb(u)
+    ipcRenderer.on('usage:changed', fn)
+    return () => ipcRenderer.removeListener('usage:changed', fn)
   },
   /** show an imported file or a finished clip in Finder */
   reveal: (id: string): Promise<void> => ipcRenderer.invoke('resource:reveal', id),
