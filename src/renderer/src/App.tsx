@@ -86,7 +86,13 @@ export default function App(): React.JSX.Element {
   return (
     <TooltipProvider delayDuration={300}>
       <div className="flex h-full flex-col">
-        <TitleBar onImport={ws.pick} />
+        <TitleBar
+          reel={ws.workspace?.reel ?? null}
+          reels={ws.reels}
+          onOpenReel={ws.openReel}
+          onNewReel={ws.newReel}
+          onImport={ws.pick}
+        />
         <div className="flex min-h-0 flex-1">
           <ResourceBin
             workspace={ws.workspace}
