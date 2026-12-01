@@ -12,12 +12,12 @@ type Stored = { resources: { id: string; path: string }[]; info: string; prompt:
 
 const MAX_TEXT = 100_000
 
-/** The open reel's reel.json. */
-const file = (): string => join(reelDir(currentReel()), 'reel.json')
+/** A reel's reel.json. */
+const file = (reel: string): string => join(reelDir(reel), 'reel.json')
 
-function read(): Stored {
+function read(reel: string): Stored {
   try {
-    const s = JSON.parse(readFileSync(file(), 'utf8')) as Partial<Stored>
+    const s = JSON.parse(readFileSync(file(reel), 'utf8')) as Partial<Stored>
     return {
       resources: Array.isArray(s.resources)
         ? s.resources.filter((r) => typeof r?.id === 'string' && typeof r?.path === 'string')
@@ -30,9 +30,9 @@ function read(): Stored {
   }
 }
 
-function write(s: Stored): void {
-  mkdirSync(dirname(file()), { recursive: true })
-  writeFileSync(file(), JSON.stringify(s, null, 2))
+function write(reel: string, s: Stored): void {
+  mkdirSync(dirname(file(reel)), { recursive: true })
+  writeFileSync(file(reel), JSON.stringify(s, null, 2))
 }
 
 const isFile = (path: string): boolean => {
@@ -60,9 +60,10 @@ function toResource({ id, path }: { id: string; path: string }): Resource | null
 }
 
 export function getWorkspace(): Workspace {
-  const s = read()
+  const reel = currentReel()
+  const s = read(reel)
   return {
-    reel: currentReel(),
+    reel,
     resources: s.resources.map(toResource).filter((r) => r !== null),
     clips: listClips(),
     info: s.info,
@@ -71,8 +72,8 @@ export function getWorkspace(): Workspace {
 }
 
 /** Remember files the user dropped or picked. Nothing is copied, and a file already imported is skipped. */
-export function importFiles(paths: unknown): Workspace {
-  const s = read()
+export function importFiles(paths: unknown, reel = currentReel()): Workspace {
+  const s = read(reel)
   const known = new Set(s.resources.map((r) => r.path))
   const list = Array.isArray(paths) ? paths : []
   for (const p of list) {
@@ -80,22 +81,24 @@ export function importFiles(paths: unknown): Workspace {
     known.add(p)
     s.resources.push({ id: randomUUID(), path: p })
   }
-  write(s)
+  write(reel, s)
   return getWorkspace()
 }
 
 /** Forget an imported file. The file itself is never deleted. */
 export function removeResource(id: unknown): Workspace {
-  const s = read()
-  write({ ...s, resources: s.resources.filter((r) => r.id !== id) })
+  const reel = currentReel()
+  const s = read(reel)
+  write(reel, { ...s, resources: s.resources.filter((r) => r.id !== id) })
   return getWorkspace()
 }
 
 export function setText(key: 'info' | 'prompt', text: unknown): void {
-  if (typeof text === 'string') write({ ...read(), [key]: text.slice(0, MAX_TEXT) })
+  const reel = currentReel()
+  if (typeof text === 'string') write(reel, { ...read(reel), [key]: text.slice(0, MAX_TEXT) })
 }
 
 /** The path behind clip://media/<id>: only files the user imported can be read by the window. */
-export function resourcePath(id: unknown): string | null {
-  return read().resources.find((r) => r.id === id)?.path ?? null
+export function resourcePath(id: unknown, reel = currentReel()): string | null {
+  return read(reel).resources.find((r) => r.id === id)?.path ?? null
 }
