@@ -3,6 +3,7 @@ import { sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
 import { EXTENSIONS } from './services/media'
+import { createReel, listReels, openReel } from './services/reels'
 import { getTheme, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
@@ -34,6 +35,15 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     w.webContents.send('theme:changed', themeState())
   })
 
+  ipcMain.handle('reels:list', () => listReels())
+  ipcMain.handle('reels:create', () => {
+    createReel()
+    return getWorkspace()
+  })
+  ipcMain.handle('reels:open', (_e, name: unknown) => {
+    openReel(name)
+    return getWorkspace()
+  })
   ipcMain.handle('workspace:get', () => getWorkspace())
   ipcMain.handle('workspace:import', (_e, paths: unknown) => importFiles(paths))
   ipcMain.handle('workspace:pick', async () => {
