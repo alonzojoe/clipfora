@@ -301,17 +301,18 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
 
         <TabsContent value="info" className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">
           <label htmlFor="campaign-info" className="font-medium text-xs">
-            Campaign info
+            Campaign brief
           </label>
           <Textarea
             id="campaign-info"
             value={workspace?.info ?? ''}
             onChange={(e) => onInfo(e.target.value)}
-            placeholder="Paste the campaign rules: required length, captions, tags, links, what to avoid…"
+            placeholder="Paste the whole brief from the campaign page: platforms, length, hook, tags and handles, disclosure, what to avoid, and links to any footage, logos or sounds it provides."
             className="min-h-0 flex-1 resize-none bg-surface"
           />
           <p className="text-muted-foreground text-xs leading-snug">
-            Saved as you type and added to the clipping brief.
+            Saved as you type. Every clip is checked against it, and the agent fetches the footage
+            it links to.
           </p>
         </TabsContent>
       </Tabs>

@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!.claude", "!skills-lock.json"]
+    "includes": ["**", "!.claude", "!skills-lock.json", "!src/main/agent/skills"]
   },
   "formatter": {
     "useEditorconfig": true,

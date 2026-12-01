@@ -6,6 +6,7 @@ import { EXTENSIONS } from './services/media'
 import { getTheme, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
+import { getUsage, onUsage, pingClaude } from './services/usageStore'
 import {
   getWorkspace,
   importFiles,
@@ -68,6 +69,13 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     return w ? sendChat(w, message, openPath, fresh) : ''
   })
   ipcMain.handle('chat:stop', () => stopChat())
+  // the Claude usage meter: only the numbers cross IPC
+  ipcMain.handle('usage:get', () => getUsage())
+  ipcMain.handle('usage:refresh', () => pingClaude())
+  onUsage((u) => {
+    const w = getWin()
+    if (w && !w.isDestroyed()) w.webContents.send('usage:changed', u)
+  })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
   })

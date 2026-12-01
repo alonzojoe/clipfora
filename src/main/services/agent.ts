@@ -1,12 +1,20 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { buildBrief } from '../../shared/brief'
 import type { ChatEvent } from '../../shared/types'
 import guide from '../agent/guide.md?raw'
+
+/** The skills the guide points the agent to, bundled with the app: path under agent/skills → file text. */
+const skills = import.meta.glob<string>('../agent/skills/**/*', {
+  query: '?raw',
+  import: 'default',
+  eager: true
+})
 import { clipforaDir, ffmpegBin } from './home'
 import { loginShell, q } from './shell'
+import { noteClaudeLine } from './usageStore'
 import { getWorkspace } from './workspace'
 
 /**
@@ -23,7 +31,7 @@ type StreamPart =
   | { type: 'text'; text?: string }
   | { type: 'tool_use'; name: string; input?: Record<string, unknown> }
 type StreamMessage = {
-  type: 'system' | 'assistant' | 'user' | 'result'
+  type: 'system' | 'assistant' | 'user' | 'result' | 'rate_limit_event'
   session_id?: string
   message?: { content?: StreamPart[] }
   is_error?: boolean
@@ -42,11 +50,20 @@ const brief = (input: Record<string, unknown> = {}): string => {
     : JSON.stringify(input).slice(0, 140)
 }
 
-/** Create ~/Movies/Clipfora and refresh the agent's instructions there. The guide belongs to the app, not the user. */
+/**
+ * Create ~/Movies/Clipfora and refresh the agent's instructions there: the guide as CLAUDE.md and the skills it
+ * points to in skills/. Both belong to the app, so skills/ is replaced every time.
+ */
 function prepare(): string {
   const dir = clipforaDir()
   for (const sub of ['clips', 'work', 'models']) mkdirSync(join(dir, sub), { recursive: true })
   writeFileSync(join(dir, 'CLAUDE.md'), guide.replaceAll('{{ffmpeg}}', ffmpegBin()))
+  rmSync(join(dir, 'skills'), { recursive: true, force: true })
+  for (const [path, text] of Object.entries(skills)) {
+    const out = join(dir, 'skills', path.replace('../agent/skills/', ''))
+    mkdirSync(dirname(out), { recursive: true })
+    writeFileSync(out, text)
+  }
   return dir
 }
 
@@ -101,6 +118,7 @@ export function sendChat(
         continue // not a JSON line (a shell banner, a blank line)
       }
       if (m.session_id) sessionId = m.session_id
+      noteClaudeLine(m) // plan limits → the usage meter
       if (m.type === 'assistant') {
         for (const part of m.message?.content ?? []) {
           if (part.type === 'text' && part.text?.trim()) send({ id, type: 'text', text: part.text })

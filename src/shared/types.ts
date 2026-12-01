@@ -59,3 +59,8 @@ export type TranscribeEvent =
   | { id: string; type: 'done'; workspace: Workspace }
   | { id: string; type: 'cancelled' }
   | { id: string; type: 'error'; text: string }
+
+/** One Claude plan window: how much is used (0 to 100) and when it resets (unix seconds). */
+export type UsageWindow = { usedPct: number; resetsAt: number | null }
+/** Claude Code plan limits (5-hour session and weekly), read from the rate_limit events Claude Code prints. */
+export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
