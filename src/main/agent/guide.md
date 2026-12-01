@@ -26,10 +26,10 @@ When the brief links footage, logos or sounds to use (Google Drive, Dropbox, You
 
 ```bash
 mkdir -p assets/<campaign>
-yt-dlp --no-playlist -S "res:1080,vcodec:h264,acodec:m4a" --merge-output-format mp4 -o "assets/<campaign>/%(title).60B [%(id)s].%(ext)s" "<link>"
+yt-dlp --no-playlist -S "res:1080,vcodec:h264,acodec:m4a" --merge-output-format mp4 -o "assets/<campaign>/%(id)s.%(ext)s" --print after_move:filepath "<link>"
 ```
 
-A Google Drive folder link fetches every video in it. A link that needs a login or is private fails: say so in the report and ask the user to download it and import it into Clipfora. Footage the brief provides comes before anything else in the message, unless the message says otherwise.
+It prints the path of each file it saved. A Google Drive folder link fetches every video in it. A link that needs a login or is private fails: say so in the report and ask the user to download it and import it into Clipfora. Footage the brief provides comes before anything else in the message, unless the message says otherwise.
 
 ## 1. Look at the source
 
