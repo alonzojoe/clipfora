@@ -1,0 +1,49 @@
+import type { ClaudeUsage, UsageWindow } from '../../../shared/types'
+
+export type Tone = 'ok' | 'low' | 'out'
+/** What the meter draws: how much is LEFT (0 to 100) and the lines of its tooltip. */
+export type Meter = { leftPct: number | null; tone: Tone; lines: string[] }
+
+/** Plenty left, under 25%, under 10%. */
+export const toneOf = (leftPct: number): Tone =>
+  leftPct < 10 ? 'out' : leftPct < 25 ? 'low' : 'ok'
+
+/** "resets in 40 min" or "resets in 3 h 10 min" soon, "resets Mon 9:00 AM" this week, "resets Dec 3" later. */
+export function resetText(unix: number | null, now = Date.now()): string {
+  if (!unix) return ''
+  const d = new Date(unix * 1000)
+  const mins = Math.max(1, Math.round((d.getTime() - now) / 60_000))
+  if (mins < 60) return `resets in ${mins} min`
+  if (mins < 12 * 60)
+    return `resets in ${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`
+  if (mins < 6 * 24 * 60)
+    return `resets ${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+  return `resets ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+}
+
+const windowLine = (label: string, w: UsageWindow | null, now: number): string | null =>
+  w
+    ? `${label}: ${Math.round(100 - w.usedPct)}% left${w.resetsAt ? ` · ${resetText(w.resetsAt, now)}` : ''}`
+    : null
+
+/** The meter follows whichever window is closer to running out, since that is the one that stops the agent. */
+export function claudeMeter(u: ClaudeUsage | null, now = Date.now()): Meter {
+  const head = 'Claude plan limits'
+  if (!u || (!u.session && !u.week)) {
+    return {
+      leftPct: null,
+      tone: 'ok',
+      lines: [head, 'No reading yet. Needs a Claude Pro or Max login.']
+    }
+  }
+  const leftPct = 100 - Math.max(u.session?.usedPct ?? 0, u.week?.usedPct ?? 0)
+  return {
+    leftPct,
+    tone: toneOf(leftPct),
+    lines: [
+      head,
+      windowLine('5-hour session', u.session, now),
+      windowLine('This week', u.week, now)
+    ].filter((l): l is string => !!l)
+  }
+}
