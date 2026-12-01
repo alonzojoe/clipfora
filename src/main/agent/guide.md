@@ -130,7 +130,7 @@ Without captions, copy the cut instead: `{{ffmpeg}} -y -i work/<clip>-cut.mp4 -c
 
 Add these when the request or the campaign asks for more energy. They go in the same filter chain, before `subtitles=`.
 
-- **Hook title** for the first 3 seconds: a `Dialogue` line in the `Hook` style with `{\fad(150,150)}`, 6 words or fewer and at most 18 characters per line (`\N` breaks the line). It adds to the spoken hook and never repeats it.
+- **Hook title** for the first 3 seconds: a `Dialogue` line in the `Hook` style with `{\fad(150,150)}`, 6 words or fewer and at most 18 characters per line (`\N` breaks the line). It adds to the spoken hook and never repeats it. Write it with `skills/hook-writer/SKILL.md` and its references, for the video format: skip its Step 0 and its related skills, because the campaign info is the brand profile, and keep the hook the brief asks for when it names one.
 - **Caption pop**: start each caption line with `{\fad(60,0)\fscx85\fscy85\t(0,90,\fscx100\fscy100)}`.
 - **Slow push-in** over the whole clip (8 % by the end): `scale=w='1080*(1+0.08*t/<length>)':h=-2:eval=frame,crop=1080:1920`.
 - **Fade** in and out: `fade=t=in:st=0:d=0.25,fade=t=out:st=<length minus 0.3>:d=0.3`, with `-af "afade=t=in:d=0.25,afade=t=out:st=<length minus 0.3>:d=0.3"` and `-c:a aac` instead of `-c:a copy`.
@@ -170,4 +170,4 @@ Then add an entry to `clips/joined/clips.json`, with `"source": ""` because a jo
 
 ## 8. Report
 
-Finish with two short lines: what you made, and what the user should check (a misheard name, a tight crop, a clip that scored low).
+Finish with two short lines: what you made, and what the user should check (a misheard name, a tight crop, a clip that scored low, and every brief requirement left unchecked in a post kit).
