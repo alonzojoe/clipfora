@@ -105,8 +105,11 @@ function ClipRow(props: {
   clip: Clip
   selected: boolean
   onSelect: () => void
+  /** its place among the clips picked to join (1, 2…), or 0 when not picked */
+  pick: number
+  onTogglePick: () => void
 }): React.JSX.Element {
-  const { clip, selected, onSelect } = props
+  const { clip, selected, onSelect, pick, onTogglePick } = props
   return (
     <li
       className={cn(
@@ -114,6 +117,16 @@ function ClipRow(props: {
         selected ? 'border-primary' : 'border-border'
       )}
     >
+      <label className="flex shrink-0 cursor-pointer items-center gap-1 self-stretch pl-2">
+        <input
+          type="checkbox"
+          checked={pick > 0}
+          onChange={onTogglePick}
+          aria-label={`Pick ${clip.title} to join`}
+          className="h-3.5 w-3.5 accent-[var(--primary)]"
+        />
+        {pick > 0 && <span className="tabular w-3 text-primary text-xs">{pick}</span>}
+      </label>
       <button
         type="button"
         onClick={onSelect}
@@ -150,6 +163,10 @@ function ClipRow(props: {
 export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.Element {
   const { workspace, selectedId, onSelect, onImportPaths, onPick, onRemove, onInfo } = props
   const { download, onAddLink, onCancelLink } = props
+  // clips ticked to join, in the order they were ticked
+  const [picks, setPicks] = useState<string[]>([])
+  const togglePick = (id: string): void =>
+    setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const [over, setOver] = useState(false)
   const resources = workspace?.resources ?? []
   const clips = workspace?.clips ?? []
@@ -235,6 +252,8 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
                   clip={c}
                   selected={c.id === selectedId}
                   onSelect={() => onSelect(c.id)}
+                  pick={picks.indexOf(c.id) + 1}
+                  onTogglePick={() => togglePick(c.id)}
                 />
               ))}
             </ul>
