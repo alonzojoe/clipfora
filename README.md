@@ -33,6 +33,6 @@ curl -L -o ~/Movies/Clipfora/models/ggml-base.en.bin \
   https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
 ```
 
-Transcribe on the timeline uses the same speech model, and the agent reuses that transcript instead of making its own. The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps.
+Transcribe on the timeline uses the same speech model, and the agent reuses that transcript instead of making its own. The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps. The orange spark beside the timeline zoom shows how much of the plan is left: hover it for the 5-hour and weekly limits, click it to check again.
 
 Before committing: `npm run format && npm run lint && npm run typecheck && npm test`.
