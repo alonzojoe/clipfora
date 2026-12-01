@@ -4,7 +4,7 @@ import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
 import { EXTENSIONS } from './services/media'
 import { createReel, listReels, openReel } from './services/reels'
-import { getTheme, setTheme } from './services/settings'
+import { getFps, getTheme, setFps, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
 import { getUsage, onUsage, pingClaude } from './services/usageStore'
@@ -35,6 +35,8 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     w.webContents.send('theme:changed', themeState())
   })
 
+  ipcMain.handle('fps:get', () => getFps())
+  ipcMain.handle('fps:set', (_e, fps: unknown) => setFps(fps))
   ipcMain.handle('reels:list', () => listReels())
   ipcMain.handle('reels:create', () => {
     createReel()
