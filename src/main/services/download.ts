@@ -3,15 +3,12 @@ import type { ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { DownloadEvent } from '../../shared/types'
-import { clipforaDir } from './home'
 import { errorOf, progressOf, videoLink } from './link'
 import { loginShell, q, stopGroup } from './shell'
+import { currentReel, reelDir } from './reels'
 import { importFiles } from './workspace'
 
 let child: ChildProcess | null = null
-
-/** Where videos fetched from a link are saved: ~/Movies/Clipfora/downloads. */
-const downloadsDir = (): string => join(clipforaDir(), 'downloads')
 
 /**
  * Fetch a video from a link with yt-dlp, then import the file like a dropped one.
@@ -29,7 +26,9 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
     })
   if (child) return send({ type: 'error', text: 'Another download is still running.' })
 
-  const dir = downloadsDir()
+  // the reel the download started in, even if another reel is open by the time it finishes
+  const reel = currentReel()
+  const dir = join(reelDir(reel), 'media')
   mkdirSync(dir, { recursive: true })
   const args = [
     '--no-playlist',
@@ -76,7 +75,7 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
       })
     if (code !== 0 || !existsSync(file))
       return send({ type: 'error', text: errorOf(err) || 'The download failed.' })
-    importFiles([file])
+    importFiles([file], reel)
       .then((workspace) => send({ type: 'done', workspace }))
       .catch((e: Error) => send({ type: 'error', text: e.message }))
   })
