@@ -1,22 +1,34 @@
-import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import {
+  constants,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statfsSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
 import { listClips } from './clips'
-import { transcriptPath } from './home'
-import { importable, kindOf } from './media'
+import { freeName, importable, kindOf } from './media'
+import { currentReel, reelDir, transcriptPath } from './reels'
 
-/** What is saved: only the path of each imported file. Size and "missing" are read fresh every time. */
-type Stored = { resources: { id: string; path: string }[]; info: string; prompt: string }
+/** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
+type Stored = { resources: StoredFile[]; info: string; prompt: string }
+/** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
+type StoredFile = { id: string; path: string; from?: string }
 
 const MAX_TEXT = 100_000
 
-const file = (): string => join(app.getPath('userData'), 'workspace.json')
+/** A reel's reel.json. */
+const file = (reel: string): string => join(reelDir(reel), 'reel.json')
 
-function read(): Stored {
+function read(reel: string): Stored {
   try {
-    const s = JSON.parse(readFileSync(file(), 'utf8')) as Partial<Stored>
+    const s = JSON.parse(readFileSync(file(reel), 'utf8')) as Partial<Stored>
     return {
       resources: Array.isArray(s.resources)
         ? s.resources.filter((r) => typeof r?.id === 'string' && typeof r?.path === 'string')
@@ -29,9 +41,9 @@ function read(): Stored {
   }
 }
 
-function write(s: Stored): void {
-  mkdirSync(dirname(file()), { recursive: true })
-  writeFileSync(file(), JSON.stringify(s, null, 2))
+function write(reel: string, s: Stored): void {
+  mkdirSync(dirname(file(reel)), { recursive: true })
+  writeFileSync(file(reel), JSON.stringify(s, null, 2))
 }
 
 const isFile = (path: string): boolean => {
@@ -42,7 +54,7 @@ const isFile = (path: string): boolean => {
   }
 }
 
-function toResource({ id, path }: { id: string; path: string }): Resource | null {
+function toResource(reel: string, { id, path }: StoredFile): Resource | null {
   const kind = kindOf(path)
   if (!kind) return null
   const missing = !isFile(path)
@@ -54,46 +66,115 @@ function toResource({ id, path }: { id: string; path: string }): Resource | null
     size: missing ? 0 : statSync(path).size,
     url: `clip://media/${id}`,
     missing,
-    transcript: isFile(transcriptPath(id)) ? transcriptPath(id) : null
+    transcript: isFile(transcriptPath(reel, id)) ? transcriptPath(reel, id) : null
   }
 }
 
 export function getWorkspace(): Workspace {
-  const s = read()
+  const reel = currentReel()
+  const s = read(reel)
   return {
-    resources: s.resources.map(toResource).filter((r) => r !== null),
+    reel,
+    resources: s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null),
     clips: listClips(),
     info: s.info,
     prompt: s.prompt
   }
 }
 
-/** Remember files the user dropped or picked. Nothing is copied, and a file already imported is skipped. */
-export function importFiles(paths: unknown): Workspace {
-  const s = read()
-  const known = new Set(s.resources.map((r) => r.path))
-  const list = Array.isArray(paths) ? paths : []
-  for (const p of list) {
-    if (typeof p !== 'string' || known.has(p) || !importable(p) || !isFile(p)) continue
-    known.add(p)
-    s.resources.push({ id: randomUUID(), path: p })
+// one import at a time: two overlapping drops would otherwise both copy the same file
+let queue: Promise<unknown> = Promise.resolve()
+let pending = 0
+
+export function importFiles(paths: unknown, reel = currentReel()): Promise<Workspace> {
+  pending++
+  const job = queue.then(() => copyIn(paths, reel)).finally(() => pending--)
+  queue = job.catch(() => {})
+  return job
+}
+
+export const importing = (): boolean => pending > 0
+
+/** Space a copy must leave free on the disk. */
+const SPARE = 1024 ** 3
+const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} GB`
+
+/**
+ * Copy files the user dropped or picked into the reel's media folder under a free name, and remember them. A file
+ * already in that folder (a finished link download) is remembered where it is, and a file imported before is
+ * skipped. Copies that would not fit on the disk with 1 GB to spare are refused before anything is copied.
+ */
+async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
+  const media = join(reelDir(reel), 'media')
+  mkdirSync(media, { recursive: true })
+  const known = new Set(read(reel).resources.flatMap((r) => (r.from ? [r.path, r.from] : [r.path])))
+  const list = (Array.isArray(paths) ? paths : []).filter(
+    (p): p is string => typeof p === 'string' && !known.has(p) && importable(p) && isFile(p)
+  )
+  const files = [...new Set(list)]
+  const need = files.filter((p) => dirname(p) !== media).reduce((n, p) => n + statSync(p).size, 0)
+  const { bavail, bsize } = statfsSync(media)
+  if (need > bavail * bsize - SPARE) {
+    throw new Error(
+      `Not enough free space: the copy needs ${gb(need)}, and ${gb(bavail * bsize)} is free.`
+    )
   }
-  write(s)
+  const added: StoredFile[] = []
+  for (const p of files) {
+    if (dirname(p) === media) {
+      added.push({ id: randomUUID(), path: p })
+      continue
+    }
+    let target: string
+    for (;;) {
+      target = join(media, freeName(basename(p), readdirSync(media)))
+      try {
+        await copyFile(p, target, constants.COPYFILE_EXCL)
+        break
+      } catch (e) {
+        // another file took the name meanwhile: that file is not ours to delete, so pick a new name
+        if ((e as NodeJS.ErrnoException).code === 'EEXIST') continue
+        rmSync(target, { force: true }) // never leave half a copy behind
+        throw e
+      }
+    }
+    added.push({ id: randomUUID(), path: target, from: p })
+  }
+  // read again: the brief or prompt may have changed while a large file was copying
+  const now = read(reel)
+  write(reel, { ...now, resources: [...now.resources, ...added] })
   return getWorkspace()
 }
 
-/** Forget an imported file. The file itself is never deleted. */
+/**
+ * Remove a file from the reel: its copy in the reel's media folder and its transcript are deleted. A file outside
+ * that folder is only forgotten. The caller asks the user first.
+ */
 export function removeResource(id: unknown): Workspace {
-  const s = read()
-  write({ ...s, resources: s.resources.filter((r) => r.id !== id) })
+  const reel = currentReel()
+  const s = read(reel)
+  const gone = s.resources.find((r) => r.id === id)
+  if (gone) {
+    if (dirname(gone.path) === join(reelDir(reel), 'media')) rmSync(gone.path, { force: true })
+    rmSync(transcriptPath(reel, gone.id), { force: true })
+  }
+  write(reel, { ...s, resources: s.resources.filter((r) => r.id !== id) })
   return getWorkspace()
 }
 
 export function setText(key: 'info' | 'prompt', text: unknown): void {
-  if (typeof text === 'string') write({ ...read(), [key]: text.slice(0, MAX_TEXT) })
+  const reel = currentReel()
+  if (typeof text === 'string') write(reel, { ...read(reel), [key]: text.slice(0, MAX_TEXT) })
 }
 
 /** The path behind clip://media/<id>: only files the user imported can be read by the window. */
-export function resourcePath(id: unknown): string | null {
-  return read().resources.find((r) => r.id === id)?.path ?? null
+export function resourcePath(id: unknown, reel = currentReel()): string | null {
+  return read(reel).resources.find((r) => r.id === id)?.path ?? null
+}
+
+/** After a cleanup: forget the reel's files that lived in its media folder, which is now empty. */
+export function forgetMedia(reel = currentReel()): void {
+  const s = read(reel)
+  const media = join(reelDir(reel), 'media')
+  write(reel, { ...s, resources: s.resources.filter((r) => dirname(r.path) !== media) })
 }

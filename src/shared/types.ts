@@ -36,8 +36,14 @@ export type Clip = {
   url: string
 }
 
-/** Everything the editor shows: imported files, finished clips, the campaign info and the prompt draft. */
-export type Workspace = { resources: Resource[]; clips: Clip[]; info: string; prompt: string }
+/** Everything the editor shows for the open reel: its name, imported files, finished clips, campaign info and prompt draft. */
+export type Workspace = {
+  reel: string
+  resources: Resource[]
+  clips: Clip[]
+  info: string
+  prompt: string
+}
 
 /** Progress of a video being fetched from a link. `done` carries the workspace with the new file in it. */
 export type DownloadEvent =
@@ -64,3 +70,20 @@ export type TranscribeEvent =
 export type UsageWindow = { usedPct: number; resetsAt: number | null }
 /** Claude Code plan limits (5-hour session and weekly), read from the rate_limit events Claude Code prints. */
 export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
+
+/** One reel in the picker. A reel is a folder in ~/Movies/Clipfora/reels holding its files, clips and exports. */
+export type ReelSummary = { name: string; clips: number; exports: number; updatedAt: number }
+
+/** Export frame rate. TikTok, Reels and Shorts play at most 60; 120 is kept for places that show more. */
+export type Fps = 30 | 60 | 120
+export const FPS_OPTIONS: Fps[] = [30, 60, 120]
+
+/** An export of the open item into the reel's output folder: measuring loudness, then encoding, then done. */
+export type ExportEvent =
+  | { type: 'progress'; stage: 'loudness' | 'encode'; percent: number }
+  | { type: 'done'; reel: string; name: string; size: number }
+  | { type: 'cancelled' }
+  | { type: 'error'; text: string }
+
+/** What a reel cleanup did: the reel as it is now, and the bytes freed (0 when cancelled or nothing to clean). */
+export type CleanupResult = { workspace: Workspace; freed: number }

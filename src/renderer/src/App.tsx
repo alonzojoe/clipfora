@@ -7,15 +7,19 @@ import { ResourceBin } from '@renderer/components/editor/ResourceBin'
 import { type Range, Timeline } from '@renderer/components/editor/Timeline'
 import { TitleBar } from '@renderer/components/editor/TitleBar'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
+import { ExportBar } from '@renderer/components/editor/ExportBar'
+import { useExport } from '@renderer/hooks/useExport'
+import { useFps } from '@renderer/hooks/useFps'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
 
-/** One frame at 30 fps, the step of the arrow keys. */
-const FRAME = 1 / 30
-
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
+  const { fps, setFps } = useFps()
+  const [fill, setFill] = useState(true)
+  // what the last Clean up reel freed, shown on the export's done line until it closes
+  const [freed, setFreed] = useState<number | null>(null)
   const resources = ws.workspace?.resources ?? []
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const clips = ws.workspace?.clips ?? []
@@ -41,6 +45,7 @@ export default function App(): React.JSX.Element {
 
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
   const transcript = useTranscript(playable, ws.reload)
+  const exporter = useExport(ws.reload)
 
   // a range marked on the timeline becomes an instruction in the prompt box, for the user to check and send
   const rangeToPrompt = (r: Range): void => {
@@ -76,17 +81,42 @@ export default function App(): React.JSX.Element {
         seek(e.key === 'Home' ? 0 : duration)
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
-        seek(clock.get() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : FRAME))
+        seek(clock.get() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / fps))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [clock, duration, seek, toggle])
+  }, [clock, duration, seek, toggle, fps])
 
   return (
     <TooltipProvider delayDuration={300}>
       <div className="flex h-full flex-col">
-        <TitleBar onImport={ws.pick} />
+        <TitleBar
+          reel={ws.workspace?.reel ?? null}
+          reels={ws.reels}
+          onOpenReel={ws.openReel}
+          onNewReel={ws.newReel}
+          fps={fps}
+          onFps={setFps}
+          canExport={!!playable && playable.kind === 'video'}
+          exporting={exporter}
+          onExport={() => {
+            if (!playable) return
+            setFreed(null)
+            exporter.start(playable.id, fill)
+          }}
+          onStopExport={exporter.stop}
+        />
+        <ExportBar
+          state={exporter}
+          reel={ws.workspace?.reel ?? null}
+          onDismiss={() => {
+            exporter.dismiss()
+            setFreed(null)
+          }}
+          freed={freed}
+          onCleanup={() => ws.cleanup().then(setFreed)}
+        />
         <div className="flex min-h-0 flex-1">
           <ResourceBin
             workspace={ws.workspace}
@@ -94,6 +124,7 @@ export default function App(): React.JSX.Element {
             onSelect={setSelectedId}
             onImportPaths={ws.importPaths}
             onPick={ws.pick}
+            copying={ws.copying}
             onRemove={ws.remove}
             onInfo={ws.setInfo}
             download={ws.download}
@@ -109,6 +140,8 @@ export default function App(): React.JSX.Element {
             duration={duration}
             onSeek={seek}
             onToggle={toggle}
+            fill={fill}
+            onFill={setFill}
           />
           <ChatPanel
             workspace={ws.workspace}

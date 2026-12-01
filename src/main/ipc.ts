@@ -1,15 +1,23 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
-import { sendChat, stopChat } from './services/agent'
+import { chatting, sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
-import { downloadLink, stopDownload } from './services/download'
+import { downloading, downloadLink, stopDownload } from './services/download'
+import { existsSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import type { CleanupResult, Workspace } from '../shared/types'
+import { cleanReel, planCleanup, sizeText } from './services/cleanup'
+import { exporting, exportItem, stopExport } from './services/export'
 import { EXTENSIONS } from './services/media'
-import { getTheme, setTheme } from './services/settings'
+import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
+import { getFps, getTheme, setFps, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
-import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
+import { getTranscript, stopTranscribe, transcribe, transcribing } from './services/transcribe'
 import { getUsage, onUsage, pingClaude } from './services/usageStore'
 import {
   getWorkspace,
   importFiles,
+  forgetMedia,
+  importing,
   removeResource,
   resourcePath,
   setText
@@ -34,8 +42,31 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     w.webContents.send('theme:changed', themeState())
   })
 
+  ipcMain.handle('fps:get', () => getFps())
+  ipcMain.handle('fps:set', (_e, fps: unknown) => setFps(fps))
+  ipcMain.handle('reels:list', () => listReels())
+  ipcMain.handle('reels:create', () => {
+    createReel()
+    return getWorkspace()
+  })
+  ipcMain.handle('reels:open', (_e, name: unknown) => {
+    openReel(name)
+    return getWorkspace()
+  })
   ipcMain.handle('workspace:get', () => getWorkspace())
-  ipcMain.handle('workspace:import', (_e, paths: unknown) => importFiles(paths))
+  // a failed import (no space, unreadable file) is told in a dialog, and the window keeps the reel as it is
+  const importOrSay = async (paths: unknown): Promise<Workspace> => {
+    try {
+      return await importFiles(paths)
+    } catch (e) {
+      const w = getWin()
+      const detail = e instanceof Error ? e.message : String(e)
+      if (w)
+        await dialog.showMessageBox(w, { type: 'warning', message: 'Could not import', detail })
+      return getWorkspace()
+    }
+  }
+  ipcMain.handle('workspace:import', (_e, paths: unknown) => importOrSay(paths))
   ipcMain.handle('workspace:pick', async () => {
     const w = getWin()
     if (!w) return getWorkspace()
@@ -44,7 +75,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
       properties: ['openFile', 'multiSelections'],
       filters: [{ name: 'Video, audio and images', extensions: EXTENSIONS }]
     })
-    return r.canceled ? getWorkspace() : importFiles(r.filePaths)
+    return r.canceled ? getWorkspace() : importOrSay(r.filePaths)
   })
   ipcMain.handle('download:start', (_e, link: unknown) => {
     const w = getWin()
@@ -57,7 +88,22 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   })
   ipcMain.handle('transcribe:stop', () => stopTranscribe())
   ipcMain.handle('transcript:get', (_e, id: unknown) => getTranscript(id))
-  ipcMain.handle('workspace:remove', (_e, id: unknown) => removeResource(id))
+  // deleting a file's copy asks first, here in the main process, so the window can never delete on its own
+  ipcMain.handle('workspace:remove', async (_e, id: unknown) => {
+    const w = getWin()
+    const path = resourcePath(id)
+    if (!w || !path) return getWorkspace()
+    const { response } = await dialog.showMessageBox(w, {
+      type: 'warning',
+      buttons: ['Delete', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Delete ${basename(path)} from this reel?`,
+      detail:
+        "Its copy in the reel's media folder and its transcript are deleted. The file you imported it from is not touched."
+    })
+    return response === 0 ? removeResource(id) : getWorkspace()
+  })
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
   ipcMain.handle('resource:reveal', (_e, id: unknown) => {
@@ -75,6 +121,52 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   onUsage((u) => {
     const w = getWin()
     if (w && !w.isDestroyed()) w.webContents.send('usage:changed', u)
+  })
+  ipcMain.handle('export:start', (_e, id: unknown, fill: unknown) => {
+    const w = getWin()
+    if (w) void exportItem(w, id, fill)
+  })
+  ipcMain.handle('export:stop', () => stopExport())
+  // show a finished export: only a file in the open reel's output folder, by name
+  ipcMain.handle('export:reveal', (_e, name: unknown) => {
+    const path = join(reelDir(currentReel()), 'output', basename(String(name)))
+    if (existsSync(path)) shell.showItemInFolder(path)
+  })
+  ipcMain.handle('reel:plan', () => planCleanup(reelDir(currentReel())).bytes)
+  // Clean up reel: the window only asks; the plan, the confirm and the deleting all happen here
+  ipcMain.handle('reel:cleanup', async (): Promise<CleanupResult> => {
+    const w = getWin()
+    const reel = currentReel()
+    const plan = planCleanup(reelDir(reel))
+    if (!w || plan.bytes === 0) return { workspace: getWorkspace(), freed: 0 }
+    // a running job may be reading or writing the folders cleanup empties
+    const running = [
+      exporting() && 'the export',
+      transcribing() && 'the transcription',
+      downloading() && 'the download',
+      importing() && 'the copy',
+      chatting() && 'the clipping agent'
+    ].filter(Boolean)
+    if (running.length > 0) {
+      await dialog.showMessageBox(w, {
+        type: 'info',
+        message: 'Not yet: something is still running',
+        detail: `Wait for ${running.join(' and ')} to finish, or stop it, then clean up.`
+      })
+      return { workspace: getWorkspace(), freed: 0 }
+    }
+    const { response } = await dialog.showMessageBox(w, {
+      type: 'warning',
+      buttons: ['Clean up', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Clean up ${reel} and free ${sizeText(plan.bytes)}?`,
+      detail: `Deletes ${plan.folders.map((f) => `${f.name} (${sizeText(f.bytes)})`).join(', ')}. The clips, the exports and the brief stay. New clips from these sources need them imported again.`
+    })
+    if (response !== 0) return { workspace: getWorkspace(), freed: 0 }
+    const freed = cleanReel(reelDir(reel))
+    forgetMedia(reel)
+    return { workspace: getWorkspace(), freed }
   })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)

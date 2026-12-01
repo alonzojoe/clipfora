@@ -1,6 +1,7 @@
 import {
   Combine,
   FileAudio,
+  Loader2,
   FileVideo,
   FolderOpen,
   ImageIcon,
@@ -25,6 +26,8 @@ type Props = {
   onSelect: (id: string) => void
   onImportPaths: (paths: string[]) => void
   onPick: () => void
+  /** files are being copied into the reel */
+  copying: boolean
   onRemove: (id: string) => void
   onInfo: (text: string) => void
   download: Download
@@ -102,7 +105,7 @@ function Row(props: {
         variant="ghost"
         size="icon-sm"
         aria-label={`Remove ${item.name}`}
-        title="Remove from Clipfora (the file is kept)"
+        title="Delete from this reel (asks first)"
         onClick={onRemove}
         className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
       >
@@ -173,7 +176,7 @@ function ClipRow(props: {
 /** Left panel: the files to clip from, and the campaign info that goes with them. */
 export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.Element {
   const { workspace, selectedId, onSelect, onImportPaths, onPick, onRemove, onInfo } = props
-  const { download, onAddLink, onCancelLink, onJoin } = props
+  const { download, onAddLink, onCancelLink, onJoin, copying } = props
   // clips ticked to join, in the order they were ticked
   const [picks, setPicks] = useState<string[]>([])
   const togglePick = (id: string): void =>
@@ -210,10 +213,16 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
           over && 'border-primary bg-primary/10'
         )}
       >
-        <Upload className="h-5 w-5 text-primary" />
-        <div className="font-semibold">Drop files here</div>
+        {copying ? (
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        ) : (
+          <Upload className="h-5 w-5 text-primary" />
+        )}
+        <div className="font-semibold" aria-live="polite">
+          {copying ? 'Copying into this reel…' : 'Drop files here'}
+        </div>
         <div className="text-muted-foreground text-xs leading-snug">
-          Video, audio and images. Files stay where they are on your Mac.
+          Video, audio and images, copied into this reel&apos;s media folder.
         </div>
         <Button variant="outline" size="sm" className="mt-1" onClick={onPick}>
           Browse

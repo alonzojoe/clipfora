@@ -2,8 +2,12 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { Caption } from '../shared/srt'
 import type {
   ChatEvent,
+  CleanupResult,
   ClaudeUsage,
   DownloadEvent,
+  ExportEvent,
+  Fps,
+  ReelSummary,
   ThemeSource,
   ThemeState,
   TranscribeEvent,
@@ -34,8 +38,31 @@ const api = {
     ipcRenderer.on('theme:changed', fn)
     return () => ipcRenderer.removeListener('theme:changed', fn)
   },
+  /** export the open item (by id) into the reel's output folder; `fill` crops like the preview, else black bars */
+  exportItem: (id: string, fill: boolean): Promise<void> =>
+    ipcRenderer.invoke('export:start', id, fill),
+  stopExport: (): Promise<void> => ipcRenderer.invoke('export:stop'),
+  /** the bytes Clean up reel would free in the open reel */
+  planCleanup: (): Promise<number> => ipcRenderer.invoke('reel:plan'),
+  /** delete the open reel's leftovers after asking; returns the reel and the bytes freed */
+  cleanupReel: (): Promise<CleanupResult> => ipcRenderer.invoke('reel:cleanup'),
+  /** show a finished export in Finder, by its file name */
+  revealExport: (name: string): Promise<void> => ipcRenderer.invoke('export:reveal', name),
+  onExport: (cb: (e: ExportEvent) => void): (() => void) => {
+    const fn = (_: unknown, e: ExportEvent): void => cb(e)
+    ipcRenderer.on('export:event', fn)
+    return () => ipcRenderer.removeListener('export:event', fn)
+  },
+  /** the export frame rate, saved across restarts */
+  getFps: (): Promise<Fps> => ipcRenderer.invoke('fps:get'),
+  setFps: (fps: Fps): Promise<Fps> => ipcRenderer.invoke('fps:set', fps),
+  /** every reel, the one changed last first */
+  listReels: (): Promise<ReelSummary[]> => ipcRenderer.invoke('reels:list'),
+  /** make the next new-reel and open it */
+  createReel: (): Promise<Workspace> => ipcRenderer.invoke('reels:create'),
+  openReel: (name: string): Promise<Workspace> => ipcRenderer.invoke('reels:open', name),
   getWorkspace: (): Promise<Workspace> => ipcRenderer.invoke('workspace:get'),
-  /** remember files by path (nothing is copied) */
+  /** copy files into the open reel's media folder (a copy that would not fit is refused in a dialog) */
   importFiles: (paths: string[]): Promise<Workspace> =>
     ipcRenderer.invoke('workspace:import', paths),
   /** open the macOS file picker, then import what was chosen */

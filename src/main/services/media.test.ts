@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { importable, kindOf, mimeOf } from './media'
+import { freeName, importable, kindOf, mimeOf } from './media'
 
 test('kindOf reads the extension, whatever its case', () => {
   expect(kindOf('/Movies/Stream.MP4')).toBe('video')
@@ -18,4 +18,19 @@ test('importable refuses relative paths, unknown types and hidden folders', () =
   expect(importable('Movies/stream.mp4')).toBe(false)
   expect(importable('/Users/joe/notes.txt')).toBe(false)
   expect(importable('/Users/joe/.ssh/key.png')).toBe(false)
+})
+
+test('freeName keeps the name when it is free', () => {
+  expect(freeName('stream.mp4', [])).toBe('stream.mp4')
+  expect(freeName('stream.mp4', ['other.mp4'])).toBe('stream.mp4')
+})
+
+test('freeName numbers a clashing name instead of overwriting', () => {
+  expect(freeName('stream.mp4', ['stream.mp4'])).toBe('stream-2.mp4')
+  expect(freeName('stream.mp4', ['stream.mp4', 'stream-2.mp4'])).toBe('stream-3.mp4')
+  expect(freeName('notes', ['notes'])).toBe('notes-2')
+})
+
+test('freeName treats names that differ only in case as taken, like the Mac disk does', () => {
+  expect(freeName('stream.mp4', ['Stream.MP4'])).toBe('stream-2.mp4')
 })
