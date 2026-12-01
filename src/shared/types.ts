@@ -64,3 +64,6 @@ export type TranscribeEvent =
 export type UsageWindow = { usedPct: number; resetsAt: number | null }
 /** Claude Code plan limits (5-hour session and weekly), read from the rate_limit events Claude Code prints. */
 export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
+
+/** One reel in the picker. A reel is a folder in ~/Movies/Clipfora/reels holding its files, clips and exports. */
+export type ReelSummary = { name: string; exports: number; updatedAt: number }
