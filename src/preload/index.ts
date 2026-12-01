@@ -4,6 +4,7 @@ import type {
   ChatEvent,
   ClaudeUsage,
   DownloadEvent,
+  Fps,
   ReelSummary,
   ThemeSource,
   ThemeState,
@@ -35,6 +36,9 @@ const api = {
     ipcRenderer.on('theme:changed', fn)
     return () => ipcRenderer.removeListener('theme:changed', fn)
   },
+  /** the export frame rate, saved across restarts */
+  getFps: (): Promise<Fps> => ipcRenderer.invoke('fps:get'),
+  setFps: (fps: Fps): Promise<Fps> => ipcRenderer.invoke('fps:set', fps),
   /** every reel, the one changed last first */
   listReels: (): Promise<ReelSummary[]> => ipcRenderer.invoke('reels:list'),
   /** make the next new-reel and open it */
