@@ -1,4 +1,3 @@
-import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -6,13 +5,15 @@ import type { Resource, Workspace } from '../../shared/types'
 import { listClips } from './clips'
 import { transcriptPath } from './home'
 import { importable, kindOf } from './media'
+import { currentReel, reelDir } from './reels'
 
-/** What is saved: only the path of each imported file. Size and "missing" are read fresh every time. */
+/** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
 type Stored = { resources: { id: string; path: string }[]; info: string; prompt: string }
 
 const MAX_TEXT = 100_000
 
-const file = (): string => join(app.getPath('userData'), 'workspace.json')
+/** The open reel's reel.json. */
+const file = (): string => join(reelDir(currentReel()), 'reel.json')
 
 function read(): Stored {
   try {
@@ -61,6 +62,7 @@ function toResource({ id, path }: { id: string; path: string }): Resource | null
 export function getWorkspace(): Workspace {
   const s = read()
   return {
+    reel: currentReel(),
     resources: s.resources.map(toResource).filter((r) => r !== null),
     clips: listClips(),
     info: s.info,
