@@ -76,7 +76,9 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
       })
     if (code !== 0 || !existsSync(file))
       return send({ type: 'error', text: errorOf(err) || 'The download failed.' })
-    send({ type: 'done', workspace: importFiles([file]) })
+    importFiles([file])
+      .then((workspace) => send({ type: 'done', workspace }))
+      .catch((e: Error) => send({ type: 'error', text: e.message }))
   })
 }
 

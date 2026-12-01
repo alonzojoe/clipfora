@@ -1,14 +1,26 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import {
+  constants,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statfsSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
 import { listClips } from './clips'
 import { transcriptPath } from './home'
-import { importable, kindOf } from './media'
+import { freeName, importable, kindOf } from './media'
 import { currentReel, reelDir } from './reels'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
-type Stored = { resources: { id: string; path: string }[]; info: string; prompt: string }
+type Stored = { resources: StoredFile[]; info: string; prompt: string }
+/** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
+type StoredFile = { id: string; path: string; from?: string }
 
 const MAX_TEXT = 100_000
 
@@ -71,17 +83,48 @@ export function getWorkspace(): Workspace {
   }
 }
 
-/** Remember files the user dropped or picked. Nothing is copied, and a file already imported is skipped. */
-export function importFiles(paths: unknown, reel = currentReel()): Workspace {
-  const s = read(reel)
-  const known = new Set(s.resources.map((r) => r.path))
-  const list = Array.isArray(paths) ? paths : []
-  for (const p of list) {
-    if (typeof p !== 'string' || known.has(p) || !importable(p) || !isFile(p)) continue
-    known.add(p)
-    s.resources.push({ id: randomUUID(), path: p })
+/** Space a copy must leave free on the disk. */
+const SPARE = 1024 ** 3
+const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} GB`
+
+/**
+ * Copy files the user dropped or picked into the reel's media folder under a free name, and remember them. A file
+ * already in that folder (a finished link download) is remembered where it is, and a file imported before is
+ * skipped. Copies that would not fit on the disk with 1 GB to spare are refused before anything is copied.
+ */
+export async function importFiles(paths: unknown, reel = currentReel()): Promise<Workspace> {
+  const media = join(reelDir(reel), 'media')
+  mkdirSync(media, { recursive: true })
+  const known = new Set(read(reel).resources.flatMap((r) => (r.from ? [r.path, r.from] : [r.path])))
+  const list = (Array.isArray(paths) ? paths : []).filter(
+    (p): p is string => typeof p === 'string' && !known.has(p) && importable(p) && isFile(p)
+  )
+  const files = [...new Set(list)]
+  const need = files.filter((p) => dirname(p) !== media).reduce((n, p) => n + statSync(p).size, 0)
+  const { bavail, bsize } = statfsSync(media)
+  if (need > bavail * bsize - SPARE) {
+    throw new Error(
+      `Not enough free space: the copy needs ${gb(need)}, and ${gb(bavail * bsize)} is free.`
+    )
   }
-  write(reel, s)
+  const added: StoredFile[] = []
+  for (const p of files) {
+    if (dirname(p) === media) {
+      added.push({ id: randomUUID(), path: p })
+      continue
+    }
+    const target = join(media, freeName(basename(p), readdirSync(media)))
+    try {
+      await copyFile(p, target, constants.COPYFILE_EXCL)
+    } catch (e) {
+      rmSync(target, { force: true }) // never leave half a copy behind
+      throw e
+    }
+    added.push({ id: randomUUID(), path: target, from: p })
+  }
+  // read again: the brief or prompt may have changed while a large file was copying
+  const now = read(reel)
+  write(reel, { ...now, resources: [...now.resources, ...added] })
   return getWorkspace()
 }
 

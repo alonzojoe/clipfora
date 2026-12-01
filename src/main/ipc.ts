@@ -2,6 +2,7 @@ import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } fr
 import { sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
+import type { Workspace } from '../shared/types'
 import { EXTENSIONS } from './services/media'
 import { createReel, listReels, openReel } from './services/reels'
 import { getFps, getTheme, setFps, setTheme } from './services/settings'
@@ -47,7 +48,19 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     return getWorkspace()
   })
   ipcMain.handle('workspace:get', () => getWorkspace())
-  ipcMain.handle('workspace:import', (_e, paths: unknown) => importFiles(paths))
+  // a failed import (no space, unreadable file) is told in a dialog, and the window keeps the reel as it is
+  const importOrSay = async (paths: unknown): Promise<Workspace> => {
+    try {
+      return await importFiles(paths)
+    } catch (e) {
+      const w = getWin()
+      const detail = e instanceof Error ? e.message : String(e)
+      if (w)
+        await dialog.showMessageBox(w, { type: 'warning', message: 'Could not import', detail })
+      return getWorkspace()
+    }
+  }
+  ipcMain.handle('workspace:import', (_e, paths: unknown) => importOrSay(paths))
   ipcMain.handle('workspace:pick', async () => {
     const w = getWin()
     if (!w) return getWorkspace()
@@ -56,7 +69,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
       properties: ['openFile', 'multiSelections'],
       filters: [{ name: 'Video, audio and images', extensions: EXTENSIONS }]
     })
-    return r.canceled ? getWorkspace() : importFiles(r.filePaths)
+    return r.canceled ? getWorkspace() : importOrSay(r.filePaths)
   })
   ipcMain.handle('download:start', (_e, link: unknown) => {
     const w = getWin()
