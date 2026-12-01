@@ -30,3 +30,17 @@ export const EXTENSIONS = Object.keys(TYPES).map((e) => e.slice(1))
 /** A path the app will import: absolute, a known media type, and not inside a hidden folder. */
 export const importable = (file: string): boolean =>
   isAbsolute(file) && kindOf(file) !== null && !file.split(/[\\/]+/).some((p) => p.startsWith('.'))
+
+/**
+ * `name`, or name-2, name-3… when a file in `taken` already has it. The Mac disk ignores case by default, so
+ * Stream.MP4 counts as taken for stream.mp4.
+ */
+export function freeName(name: string, taken: string[]): string {
+  const used = new Set(taken.map((t) => t.toLowerCase()))
+  if (!used.has(name.toLowerCase())) return name
+  const ext = extname(name)
+  const stem = name.slice(0, name.length - ext.length)
+  let n = 2
+  while (used.has(`${stem}-${n}${ext}`.toLowerCase())) n++
+  return `${stem}-${n}${ext}`
+}
