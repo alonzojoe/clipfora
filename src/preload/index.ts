@@ -4,6 +4,7 @@ import type {
   ChatEvent,
   ClaudeUsage,
   DownloadEvent,
+  ReelSummary,
   ThemeSource,
   ThemeState,
   TranscribeEvent,
@@ -34,6 +35,11 @@ const api = {
     ipcRenderer.on('theme:changed', fn)
     return () => ipcRenderer.removeListener('theme:changed', fn)
   },
+  /** every reel, the one changed last first */
+  listReels: (): Promise<ReelSummary[]> => ipcRenderer.invoke('reels:list'),
+  /** make the next new-reel and open it */
+  createReel: (): Promise<Workspace> => ipcRenderer.invoke('reels:create'),
+  openReel: (name: string): Promise<Workspace> => ipcRenderer.invoke('reels:open', name),
   getWorkspace: (): Promise<Workspace> => ipcRenderer.invoke('workspace:get'),
   /** remember files by path (nothing is copied) */
   importFiles: (paths: string[]): Promise<Workspace> =>
