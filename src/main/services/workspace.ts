@@ -13,9 +13,8 @@ import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
 import { listClips } from './clips'
-import { transcriptPath } from './home'
 import { freeName, importable, kindOf } from './media'
-import { currentReel, reelDir } from './reels'
+import { currentReel, reelDir, transcriptPath } from './reels'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
 type Stored = { resources: StoredFile[]; info: string; prompt: string }
@@ -55,7 +54,7 @@ const isFile = (path: string): boolean => {
   }
 }
 
-function toResource({ id, path }: { id: string; path: string }): Resource | null {
+function toResource(reel: string, { id, path }: StoredFile): Resource | null {
   const kind = kindOf(path)
   if (!kind) return null
   const missing = !isFile(path)
@@ -67,7 +66,7 @@ function toResource({ id, path }: { id: string; path: string }): Resource | null
     size: missing ? 0 : statSync(path).size,
     url: `clip://media/${id}`,
     missing,
-    transcript: isFile(transcriptPath(id)) ? transcriptPath(id) : null
+    transcript: isFile(transcriptPath(reel, id)) ? transcriptPath(reel, id) : null
   }
 }
 
@@ -76,7 +75,7 @@ export function getWorkspace(): Workspace {
   const s = read(reel)
   return {
     reel,
-    resources: s.resources.map(toResource).filter((r) => r !== null),
+    resources: s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null),
     clips: listClips(),
     info: s.info,
     prompt: s.prompt

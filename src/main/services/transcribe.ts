@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs
 import { dirname, join } from 'node:path'
 import { type Caption, parseSrt } from '../../shared/srt'
 import type { TranscribeEvent } from '../../shared/types'
-import { clipforaDir, ffmpegBin, transcriptPath } from './home'
+import { clipforaDir, ffmpegBin } from './home'
+import { currentReel, reelDir, transcriptPath } from './reels'
 import { loginShell, q, stopGroup } from './shell'
 import { getWorkspace, resourcePath } from './workspace'
 
@@ -13,7 +14,7 @@ let child: ChildProcess | null = null
 const modelPath = (): string => join(clipforaDir(), 'models', 'ggml-base.en.bin')
 
 /**
- * Transcribe an imported file with whisper.cpp into ~/Movies/Clipfora/transcripts/<id>.srt: ffmpeg makes the
+ * Transcribe an imported file with whisper.cpp into the reel's transcripts/<id>.srt: ffmpeg makes the
  * 16 kHz mono WAV whisper needs, then whisper-cli writes the SRT. English only (the base.en model). One at a time.
  */
 export function transcribe(win: BrowserWindow, id: unknown): void {
@@ -21,7 +22,9 @@ export function transcribe(win: BrowserWindow, id: unknown): void {
     if (!win.isDestroyed()) win.webContents.send('transcribe:event', e)
   }
   const key = typeof id === 'string' ? id : ''
-  const path = resourcePath(key)
+  // the reel the transcription started in, even if another reel is open by the time it finishes
+  const reel = currentReel()
+  const path = resourcePath(key, reel)
   if (!path) return send({ id: key, type: 'error', text: 'That file is not imported.' })
   if (child)
     return send({ id: key, type: 'error', text: 'Another file is still being transcribed.' })
@@ -33,9 +36,9 @@ export function transcribe(win: BrowserWindow, id: unknown): void {
     })
   }
 
-  const out = transcriptPath(key)
+  const out = transcriptPath(reel, key)
   const part = out.replace(/\.srt$/, '.part') // whisper adds .srt, so the half-written file never looks finished
-  const wav = join(clipforaDir(), 'work', `${key}.wav`)
+  const wav = join(reelDir(reel), 'work', `${key}.wav`)
   mkdirSync(dirname(out), { recursive: true })
   mkdirSync(dirname(wav), { recursive: true })
   const cmd = [
@@ -90,8 +93,9 @@ export function transcribe(win: BrowserWindow, id: unknown): void {
 
 /** The captions of an imported file, empty until it is transcribed. */
 export function getTranscript(id: unknown): Caption[] {
-  if (typeof id !== 'string' || !resourcePath(id)) return []
-  const path = transcriptPath(id)
+  const reel = currentReel()
+  if (typeof id !== 'string' || !resourcePath(id, reel)) return []
+  const path = transcriptPath(reel, id)
   return existsSync(path) ? parseSrt(readFileSync(path, 'utf8')) : []
 }
 

@@ -22,6 +22,10 @@ export function nextReelName(taken: string[], base = 'new-reel'): string {
 
 export const reelsDir = (): string => join(clipforaDir(), 'reels')
 
+/** Where a reel keeps the transcript of one of its imported files, by the file's id. */
+export const transcriptPath = (reel: string, id: string): string =>
+  join(reelDir(reel), 'transcripts', `${id}.srt`)
+
 /** The folder of a reel. Throws on anything that is not a reel name, so no name reaches outside reels/. */
 export function reelDir(name: unknown): string {
   if (!isReelName(name)) throw new Error(`Not a reel name: ${String(name)}`)
