@@ -1,10 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, relative, sep } from 'node:path'
 import type { Clip } from '../../shared/types'
-import { clipforaDir } from './home'
 import { kindOf } from './media'
+import { currentReel, reelDir } from './reels'
 
-const clipsDir = (): string => join(clipforaDir(), 'clips')
+/** The open reel's clips folder: the app only ever shows and serves the open reel's clips. */
+const clipsDir = (): string => join(reelDir(currentReel()), 'clips')
 
 const idOf = (path: string): string => Buffer.from(path).toString('base64url')
 
@@ -35,7 +36,7 @@ export function toClip(dir: string, source: unknown, entry: Entry): Clip | null 
   }
 }
 
-/** Every finished clip: each folder in ~/Movies/Clipfora/clips holds one source's clips and their clips.json. */
+/** Every finished clip of the open reel: each folder in its clips/ holds one source's clips and their clips.json. */
 export function listClips(): Clip[] {
   const root = clipsDir()
   if (!existsSync(root)) return []
