@@ -15,6 +15,7 @@ import { useWorkspace } from '@renderer/hooks/useWorkspace'
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
   const { fps, setFps } = useFps()
+  const [fill, setFill] = useState(true)
   const resources = ws.workspace?.resources ?? []
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const clips = ws.workspace?.clips ?? []
@@ -117,6 +118,8 @@ export default function App(): React.JSX.Element {
             duration={duration}
             onSeek={seek}
             onToggle={toggle}
+            fill={fill}
+            onFill={setFill}
           />
           <ChatPanel
             workspace={ws.workspace}

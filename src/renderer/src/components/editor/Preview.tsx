@@ -22,6 +22,9 @@ type Props = {
   duration: number
   onSeek: (t: number) => void
   onToggle: () => void
+  /** fill the 9:16 frame (crop) or fit inside it (black bars); Export follows the same choice */
+  fill: boolean
+  onFill: (fill: boolean) => void
 }
 
 function TimeReadout({ clock, duration }: { clock: Clock; duration: number }): React.JSX.Element {
@@ -35,11 +38,10 @@ function TimeReadout({ clock, duration }: { clock: Clock; duration: number }): R
 
 /** Center panel: the open resource inside a 9:16 frame, the shape every clip is exported in. */
 export const Preview = memo(function Preview(props: Props): React.JSX.Element {
-  const { resource, video, clock, playing, duration, onSeek, onToggle } = props
+  const { resource, video, clock, playing, duration, onSeek, onToggle, fill, onFill } = props
   const box = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.25)
   const [safe, setSafe] = useState(true)
-  const [fill, setFill] = useState(true)
 
   useLayoutEffect(() => {
     const el = box.current
@@ -65,7 +67,7 @@ export const Preview = memo(function Preview(props: Props): React.JSX.Element {
         <span className="truncate">{resource ? resource.name : '1080 × 1920'}</span>
         <div className="flex-1" />
         <label className="flex shrink-0 items-center gap-2">
-          <Switch checked={fill} onCheckedChange={setFill} aria-label="Fill the 9:16 frame" />
+          <Switch checked={fill} onCheckedChange={onFill} aria-label="Fill the 9:16 frame" />
           Fill frame
         </label>
         <label className="flex shrink-0 items-center gap-2">
