@@ -11,6 +11,8 @@ type Api = {
   /** make the next new-reel and open it */
   newReel: () => void
   openReel: (name: string) => void
+  /** delete the open reel's leftovers after the main process asks; resolves to the bytes freed */
+  cleanup: () => Promise<number>
   /** read it again from disk, for when the agent has written new clips */
   reload: () => void
   /** import files dropped from Finder */
@@ -60,6 +62,14 @@ export function useWorkspace(): Api {
     },
     [show]
   )
+  const cleanup = useCallback(
+    () =>
+      window.api.cleanupReel().then(({ workspace, freed }) => {
+        show(workspace)
+        return freed
+      }),
+    [show]
+  )
   const addLink = useCallback((link: string) => {
     window.api.downloadLink(link)
   }, [])
@@ -96,6 +106,7 @@ export function useWorkspace(): Api {
     reels,
     newReel,
     openReel,
+    cleanup,
     reload,
     importPaths,
     pick,

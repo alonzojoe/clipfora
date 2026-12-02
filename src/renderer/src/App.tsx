@@ -18,6 +18,8 @@ export default function App(): React.JSX.Element {
   const ws = useWorkspace()
   const { fps, setFps } = useFps()
   const [fill, setFill] = useState(true)
+  // what the last Clean up reel freed, shown on the export's done line until it closes
+  const [freed, setFreed] = useState<number | null>(null)
   const resources = ws.workspace?.resources ?? []
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const clips = ws.workspace?.clips ?? []
@@ -98,10 +100,22 @@ export default function App(): React.JSX.Element {
           onFps={setFps}
           canExport={!!playable && playable.kind === 'video'}
           exporting={exporter}
-          onExport={() => playable && exporter.start(playable.id, fill)}
+          onExport={() => {
+            if (!playable) return
+            setFreed(null)
+            exporter.start(playable.id, fill)
+          }}
           onStopExport={exporter.stop}
         />
-        <ExportBar state={exporter} onDismiss={exporter.dismiss} />
+        <ExportBar
+          state={exporter}
+          onDismiss={() => {
+            exporter.dismiss()
+            setFreed(null)
+          }}
+          freed={freed}
+          onCleanup={() => ws.cleanup().then(setFreed)}
+        />
         <div className="flex min-h-0 flex-1">
           <ResourceBin
             workspace={ws.workspace}

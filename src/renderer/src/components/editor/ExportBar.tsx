@@ -1,13 +1,19 @@
-import { Check, TriangleAlert, X } from 'lucide-react'
+import { Check, Eraser, TriangleAlert, X } from 'lucide-react'
 import type * as React from 'react'
 import { Button } from '@renderer/components/ui/button'
 import type { ExportState } from '@renderer/hooks/useExport'
 import { fmtSize } from '@renderer/lib/format'
 
-type Props = { state: ExportState; onDismiss: () => void; children?: React.ReactNode }
+type Props = {
+  state: ExportState
+  onDismiss: () => void
+  /** bytes the last cleanup freed, or null before one */
+  freed: number | null
+  onCleanup: () => void
+}
 
 /** The line under the title bar after an export: the file with Show in Finder, or why it failed. */
-export function ExportBar({ state, onDismiss, children }: Props): React.JSX.Element | null {
+export function ExportBar({ state, onDismiss, freed, onCleanup }: Props): React.JSX.Element | null {
   const { done, error } = state
   if (!done && !error) return null
   return (
@@ -28,7 +34,21 @@ export function ExportBar({ state, onDismiss, children }: Props): React.JSX.Elem
           <Button variant="ghost" size="sm" onClick={() => window.api.revealExport(done.name)}>
             Show in Finder
           </Button>
-          {children}
+          {freed === null ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onCleanup}
+              title="Delete this reel's copied sources, transcripts, assets and scratch files. Clips and exports stay. Asks first."
+            >
+              <Eraser />
+              Clean up reel
+            </Button>
+          ) : (
+            <span className="text-muted-foreground">
+              {freed > 0 ? `Cleaned up, freed ${fmtSize(freed)}` : 'Nothing was cleaned'}
+            </span>
+          )}
         </>
       ) : (
         <>
