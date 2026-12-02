@@ -6,14 +6,14 @@ Clipfora gets reels like vfx Studio: every reel is a folder that holds its own i
 
 ## Decisions
 
-| Question | Decision |
-|---|---|
-| What Export renders | The item open in the preview: a finished clip, or a source video cut to 9:16. One click, one file. |
-| Frame rates | 30, 60 and 120. Saved across restarts, 30 by default. |
-| Imported files | Copied into the reel's `media/` folder, like vfx. Videos fetched from a link download there too. |
-| Where reels live | `~/Movies/Clipfora/reels/<reel>/`, next to the agent's guide, skills and speech model. |
-| Reel names | `new-reel`, then `new-reel-2` and so on, as in vfx. |
-| Cleanup | After an export, **Clean up** deletes the reel's copied sources, transcripts, campaign assets and the agent's scratch files. Clips and exports stay. It asks first. |
+| Question            | Decision                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What Export renders | The item open in the preview: a finished clip, or a source video cut to 9:16. One click, one file.                                                                  |
+| Frame rates         | 30, 60 and 120. Saved across restarts, 30 by default.                                                                                                               |
+| Imported files      | Copied into the reel's `media/` folder, like vfx. Videos fetched from a link download there too.                                                                    |
+| Where reels live    | `~/Movies/Clipfora/reels/<reel>/`, next to the agent's guide, skills and speech model.                                                                              |
+| Reel names          | `new-reel`, then `new-reel-2` and so on, as in vfx.                                                                                                                 |
+| Cleanup             | After an export, **Clean up** deletes the reel's copied sources, transcripts, campaign assets and the agent's scratch files. Clips and exports stay. It asks first. |
 
 ## Reel folders
 
