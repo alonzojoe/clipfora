@@ -125,7 +125,7 @@ async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
       added.push({ id: randomUUID(), path: p })
       continue
     }
-    let target = ''
+    let target: string
     for (;;) {
       target = join(media, freeName(basename(p), readdirSync(media)))
       try {
