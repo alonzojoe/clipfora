@@ -90,6 +90,16 @@ export async function exportItem(win: BrowserWindow, id: unknown, fill: unknown)
     if (!win.isDestroyed()) win.webContents.send('export:event', e)
   }
   if (child) return send({ type: 'error', text: 'Another export is still running.' })
+  try {
+    await render(send, id, fill)
+  } catch (e) {
+    // a failed rename or a full disk must not leave the app thinking an export is still running
+    child = null
+    send({ type: 'error', text: e instanceof Error ? e.message : String(e) })
+  }
+}
+
+async function render(send: (e: ExportEvent) => void, id: unknown, fill: unknown): Promise<void> {
   const reel = currentReel()
   const path = resourcePath(id, reel) ?? clipPath(id)
   if (!path || kindOf(path) !== 'video' || !existsSync(path)) {
@@ -109,6 +119,7 @@ export async function exportItem(win: BrowserWindow, id: unknown, fill: unknown)
 
   send({ type: 'progress', stage: 'loudness', percent: 0 })
   const info = await probe(path)
+  if (stopped) return done({ type: 'cancelled' })
   if (!info) return done({ type: 'error', text: 'Could not read the file.' })
   let loudness: Loudness | null = null
   if (info.audio) {
