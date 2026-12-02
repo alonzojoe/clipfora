@@ -45,7 +45,9 @@ const updatedAt = (name: string): number => {
 }
 
 const countMp4 = (dir: string): number =>
-  existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.mp4')).length : 0
+  existsSync(dir)
+    ? readdirSync(dir).filter((f) => f.endsWith('.mp4') && !f.startsWith('.')).length
+    : 0
 
 /** Every reel, the one changed last first. */
 export function listReels(): ReelSummary[] {
