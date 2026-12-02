@@ -60,7 +60,7 @@ const api = {
   createReel: (): Promise<Workspace> => ipcRenderer.invoke('reels:create'),
   openReel: (name: string): Promise<Workspace> => ipcRenderer.invoke('reels:open', name),
   getWorkspace: (): Promise<Workspace> => ipcRenderer.invoke('workspace:get'),
-  /** remember files by path (nothing is copied) */
+  /** copy files into the open reel's media folder (a copy that would not fit is refused in a dialog) */
   importFiles: (paths: string[]): Promise<Workspace> =>
     ipcRenderer.invoke('workspace:import', paths),
   /** open the macOS file picker, then import what was chosen */
