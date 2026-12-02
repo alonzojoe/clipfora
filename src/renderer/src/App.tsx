@@ -109,6 +109,7 @@ export default function App(): React.JSX.Element {
         />
         <ExportBar
           state={exporter}
+          reel={ws.workspace?.reel ?? null}
           onDismiss={() => {
             exporter.dismiss()
             setFreed(null)

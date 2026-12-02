@@ -153,7 +153,7 @@ async function render(send: (e: ExportEvent) => void, id: unknown, fill: unknown
     return done({ type: 'error', text: lastLine(r.stderr) || 'The export failed.' })
   renameSync(part, join(dir, name))
   child = null
-  send({ type: 'done', name, size: statSync(join(dir, name)).size })
+  send({ type: 'done', reel, name, size: statSync(join(dir, name)).size })
 }
 
 export const exporting = (): boolean => child !== null

@@ -6,6 +6,8 @@ import { fmtSize } from '@renderer/lib/format'
 
 type Props = {
   state: ExportState
+  /** the open reel: a done line belongs to the reel that exported, so it hides in any other */
+  reel: string | null
   onDismiss: () => void
   /** bytes the last cleanup freed, or null before one */
   freed: number | null
@@ -13,8 +15,15 @@ type Props = {
 }
 
 /** The line under the title bar after an export: the file with Show in Finder, or why it failed. */
-export function ExportBar({ state, onDismiss, freed, onCleanup }: Props): React.JSX.Element | null {
-  const { done, error } = state
+export function ExportBar({
+  state,
+  reel,
+  onDismiss,
+  freed,
+  onCleanup
+}: Props): React.JSX.Element | null {
+  const { error } = state
+  const done = state.done?.reel === reel ? state.done : null
   if (!done && !error) return null
   return (
     <div

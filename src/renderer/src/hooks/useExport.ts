@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type ExportState = {
   stage: 'loudness' | 'encode' | null
   percent: number
-  done: { name: string; size: number } | null
+  /** the finished file, in the reel that exported it */
+  done: { reel: string; name: string; size: number } | null
   error: string | null
 }
 
@@ -30,7 +31,7 @@ export function useExport(onDone: () => void): Api {
       window.api.onExport((e) => {
         if (e.type === 'progress') setState({ ...IDLE, stage: e.stage, percent: e.percent })
         else if (e.type === 'done') {
-          setState({ ...IDLE, done: { name: e.name, size: e.size } })
+          setState({ ...IDLE, done: { reel: e.reel, name: e.name, size: e.size } })
           done.current()
         } else if (e.type === 'error') setState({ ...IDLE, error: e.text })
         else setState(IDLE)
