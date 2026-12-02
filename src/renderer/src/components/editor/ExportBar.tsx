@@ -1,5 +1,6 @@
 import { Check, Eraser, TriangleAlert, X } from 'lucide-react'
 import type * as React from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@renderer/components/ui/button'
 import type { ExportState } from '@renderer/hooks/useExport'
 import { fmtSize } from '@renderer/lib/format'
@@ -24,6 +25,18 @@ export function ExportBar({
 }: Props): React.JSX.Element | null {
   const { error } = state
   const done = state.done?.reel === reel ? state.done : null
+  // what Clean up reel would free, read when an export lands (null while unknown)
+  const [spare, setSpare] = useState<{ name: string; bytes: number } | null>(null)
+  const name = done?.name
+  useEffect(() => {
+    if (!name) return
+    let live = true
+    window.api.planCleanup().then((bytes) => live && setSpare({ name, bytes }))
+    return () => {
+      live = false
+    }
+  }, [name])
+  const bytes = spare && spare.name === name ? spare.bytes : null
   if (!done && !error) return null
   return (
     <div
@@ -43,7 +56,9 @@ export function ExportBar({
           <Button variant="ghost" size="sm" onClick={() => window.api.revealExport(done.name)}>
             Show in Finder
           </Button>
-          {freed === null ? (
+          {freed === null && bytes === 0 ? (
+            <span className="text-muted-foreground">Nothing to clean up</span>
+          ) : freed === null ? (
             <Button
               variant="ghost"
               size="sm"
@@ -51,7 +66,7 @@ export function ExportBar({
               title="Delete this reel's copied sources, transcripts, assets and scratch files. Clips and exports stay. Asks first."
             >
               <Eraser />
-              Clean up reel
+              Clean up reel{bytes ? ` · frees ${fmtSize(bytes)}` : ''}
             </Button>
           ) : (
             <span className="text-muted-foreground">

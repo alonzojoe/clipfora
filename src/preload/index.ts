@@ -42,6 +42,8 @@ const api = {
   exportItem: (id: string, fill: boolean): Promise<void> =>
     ipcRenderer.invoke('export:start', id, fill),
   stopExport: (): Promise<void> => ipcRenderer.invoke('export:stop'),
+  /** the bytes Clean up reel would free in the open reel */
+  planCleanup: (): Promise<number> => ipcRenderer.invoke('reel:plan'),
   /** delete the open reel's leftovers after asking; returns the reel and the bytes freed */
   cleanupReel: (): Promise<CleanupResult> => ipcRenderer.invoke('reel:cleanup'),
   /** show a finished export in Finder, by its file name */

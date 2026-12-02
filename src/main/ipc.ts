@@ -132,6 +132,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     const path = join(reelDir(currentReel()), 'output', basename(String(name)))
     if (existsSync(path)) shell.showItemInFolder(path)
   })
+  ipcMain.handle('reel:plan', () => planCleanup(reelDir(currentReel())).bytes)
   // Clean up reel: the window only asks; the plan, the confirm and the deleting all happen here
   ipcMain.handle('reel:cleanup', async (): Promise<CleanupResult> => {
     const w = getWin()
