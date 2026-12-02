@@ -1,0 +1,118 @@
+import { extname } from 'node:path'
+import type { Fps } from '../../shared/types'
+
+/** What loudnorm's first pass measured, as the strings ffmpeg printed. */
+export type Loudness = { i: string; tp: string; lra: string; thresh: string; offset: string }
+
+/** The target every export is balanced to, as vfx's render.sh does: -14 LUFS, true peak -1.5 dBTP. */
+const TARGET = 'I=-14:TP=-1.5:LRA=11'
+
+/** 1080 × 1920 at `fps`: fill crops the centre, fit keeps the whole picture inside black bars. */
+export const videoFilter = (fill: boolean, fps: Fps): string =>
+  `${
+    fill
+      ? 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920'
+      : 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black'
+  },fps=${fps},setsar=1`
+
+/** The first pass: measure the audio's loudness. ffmpeg prints a JSON block on stderr. */
+export const measureArgs = (input: string): string[] => [
+  '-hide_banner',
+  '-nostats',
+  '-i',
+  input,
+  '-vn',
+  '-af',
+  `loudnorm=${TARGET}:print_format=json`,
+  '-f',
+  'null',
+  '-'
+]
+
+/** The measurement from the first pass, or null when there is none or the track is silent (-inf). */
+export function parseLoudness(stderr: string): Loudness | null {
+  const block = /\{[^{}]*"input_i"[^{}]*\}/.exec(stderr)?.[0]
+  if (!block) return null
+  try {
+    const j = JSON.parse(block) as Record<string, string>
+    const m = {
+      i: j.input_i,
+      tp: j.input_tp,
+      lra: j.input_lra,
+      thresh: j.input_thresh,
+      offset: j.target_offset
+    }
+    return Object.values(m).every((v) => typeof v === 'string' && Number.isFinite(Number(v)))
+      ? m
+      : null
+  } catch {
+    return null
+  }
+}
+
+type Encode = {
+  input: string
+  output: string
+  fill: boolean
+  fps: Fps
+  audio: boolean
+  loudness: Loudness | null
+}
+
+/** The second pass: the finished 9:16 file, H.264 CRF 20, with progress lines on stdout. */
+export function encodeArgs({ input, output, fill, fps, audio, loudness }: Encode): string[] {
+  const sound = !audio
+    ? ['-an']
+    : [
+        ...(loudness
+          ? [
+              '-af',
+              `loudnorm=${TARGET}:measured_I=${loudness.i}:measured_TP=${loudness.tp}:measured_LRA=${loudness.lra}:measured_thresh=${loudness.thresh}:offset=${loudness.offset}:linear=true`
+            ]
+          : []),
+        '-c:a',
+        'aac',
+        '-b:a',
+        '160k',
+        '-ar',
+        '48000'
+      ]
+  return [
+    '-y',
+    '-i',
+    input,
+    '-vf',
+    videoFilter(fill, fps),
+    '-c:v',
+    'libx264',
+    '-crf',
+    '20',
+    '-preset',
+    'veryfast',
+    '-pix_fmt',
+    'yuv420p',
+    ...sound,
+    '-movflags',
+    '+faststart',
+    '-progress',
+    'pipe:1',
+    '-nostats',
+    output
+  ]
+}
+
+/** How far the encode is, 0 to 100, from ffmpeg's `-progress` lines; null when the lines carry no time. */
+export function progressPercent(lines: string, duration: number): number | null {
+  if (!(duration > 0)) return null
+  const us = lines
+    .split('\n')
+    .findLast((l) => l.startsWith('out_time_us='))
+    ?.slice('out_time_us='.length)
+  const n = Number(us)
+  if (us === undefined || !Number.isFinite(n)) return null
+  return Math.min(100, (n / 1e6 / duration) * 100)
+}
+
+/** <source name>-<fps>fps.mp4: exporting again at the same rate replaces it. */
+export const outputName = (source: string, fps: Fps): string =>
+  `${source.slice(0, source.length - extname(source).length)}-${fps}fps.mp4`
