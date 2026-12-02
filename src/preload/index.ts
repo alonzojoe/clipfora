@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { Caption } from '../shared/srt'
 import type {
   ChatEvent,
+  CleanupResult,
   ClaudeUsage,
   DownloadEvent,
   ExportEvent,
@@ -41,6 +42,8 @@ const api = {
   exportItem: (id: string, fill: boolean): Promise<void> =>
     ipcRenderer.invoke('export:start', id, fill),
   stopExport: (): Promise<void> => ipcRenderer.invoke('export:stop'),
+  /** delete the open reel's leftovers after asking; returns the reel and the bytes freed */
+  cleanupReel: (): Promise<CleanupResult> => ipcRenderer.invoke('reel:cleanup'),
   /** show a finished export in Finder, by its file name */
   revealExport: (name: string): Promise<void> => ipcRenderer.invoke('export:reveal', name),
   onExport: (cb: (e: ExportEvent) => void): (() => void) => {
