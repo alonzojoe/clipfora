@@ -4,6 +4,7 @@ import type {
   ChatEvent,
   ClaudeUsage,
   DownloadEvent,
+  ExportEvent,
   Fps,
   ReelSummary,
   ThemeSource,
@@ -35,6 +36,17 @@ const api = {
     const fn = (_: unknown, t: ThemeState): void => cb(t)
     ipcRenderer.on('theme:changed', fn)
     return () => ipcRenderer.removeListener('theme:changed', fn)
+  },
+  /** export the open item (by id) into the reel's output folder; `fill` crops like the preview, else black bars */
+  exportItem: (id: string, fill: boolean): Promise<void> =>
+    ipcRenderer.invoke('export:start', id, fill),
+  stopExport: (): Promise<void> => ipcRenderer.invoke('export:stop'),
+  /** show a finished export in Finder, by its file name */
+  revealExport: (name: string): Promise<void> => ipcRenderer.invoke('export:reveal', name),
+  onExport: (cb: (e: ExportEvent) => void): (() => void) => {
+    const fn = (_: unknown, e: ExportEvent): void => cb(e)
+    ipcRenderer.on('export:event', fn)
+    return () => ipcRenderer.removeListener('export:event', fn)
   },
   /** the export frame rate, saved across restarts */
   getFps: (): Promise<Fps> => ipcRenderer.invoke('fps:get'),
