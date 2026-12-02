@@ -84,12 +84,16 @@ export function getWorkspace(): Workspace {
 
 // one import at a time: two overlapping drops would otherwise both copy the same file
 let queue: Promise<unknown> = Promise.resolve()
+let pending = 0
 
 export function importFiles(paths: unknown, reel = currentReel()): Promise<Workspace> {
-  const job = queue.then(() => copyIn(paths, reel))
+  pending++
+  const job = queue.then(() => copyIn(paths, reel)).finally(() => pending--)
   queue = job.catch(() => {})
   return job
 }
+
+export const importing = (): boolean => pending > 0
 
 /** Space a copy must leave free on the disk. */
 const SPARE = 1024 ** 3

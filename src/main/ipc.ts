@@ -1,22 +1,23 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
-import { sendChat, stopChat } from './services/agent'
+import { chatting, sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
-import { downloadLink, stopDownload } from './services/download'
+import { downloading, downloadLink, stopDownload } from './services/download'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { CleanupResult, Workspace } from '../shared/types'
 import { cleanReel, planCleanup, sizeText } from './services/cleanup'
-import { exportItem, stopExport } from './services/export'
+import { exporting, exportItem, stopExport } from './services/export'
 import { EXTENSIONS } from './services/media'
 import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
 import { getFps, getTheme, setFps, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
-import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
+import { getTranscript, stopTranscribe, transcribe, transcribing } from './services/transcribe'
 import { getUsage, onUsage, pingClaude } from './services/usageStore'
 import {
   getWorkspace,
   importFiles,
   forgetMedia,
+  importing,
   removeResource,
   resourcePath,
   setText
@@ -137,6 +138,22 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     const reel = currentReel()
     const plan = planCleanup(reelDir(reel))
     if (!w || plan.bytes === 0) return { workspace: getWorkspace(), freed: 0 }
+    // a running job may be reading or writing the folders cleanup empties
+    const running = [
+      exporting() && 'the export',
+      transcribing() && 'the transcription',
+      downloading() && 'the download',
+      importing() && 'the copy',
+      chatting() && 'the clipping agent'
+    ].filter(Boolean)
+    if (running.length > 0) {
+      await dialog.showMessageBox(w, {
+        type: 'info',
+        message: 'Not yet: something is still running',
+        detail: `Wait for ${running.join(' and ')} to finish, or stop it, then clean up.`
+      })
+      return { workspace: getWorkspace(), freed: 0 }
+    }
     const { response } = await dialog.showMessageBox(w, {
       type: 'warning',
       buttons: ['Clean up', 'Cancel'],

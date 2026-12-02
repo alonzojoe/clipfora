@@ -99,6 +99,8 @@ export function getTranscript(id: unknown): Caption[] {
   return existsSync(path) ? parseSrt(readFileSync(path, 'utf8')) : []
 }
 
+export const transcribing = (): boolean => child !== null
+
 export function stopTranscribe(): void {
   stopGroup(child)
 }

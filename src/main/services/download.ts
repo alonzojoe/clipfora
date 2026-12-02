@@ -81,6 +81,8 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
   })
 }
 
+export const downloading = (): boolean => child !== null
+
 export function stopDownload(): void {
   stopGroup(child)
 }

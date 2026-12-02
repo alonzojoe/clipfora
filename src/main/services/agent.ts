@@ -155,6 +155,8 @@ export function sendChat(
   return id
 }
 
+export const chatting = (): boolean => child !== null
+
 export function stopChat(): void {
   child?.kill('SIGTERM')
   child = null

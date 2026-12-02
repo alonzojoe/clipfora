@@ -145,6 +145,8 @@ export async function exportItem(win: BrowserWindow, id: unknown, fill: unknown)
   send({ type: 'done', name, size: statSync(join(dir, name)).size })
 }
 
+export const exporting = (): boolean => child !== null
+
 export function stopExport(): void {
   stopped = true
   stopGroup(child)
