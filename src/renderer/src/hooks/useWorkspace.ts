@@ -21,6 +21,8 @@ type Api = {
   setInfo: (text: string) => void
   setPrompt: (text: string) => void
   download: Download
+  /** files are being copied into the reel */
+  copying: boolean
   /** fetch a video from a web link and import it */
   addLink: (link: string) => void
   cancelLink: () => void
@@ -34,6 +36,7 @@ export function useWorkspace(): Api {
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
   const [download, setDownload] = useState<Download>({ percent: null, error: null })
   const [reels, setReels] = useState<ReelSummary[]>([])
+  const [copying, setCopying] = useState(false)
   // a reel's place in the list moves when it changes, so the list is read again after each switch
   const show = useCallback((w: Workspace) => {
     setWorkspace(w)
@@ -66,12 +69,16 @@ export function useWorkspace(): Api {
   const reload = useCallback(() => {
     window.api.getWorkspace().then(setWorkspace)
   }, [])
-  const importPaths = useCallback((paths: string[]) => {
-    window.api.importFiles(paths).then(setWorkspace)
+  // a long video can take a while to copy into the reel, so the panel says so meanwhile
+  const copyIn = useCallback((job: Promise<Workspace>) => {
+    setCopying(true)
+    job.then(setWorkspace).finally(() => setCopying(false))
   }, [])
-  const pick = useCallback(() => {
-    window.api.pickFiles().then(setWorkspace)
-  }, [])
+  const importPaths = useCallback(
+    (paths: string[]) => copyIn(window.api.importFiles(paths)),
+    [copyIn]
+  )
+  const pick = useCallback(() => copyIn(window.api.pickFiles()), [copyIn])
   const remove = useCallback((id: string) => {
     window.api.removeResource(id).then(setWorkspace)
   }, [])
@@ -96,6 +103,7 @@ export function useWorkspace(): Api {
     setInfo,
     setPrompt,
     download,
+    copying,
     addLink,
     cancelLink
   }

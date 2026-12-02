@@ -101,6 +101,7 @@ export default function App(): React.JSX.Element {
             onSelect={setSelectedId}
             onImportPaths={ws.importPaths}
             onPick={ws.pick}
+            copying={ws.copying}
             onRemove={ws.remove}
             onInfo={ws.setInfo}
             download={ws.download}
