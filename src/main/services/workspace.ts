@@ -82,6 +82,15 @@ export function getWorkspace(): Workspace {
   }
 }
 
+// one import at a time: two overlapping drops would otherwise both copy the same file
+let queue: Promise<unknown> = Promise.resolve()
+
+export function importFiles(paths: unknown, reel = currentReel()): Promise<Workspace> {
+  const job = queue.then(() => copyIn(paths, reel))
+  queue = job.catch(() => {})
+  return job
+}
+
 /** Space a copy must leave free on the disk. */
 const SPARE = 1024 ** 3
 const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} GB`
@@ -91,7 +100,7 @@ const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} GB`
  * already in that folder (a finished link download) is remembered where it is, and a file imported before is
  * skipped. Copies that would not fit on the disk with 1 GB to spare are refused before anything is copied.
  */
-export async function importFiles(paths: unknown, reel = currentReel()): Promise<Workspace> {
+async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
   const media = join(reelDir(reel), 'media')
   mkdirSync(media, { recursive: true })
   const known = new Set(read(reel).resources.flatMap((r) => (r.from ? [r.path, r.from] : [r.path])))
