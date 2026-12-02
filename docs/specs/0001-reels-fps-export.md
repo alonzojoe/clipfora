@@ -1,6 +1,6 @@
 # 0001 · Reels, frame rate and Export
 
-Status: planned · 2026-12-01
+Status: built · 2026-12-01 · issues #10 to #15
 
 Clipfora gets reels like vfx Studio: every reel is a folder that holds its own imports, clips and exports. The title bar gets a reel picker with **New reel** beside the logo, a frame rate switch, and **Export** in place of **Import**. Export renders the clip open in the preview into the reel's `output/` folder at the chosen frame rate, and **Clean up** then clears the reel's heavy leftovers.
 
