@@ -33,7 +33,7 @@ Clipfora gets reels like vfx Studio: every reel is a folder that holds its own i
 
 - `reel.json` replaces today's global `workspace.json`: each reel keeps its own files, brief and prompt.
 - A copied file keeps its name; a name already taken gets `-2`, `-3` and so on, never overwriting.
-- Removing a file from the reel deletes its copy in `media/`, after a confirm.
+- Removing a file from the reel deletes its copy in `media/` and its transcript, after a confirm.
 - The open reel is saved in `settings.json` as `reel`, so the app reopens it.
 
 ## Title bar
@@ -41,7 +41,7 @@ Clipfora gets reels like vfx Studio: every reel is a folder that holds its own i
 Left to right:
 
 1. Traffic lights, logo, **Clipfora**.
-2. **Reel picker**: the open reel's name with a chevron. Its menu lists every reel, newest first, with how many clips and exports each has, and a **New reel** item at the top.
+2. **Reel picker**: the open reel's name with a chevron. Its menu lists every reel, the one changed last first as in vfx, with how many clips and exports each has, and a **New reel** item at the top.
 3. **New reel** button: creates the next `new-reel` folder and opens it.
 4. Space.
 5. The **9:16 · 1080 × 1920** badge, moved here from beside the logo.
@@ -77,6 +77,7 @@ A finished reel still holds a copy of every long source, which can be gigabytes.
 
 - It first shows what it will delete and the space that frees: `media/`, `transcripts/`, `assets/` and `work/`.
 - A confirm in the main process does the deleting, so the window cannot delete anything by itself.
+- It waits while an export, transcription, download, copy or agent run is still going, since those use the folders it empties.
 - `clips/`, `output/` and `reel.json`, the brief and prompt, stay. The deleted files drop out of the reel's file list.
 - New clips from the same source need it imported again.
 
@@ -115,7 +116,7 @@ Tested in the running app: create two reels and switch between them, import and 
 
 ## Risks and open questions
 
-- **Disk space**: copying a 2-hour source makes a second copy of several gigabytes. vfx caps a copy at 2 GB; Clipfora should at least check free space first. Open: cap or warn?
+- **Disk space**: copying a 2-hour source makes a second copy of several gigabytes. Decided: a copy must leave 1 GB free, else it is refused with a dialog; there is no size cap.
 - **Renaming and deleting reels**: not in this change. vfx renames through its chat; Clipfora could rename from the picker later.
 - **120 fps**: the platforms play 60 at most, so 120 only grows the file. It stays because it was asked for.
 - **Long exports**: a source exported whole can take minutes. The stop button ends the ffmpeg process group.
