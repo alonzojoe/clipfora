@@ -84,3 +84,6 @@ export type ExportEvent =
   | { type: 'done'; name: string; size: number }
   | { type: 'cancelled' }
   | { type: 'error'; text: string }
+
+/** What a reel cleanup did: the reel as it is now, and the bytes freed (0 when cancelled or nothing to clean). */
+export type CleanupResult = { workspace: Workspace; freed: number }

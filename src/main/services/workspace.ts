@@ -152,3 +152,10 @@ export function setText(key: 'info' | 'prompt', text: unknown): void {
 export function resourcePath(id: unknown, reel = currentReel()): string | null {
   return read(reel).resources.find((r) => r.id === id)?.path ?? null
 }
+
+/** After a cleanup: forget the reel's files that lived in its media folder, which is now empty. */
+export function forgetMedia(reel = currentReel()): void {
+  const s = read(reel)
+  const media = join(reelDir(reel), 'media')
+  write(reel, { ...s, resources: s.resources.filter((r) => dirname(r.path) !== media) })
+}

@@ -4,7 +4,8 @@ import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import type { Workspace } from '../shared/types'
+import type { CleanupResult, Workspace } from '../shared/types'
+import { cleanReel, planCleanup, sizeText } from './services/cleanup'
 import { exportItem, stopExport } from './services/export'
 import { EXTENSIONS } from './services/media'
 import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
@@ -15,6 +16,7 @@ import { getUsage, onUsage, pingClaude } from './services/usageStore'
 import {
   getWorkspace,
   importFiles,
+  forgetMedia,
   removeResource,
   resourcePath,
   setText
@@ -128,6 +130,25 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   ipcMain.handle('export:reveal', (_e, name: unknown) => {
     const path = join(reelDir(currentReel()), 'output', basename(String(name)))
     if (existsSync(path)) shell.showItemInFolder(path)
+  })
+  // Clean up reel: the window only asks; the plan, the confirm and the deleting all happen here
+  ipcMain.handle('reel:cleanup', async (): Promise<CleanupResult> => {
+    const w = getWin()
+    const reel = currentReel()
+    const plan = planCleanup(reelDir(reel))
+    if (!w || plan.bytes === 0) return { workspace: getWorkspace(), freed: 0 }
+    const { response } = await dialog.showMessageBox(w, {
+      type: 'warning',
+      buttons: ['Clean up', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Clean up ${reel} and free ${sizeText(plan.bytes)}?`,
+      detail: `Deletes ${plan.folders.map((f) => `${f.name} (${sizeText(f.bytes)})`).join(', ')}. The clips, the exports and the brief stay. New clips from these sources need them imported again.`
+    })
+    if (response !== 0) return { workspace: getWorkspace(), freed: 0 }
+    const freed = cleanReel(reelDir(reel))
+    forgetMedia(reel)
+    return { workspace: getWorkspace(), freed }
   })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
