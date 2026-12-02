@@ -67,8 +67,8 @@ export function useWorkspace(): Api {
     window.api.stopDownload()
   }, [])
   const reload = useCallback(() => {
-    window.api.getWorkspace().then(setWorkspace)
-  }, [])
+    window.api.getWorkspace().then(show)
+  }, [show])
   // a long video can take a while to copy into the reel, so the panel says so meanwhile
   const copyIn = useCallback((job: Promise<Workspace>) => {
     setCopying(true)

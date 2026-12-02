@@ -7,6 +7,8 @@ import { ResourceBin } from '@renderer/components/editor/ResourceBin'
 import { type Range, Timeline } from '@renderer/components/editor/Timeline'
 import { TitleBar } from '@renderer/components/editor/TitleBar'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
+import { ExportBar } from '@renderer/components/editor/ExportBar'
+import { useExport } from '@renderer/hooks/useExport'
 import { useFps } from '@renderer/hooks/useFps'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
@@ -41,6 +43,7 @@ export default function App(): React.JSX.Element {
 
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
   const transcript = useTranscript(playable, ws.reload)
+  const exporter = useExport(ws.reload)
 
   // a range marked on the timeline becomes an instruction in the prompt box, for the user to check and send
   const rangeToPrompt = (r: Range): void => {
@@ -91,10 +94,14 @@ export default function App(): React.JSX.Element {
           reels={ws.reels}
           onOpenReel={ws.openReel}
           onNewReel={ws.newReel}
-          onImport={ws.pick}
           fps={fps}
           onFps={setFps}
+          canExport={!!playable && playable.kind === 'video'}
+          exporting={exporter}
+          onExport={() => playable && exporter.start(playable.id, fill)}
+          onStopExport={exporter.stop}
         />
+        <ExportBar state={exporter} onDismiss={exporter.dismiss} />
         <div className="flex min-h-0 flex-1">
           <ResourceBin
             workspace={ws.workspace}

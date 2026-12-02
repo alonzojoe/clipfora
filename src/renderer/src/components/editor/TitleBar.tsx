@@ -1,7 +1,8 @@
-import { Plus } from 'lucide-react'
+import { Download, Loader2, Plus, X } from 'lucide-react'
 import type * as React from 'react'
 import logo from '@renderer/assets/logo.svg'
 import { Button } from '@renderer/components/ui/button'
+import type { ExportState } from '@renderer/hooks/useExport'
 import type { Fps, ReelSummary } from '../../../../shared/types'
 import { FpsSwitch } from './FpsSwitch'
 import { ReelPicker } from './ReelPicker'
@@ -12,14 +13,29 @@ type Props = {
   reels: ReelSummary[]
   onOpenReel: (name: string) => void
   onNewReel: () => void
-  onImport: () => void
   fps: Fps
   onFps: (f: Fps) => void
+  /** a video or a clip is open, so there is something to export */
+  canExport: boolean
+  exporting: ExportState & { running: boolean }
+  onExport: () => void
+  onStopExport: () => void
 }
 
 /** The window's own title bar: drag it to move the window. The left padding leaves room for the traffic lights. */
 export function TitleBar(props: Props): React.JSX.Element {
-  const { reel, reels, onOpenReel, onNewReel, onImport, fps, onFps } = props
+  const {
+    reel,
+    reels,
+    onOpenReel,
+    onNewReel,
+    fps,
+    onFps,
+    canExport,
+    exporting,
+    onExport,
+    onStopExport
+  } = props
   return (
     <header className="titlebar-drag flex h-[52px] shrink-0 items-center gap-3 border-b bg-titlebar pr-3 pl-[84px]">
       <div className="flex items-center gap-2">
@@ -38,11 +54,40 @@ export function TitleBar(props: Props): React.JSX.Element {
         9:16 · 1080 × 1920
       </span>
       <ThemeSwitch />
-      <FpsSwitch fps={fps} onFps={onFps} />
-      <Button className="no-drag font-semibold" onClick={onImport}>
-        <Plus />
-        Import
-      </Button>
+      <FpsSwitch fps={fps} onFps={onFps} disabled={exporting.running} />
+      {exporting.running ? (
+        <div className="no-drag flex items-center gap-1">
+          <Button className="tabular min-w-[132px] font-semibold" disabled aria-live="polite">
+            <Loader2 className="animate-spin" />
+            {exporting.stage === 'loudness'
+              ? 'Measuring…'
+              : `Exporting ${Math.round(exporting.percent)}%`}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Stop the export"
+            title="Stop"
+            onClick={onStopExport}
+          >
+            <X />
+          </Button>
+        </div>
+      ) : (
+        <Button
+          className="no-drag font-semibold"
+          onClick={onExport}
+          disabled={!canExport}
+          title={
+            canExport
+              ? `Export at ${fps} fps into this reel's output folder`
+              : 'Open a video or a clip to export'
+          }
+        >
+          <Download />
+          Export
+        </Button>
+      )}
     </header>
   )
 }
