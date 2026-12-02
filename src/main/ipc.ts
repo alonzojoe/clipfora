@@ -2,6 +2,7 @@ import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } fr
 import { sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
+import { basename } from 'node:path'
 import type { Workspace } from '../shared/types'
 import { EXTENSIONS } from './services/media'
 import { createReel, listReels, openReel } from './services/reels'
@@ -82,7 +83,22 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   })
   ipcMain.handle('transcribe:stop', () => stopTranscribe())
   ipcMain.handle('transcript:get', (_e, id: unknown) => getTranscript(id))
-  ipcMain.handle('workspace:remove', (_e, id: unknown) => removeResource(id))
+  // deleting a file's copy asks first, here in the main process, so the window can never delete on its own
+  ipcMain.handle('workspace:remove', async (_e, id: unknown) => {
+    const w = getWin()
+    const path = resourcePath(id)
+    if (!w || !path) return getWorkspace()
+    const { response } = await dialog.showMessageBox(w, {
+      type: 'warning',
+      buttons: ['Delete', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Delete ${basename(path)} from this reel?`,
+      detail:
+        "Its copy in the reel's media folder and its transcript are deleted. The file you imported it from is not touched."
+    })
+    return response === 0 ? removeResource(id) : getWorkspace()
+  })
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
   ipcMain.handle('resource:reveal', (_e, id: unknown) => {

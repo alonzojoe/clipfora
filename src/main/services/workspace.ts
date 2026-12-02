@@ -127,10 +127,18 @@ export async function importFiles(paths: unknown, reel = currentReel()): Promise
   return getWorkspace()
 }
 
-/** Forget an imported file. The file itself is never deleted. */
+/**
+ * Remove a file from the reel: its copy in the reel's media folder and its transcript are deleted. A file outside
+ * that folder is only forgotten. The caller asks the user first.
+ */
 export function removeResource(id: unknown): Workspace {
   const reel = currentReel()
   const s = read(reel)
+  const gone = s.resources.find((r) => r.id === id)
+  if (gone) {
+    if (dirname(gone.path) === join(reelDir(reel), 'media')) rmSync(gone.path, { force: true })
+    rmSync(transcriptPath(reel, gone.id), { force: true })
+  }
   write(reel, { ...s, resources: s.resources.filter((r) => r.id !== id) })
   return getWorkspace()
 }
