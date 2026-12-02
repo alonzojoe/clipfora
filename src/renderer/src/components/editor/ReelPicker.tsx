@@ -12,10 +12,11 @@ type Props = {
   onNew: () => void
 }
 
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 const metaOf = (r: ReelSummary): string =>
-  r.exports === 0 ? 'no exports yet' : `${r.exports} ${r.exports === 1 ? 'export' : 'exports'}`
+  `${count(r.clips, 'clip', 'clips')} · ${r.exports === 0 ? 'no exports yet' : count(r.exports, 'export', 'exports')}`
 
-/** The open reel's name; its menu lists every reel, newest first, with New reel on top. */
+/** The open reel's name; its menu lists every reel, the one changed last first, with New reel on top. */
 export function ReelPicker({ reel, reels, onOpen, onNew }: Props): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)

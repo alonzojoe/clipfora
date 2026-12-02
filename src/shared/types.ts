@@ -72,7 +72,7 @@ export type UsageWindow = { usedPct: number; resetsAt: number | null }
 export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
 
 /** One reel in the picker. A reel is a folder in ~/Movies/Clipfora/reels holding its files, clips and exports. */
-export type ReelSummary = { name: string; exports: number; updatedAt: number }
+export type ReelSummary = { name: string; clips: number; exports: number; updatedAt: number }
 
 /** Export frame rate. TikTok, Reels and Shorts play at most 60; 120 is kept for places that show more. */
 export type Fps = 30 | 60 | 120

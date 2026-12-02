@@ -49,11 +49,20 @@ const countMp4 = (dir: string): number =>
     ? readdirSync(dir).filter((f) => f.endsWith('.mp4') && !f.startsWith('.')).length
     : 0
 
+/** Finished clips: the videos in each clips/<source>/ folder. */
+const countClips = (dir: string): number =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .reduce((n, d) => n + countMp4(join(dir, d.name)), 0)
+    : 0
+
 /** Every reel, the one changed last first. */
 export function listReels(): ReelSummary[] {
   return names()
     .map((name) => ({
       name,
+      clips: countClips(join(reelDir(name), 'clips')),
       exports: countMp4(join(reelDir(name), 'output')),
       updatedAt: updatedAt(name)
     }))
