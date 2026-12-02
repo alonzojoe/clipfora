@@ -112,12 +112,18 @@ export async function importFiles(paths: unknown, reel = currentReel()): Promise
       added.push({ id: randomUUID(), path: p })
       continue
     }
-    const target = join(media, freeName(basename(p), readdirSync(media)))
-    try {
-      await copyFile(p, target, constants.COPYFILE_EXCL)
-    } catch (e) {
-      rmSync(target, { force: true }) // never leave half a copy behind
-      throw e
+    let target = ''
+    for (;;) {
+      target = join(media, freeName(basename(p), readdirSync(media)))
+      try {
+        await copyFile(p, target, constants.COPYFILE_EXCL)
+        break
+      } catch (e) {
+        // another file took the name meanwhile: that file is not ours to delete, so pick a new name
+        if ((e as NodeJS.ErrnoException).code === 'EEXIST') continue
+        rmSync(target, { force: true }) // never leave half a copy behind
+        throw e
+      }
     }
     added.push({ id: randomUUID(), path: target, from: p })
   }
