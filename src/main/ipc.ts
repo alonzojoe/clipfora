@@ -2,10 +2,12 @@ import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } fr
 import { sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
-import { basename } from 'node:path'
+import { existsSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import type { Workspace } from '../shared/types'
+import { exportItem, stopExport } from './services/export'
 import { EXTENSIONS } from './services/media'
-import { createReel, listReels, openReel } from './services/reels'
+import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
 import { getFps, getTheme, setFps, setTheme } from './services/settings'
 import { themeState, windowBackground } from './services/theme'
 import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
@@ -116,6 +118,16 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   onUsage((u) => {
     const w = getWin()
     if (w && !w.isDestroyed()) w.webContents.send('usage:changed', u)
+  })
+  ipcMain.handle('export:start', (_e, id: unknown, fill: unknown) => {
+    const w = getWin()
+    if (w) void exportItem(w, id, fill)
+  })
+  ipcMain.handle('export:stop', () => stopExport())
+  // show a finished export: only a file in the open reel's output folder, by name
+  ipcMain.handle('export:reveal', (_e, name: unknown) => {
+    const path = join(reelDir(currentReel()), 'output', basename(String(name)))
+    if (existsSync(path)) shell.showItemInFolder(path)
   })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
