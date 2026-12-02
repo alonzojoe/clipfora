@@ -56,7 +56,7 @@ const brief = (input: Record<string, unknown> = {}): string => {
  */
 function prepare(): string {
   const dir = clipforaDir()
-  for (const sub of ['clips', 'work', 'models']) mkdirSync(join(dir, sub), { recursive: true })
+  mkdirSync(join(dir, 'models'), { recursive: true })
   writeFileSync(join(dir, 'CLAUDE.md'), guide.replaceAll('{{ffmpeg}}', ffmpegBin()))
   rmSync(join(dir, 'skills'), { recursive: true, force: true })
   for (const [path, text] of Object.entries(skills)) {
@@ -88,10 +88,11 @@ export function sendChat(
     send({ id, type: 'done', ok: false })
     return id
   }
-  const { info, resources } = getWorkspace()
+  const { reel, info, resources } = getWorkspace()
   const open =
     typeof openPath === 'string' && openPath ? `\n\nOpen in the preview right now: ${openPath}` : ''
-  const prompt = buildBrief(info, resources, message) + open
+  // the agent runs in ~/Movies/Clipfora, where its guide and skills are; this is where it writes
+  const prompt = `Reel folder: reels/${reel}\n\n${buildBrief(info, resources, message)}${open}`
   const args = [
     'claude -p',
     q(prompt),
