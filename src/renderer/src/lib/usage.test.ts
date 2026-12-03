@@ -32,3 +32,20 @@ test('resetText reads like a person would say it', () => {
   expect(resetText(now / 1000 + 2 * 86400, now)).toMatch(/^resets [A-Z][a-z]{2} \d+:\d\d [AP]M$/)
   expect(resetText(now / 1000 + 30 * 86400, now)).toMatch(/^resets [A-Z][a-z]{2} \d+$/)
 })
+
+test('the meter says about how many more agent requests fit, once runs have been measured', () => {
+  const u = {
+    session: { usedPct: 25, resetsAt: null },
+    week: { usedPct: 35, resetsAt: null },
+    at: 0
+  }
+  expect(claudeMeter(u, now, { session: 25, week: 65 }).lines.at(-1)).toBe(
+    'About 25 more agent requests this session, 65 this week'
+  )
+  expect(claudeMeter(u, now, { session: 1, week: null }).lines.at(-1)).toBe(
+    'About 1 more agent request this session'
+  )
+  expect(claudeMeter(u, now, { session: null, week: null }).lines.at(-1)).toBe(
+    'This week: 65% left'
+  )
+})
