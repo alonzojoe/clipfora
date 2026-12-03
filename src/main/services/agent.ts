@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { buildBrief } from '../../shared/brief'
-import type { ChatEvent } from '../../shared/types'
+import { AGENT_MODES, type ChatEvent } from '../../shared/types'
 import guide from '../agent/guide.md?raw'
 
 /** The skills the guide points the agent to, bundled with the app: path under agent/skills → file text. */
@@ -15,6 +15,7 @@ const skills = import.meta.glob<string>('../agent/skills/**/*', {
 import { clipforaDir, ffmpegBin } from './home'
 import { loginShell, q } from './shell'
 import { noteClaudeLine } from './usageStore'
+import { getAgentMode } from './settings'
 import { getWorkspace } from './workspace'
 
 /**
@@ -98,6 +99,8 @@ export function sendChat(
     q(prompt),
     '--output-format stream-json --verbose',
     '--permission-mode acceptEdits',
+    // the mode's model and effort: Standard runs Sonnet, which leaves far more of the plan's limits than the default
+    `--model ${q(AGENT_MODES[getAgentMode()].model)} --effort ${q(AGENT_MODES[getAgentMode()].effort)}`,
     // the user's own hooks, plugins and rules are for their coding sessions, not for this agent
     '--setting-sources project,local',
     `--allowedTools ${allowed().map(q).join(' ')}`,
