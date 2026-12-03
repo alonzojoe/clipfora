@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { claudeFromEvent, fresh } from './usage'
+import { claudeFromEvent, fresh, runCost, runsLeft } from './usage'
 
 // the shape `claude -p --output-format stream-json --verbose` prints
 const event = {
@@ -50,4 +50,50 @@ test('a window past its reset starts again from zero', () => {
   expect(fresh({ usedPct: 80, resetsAt: 10 }, 11_000)).toEqual({ usedPct: 0, resetsAt: null })
   expect(fresh({ usedPct: 80, resetsAt: 10 }, 9_000)).toEqual({ usedPct: 80, resetsAt: 10 })
   expect(fresh(null)).toBeNull()
+})
+
+const reading = (session: number, week: number, resets = { s: 100, w: 900 }) => ({
+  session: { usedPct: session, resetsAt: resets.s },
+  week: { usedPct: week, resetsAt: resets.w },
+  at: 0
+})
+
+test('a run costs the rise in each window between the readings around it', () => {
+  expect(runCost(reading(25, 35), reading(28, 36))).toEqual({ session: 3, week: 1 })
+  expect(runCost(reading(25, 35), reading(25, 35))).toEqual({ session: 0, week: 0 })
+})
+
+test('a window that reset during the run is not counted', () => {
+  expect(runCost(reading(90, 35), reading(2, 36, { s: 200, w: 900 }))).toEqual({
+    session: null,
+    week: 1
+  })
+  expect(runCost(reading(25, 35), reading(26, 1, { s: 100, w: 1800 }))).toEqual({
+    session: 1,
+    week: null
+  })
+})
+
+test('without both readings there is no cost', () => {
+  expect(runCost(null, reading(28, 36))).toBeNull()
+  expect(runCost(reading(25, 35), null)).toBeNull()
+})
+
+test('runs left divides what is left of each window by the average cost, the tighter window wins', () => {
+  // 75% of the session left at 3% a run = 25; 65% of the week at 1% a run = 65
+  expect(
+    runsLeft(reading(25, 35), [
+      { session: 2, week: 1 },
+      { session: 4, week: 1 }
+    ])
+  ).toEqual({ session: 25, week: 65 })
+})
+
+test('runs left is unknown without measured runs, or when they cost too little to measure', () => {
+  expect(runsLeft(reading(25, 35), [])).toEqual({ session: null, week: null })
+  expect(runsLeft(reading(25, 35), [{ session: 0, week: 0 }])).toEqual({
+    session: null,
+    week: null
+  })
+  expect(runsLeft(null, [{ session: 2, week: 1 }])).toEqual({ session: null, week: null })
 })
