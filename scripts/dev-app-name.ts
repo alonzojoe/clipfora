@@ -2,7 +2,8 @@
 // and macOS takes an app's name and icon from its bundle: the folder name in ⌘-Tab and Finder, Info.plist in the menu
 // bar and Dock, the bundle's .icns in notification banners. So, as vfx Studio does, this:
 //   1. renames the bundle to "<productName>.app" and points electron's path.txt at it (how electron-vite finds it)
-//   2. sets CFBundleName and CFBundleDisplayName in its Info.plist
+//   2. sets CFBundleName and CFBundleDisplayName in its Info.plist, and its own bundle id: macOS keys notification
+//      permission and the banner icon by that id, which every other Electron dev app shares
 //   3. puts build/icon.icns in place of Electron's icon
 //   4. re-signs it ad hoc (Apple Silicon needs a valid signature) and registers it so the change shows at once.
 // The packaged app gets all of this from electron-builder. npm install brings back Electron.app, so this runs every
@@ -59,13 +60,17 @@ if (process.platform === 'darwin') {
       return ''
     }
   }
+  const id = `com.clipfora.${name.toLowerCase()}.dev`
   if (
     existsSync(plist) &&
-    (read('CFBundleName') !== name || read('CFBundleDisplayName') !== name)
+    (read('CFBundleName') !== name ||
+      read('CFBundleDisplayName') !== name ||
+      read('CFBundleIdentifier') !== id)
   ) {
     for (const key of ['CFBundleName', 'CFBundleDisplayName']) {
       execFileSync('plutil', ['-replace', key, '-string', name, plist])
     }
+    execFileSync('plutil', ['-replace', 'CFBundleIdentifier', '-string', id, plist])
     changed = true
   }
 
