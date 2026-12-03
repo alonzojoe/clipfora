@@ -36,6 +36,8 @@ curl -L -o ~/Movies/Clipfora/models/ggml-base.en.bin \
   https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
 ```
 
-Transcribe on the timeline uses the same speech model, and the agent reuses that transcript instead of making its own. The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps. The orange spark beside the timeline zoom shows how much of the plan is left: hover it for the 5-hour and weekly limits, click it to check again.
+Transcribe on the timeline uses the same speech model, and the agent reuses that transcript instead of making its own. The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps. The orange spark beside the timeline zoom shows how much of the plan is left: hover it for the 5-hour and weekly limits and about how many more agent requests fit, click it to check again. After every reply the chat says what that request used.
+
+To stretch the limits, the **Light · Standard · Best** switch in the prompt panel picks the agent's model and effort: Light and Standard run Sonnet at low or medium effort, Best runs Opus at high effort and uses about twice as much per request. Standard is the default. The guide's usage rules keep each run lean: read files once, reuse the app's transcript, check one frame per clip and write no commentary between steps.
 
 Before committing: `npm run format && npm run lint && npm run typecheck && npm test`.
