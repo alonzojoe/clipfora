@@ -87,3 +87,29 @@ export type ExportEvent =
 
 /** What a reel cleanup did: the reel as it is now, and the bytes freed (0 when cancelled or nothing to clean). */
 export type CleanupResult = { workspace: Workspace; freed: number }
+
+/** How hard the clipping agent works: which model and effort each request runs with. */
+export type AgentMode = 'light' | 'standard' | 'best'
+export const AGENT_MODES: Record<
+  AgentMode,
+  { label: string; model: string; effort: string; note: string }
+> = {
+  light: {
+    label: 'Light',
+    model: 'sonnet',
+    effort: 'low',
+    note: 'Sonnet, low effort: the most requests per limit'
+  },
+  standard: {
+    label: 'Standard',
+    model: 'sonnet',
+    effort: 'medium',
+    note: 'Sonnet, medium effort: good clips, light on limits'
+  },
+  best: {
+    label: 'Best',
+    model: 'opus',
+    effort: 'high',
+    note: 'Opus, high effort: about twice the use per request'
+  }
+}
