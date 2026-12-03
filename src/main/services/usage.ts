@@ -66,12 +66,13 @@ const average = (xs: (number | null)[]): number | null => {
 export function runsLeft(
   usage: ClaudeUsage | null,
   costs: RunCost[]
-): { session: number | null; week: number | null } {
+): { session: number | null; week: number | null; runs: number } {
   const recent = costs.slice(-10)
   const fit = (w: UsageWindow | null, avg: number | null): number | null =>
     w && avg ? Math.floor((100 - w.usedPct) / avg) : null
   return {
     session: fit(usage?.session ?? null, average(recent.map((c) => c.session))),
-    week: fit(usage?.week ?? null, average(recent.map((c) => c.week)))
+    week: fit(usage?.week ?? null, average(recent.map((c) => c.week))),
+    runs: recent.length
   }
 }

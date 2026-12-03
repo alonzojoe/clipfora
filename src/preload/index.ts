@@ -104,7 +104,7 @@ const api = {
   /** the last Claude plan reading, or null before the first one */
   getUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:get'),
   /** about how many more agent runs fit before each window resets, from what recent runs used (null: unknown yet) */
-  getRunsLeft: (): Promise<{ session: number | null; week: number | null }> =>
+  getRunsLeft: (): Promise<{ session: number | null; week: number | null; runs: number }> =>
     ipcRenderer.invoke('usage:left'),
   /** the clipping agent's mode: which model and effort it runs with */
   getAgentMode: (): Promise<AgentMode> => ipcRenderer.invoke('agent:mode:get'),

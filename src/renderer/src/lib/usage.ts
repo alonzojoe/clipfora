@@ -29,13 +29,16 @@ const windowLine = (label: string, w: UsageWindow | null, now: number): string |
 /** The meter follows whichever window is closer to running out, since that is the one that stops the agent. */
 /** "About 25 more agent requests this session, 65 this week", or null while no runs have been measured. */
 function leftLine(left: RunsLeft | null): string | null {
-  if (!left || (left.session === null && left.week === null)) return null
+  if (!left || left.runs === 0) return null
+  // plans report whole percents: runs that each used less read as 0 and give no estimate yet
+  if (left.session === null && left.week === null) return 'Agent requests so far used under 1% each'
   const requests = (n: number): string => `${n} more agent ${n === 1 ? 'request' : 'requests'}`
   if (left.session === null) return `About ${requests(left.week ?? 0)} this week`
   return `About ${requests(left.session)} this session${left.week === null ? '' : `, ${left.week} this week`}`
 }
 
-export type RunsLeft = { session: number | null; week: number | null }
+/** About how many more agent requests fit in each window, and how many runs that was measured from. */
+export type RunsLeft = { session: number | null; week: number | null; runs: number }
 
 export function claudeMeter(
   u: ClaudeUsage | null,

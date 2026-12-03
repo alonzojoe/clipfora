@@ -39,13 +39,17 @@ test('the meter says about how many more agent requests fit, once runs have been
     week: { usedPct: 35, resetsAt: null },
     at: 0
   }
-  expect(claudeMeter(u, now, { session: 25, week: 65 }).lines.at(-1)).toBe(
+  expect(claudeMeter(u, now, { session: 25, week: 65, runs: 4 }).lines.at(-1)).toBe(
     'About 25 more agent requests this session, 65 this week'
   )
-  expect(claudeMeter(u, now, { session: 1, week: null }).lines.at(-1)).toBe(
+  expect(claudeMeter(u, now, { session: 1, week: null, runs: 4 }).lines.at(-1)).toBe(
     'About 1 more agent request this session'
   )
-  expect(claudeMeter(u, now, { session: null, week: null }).lines.at(-1)).toBe(
+  expect(claudeMeter(u, now, { session: null, week: null, runs: 0 }).lines.at(-1)).toBe(
     'This week: 65% left'
+  )
+  // runs measured, but each too cheap to show in whole percents
+  expect(claudeMeter(u, now, { session: null, week: null, runs: 3 }).lines.at(-1)).toBe(
+    'Agent requests so far used under 1% each'
   )
 })

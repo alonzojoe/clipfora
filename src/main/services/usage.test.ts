@@ -87,14 +87,15 @@ test('runs left divides what is left of each window by the average cost, the tig
       { session: 2, week: 1 },
       { session: 4, week: 1 }
     ])
-  ).toEqual({ session: 25, week: 65 })
+  ).toEqual({ session: 25, week: 65, runs: 2 })
 })
 
 test('runs left is unknown without measured runs, or when they cost too little to measure', () => {
-  expect(runsLeft(reading(25, 35), [])).toEqual({ session: null, week: null })
+  expect(runsLeft(reading(25, 35), [])).toEqual({ session: null, week: null, runs: 0 })
   expect(runsLeft(reading(25, 35), [{ session: 0, week: 0 }])).toEqual({
     session: null,
-    week: null
+    week: null,
+    runs: 1
   })
-  expect(runsLeft(null, [{ session: 2, week: 1 }])).toEqual({ session: null, week: null })
+  expect(runsLeft(null, [{ session: 2, week: 1 }])).toEqual({ session: null, week: null, runs: 1 })
 })
