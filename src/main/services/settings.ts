@@ -1,15 +1,9 @@
 import { app } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import {
-  AGENT_MODES,
-  type AgentMode,
-  FPS_OPTIONS,
-  type Fps,
-  type ThemeSource
-} from '../../shared/types'
+import { FPS_OPTIONS, type Fps, type ThemeSource } from '../../shared/types'
 
-type Settings = { theme?: ThemeSource; reel?: string; fps?: Fps; agentMode?: AgentMode }
+type Settings = { theme?: ThemeSource; reel?: string; fps?: Fps }
 
 const file = (): string => join(app.getPath('userData'), 'settings.json')
 
@@ -54,15 +48,4 @@ export const getFps = (): Fps => {
 export function setFps(fps: unknown): Fps {
   if (FPS_OPTIONS.includes(fps as Fps)) write({ fps: fps as Fps })
   return getFps()
-}
-
-/** The clipping agent's mode, Standard unless another was picked. */
-export const getAgentMode = (): AgentMode => {
-  const m = read().agentMode
-  return m && m in AGENT_MODES ? m : 'standard'
-}
-
-export function setAgentMode(mode: unknown): AgentMode {
-  if (typeof mode === 'string' && mode in AGENT_MODES) write({ agentMode: mode as AgentMode })
-  return getAgentMode()
 }
