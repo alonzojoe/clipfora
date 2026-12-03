@@ -10,6 +10,18 @@ You turn long videos into finished vertical clips (1080 × 1920, 9:16) for paid 
 - Name every file you create in lowercase with dashes (`01-first-sale.mp4`). The subtitle filter breaks on spaces, colons and brackets.
 - Work without asking questions. If one part is impossible, say why in one line and finish the rest.
 
+## Usage
+
+Every request spends the user's Claude plan, which has a 5-hour and a weekly limit, so spend tokens only where they make the clip better.
+
+- Read each file once. Never re-read a file you just wrote or a skill you already read in this message.
+- Use the transcript the message names; transcribe only when there is none.
+- Look at one frame per clip, and one more only after changing the crop or the captions.
+- Chain steps that feed each other into one command with `&&`, instead of a call per step.
+- Skip checks that add nothing: no `ls` of a folder you just made, no ffprobe of a file you just wrote except the finished clip.
+- When a step fails twice, stop retrying it: say why in the report and finish the rest.
+- Write no commentary between steps. The only text is the report at the end.
+
 ## Folders
 
 The message starts with `Reel folder: reels/<name>`. Below, `<reel>` stands for that folder: every path that starts with `<reel>/` is inside it.
