@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { Caption } from '../shared/srt'
 import type {
+  AgentMode,
   ChatEvent,
   CleanupResult,
   ClaudeUsage,
@@ -102,6 +103,12 @@ const api = {
   },
   /** the last Claude plan reading, or null before the first one */
   getUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:get'),
+  /** about how many more agent runs fit before each window resets, from what recent runs used (null: unknown yet) */
+  getRunsLeft: (): Promise<{ session: number | null; week: number | null; runs: number }> =>
+    ipcRenderer.invoke('usage:left'),
+  /** the clipping agent's mode: which model and effort it runs with */
+  getAgentMode: (): Promise<AgentMode> => ipcRenderer.invoke('agent:mode:get'),
+  setAgentMode: (mode: AgentMode): Promise<AgentMode> => ipcRenderer.invoke('agent:mode:set', mode),
   /** ask Claude Code for a fresh reading (one tiny Haiku turn) */
   refreshUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:refresh'),
   onUsage: (cb: (u: ClaudeUsage | null) => void): (() => void) => {

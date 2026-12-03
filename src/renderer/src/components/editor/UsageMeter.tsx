@@ -14,8 +14,8 @@ const FILL: Record<Tone, string> = {
 
 /** How much of the Claude plan is left, as an icon and a bar. The numbers are in the tooltip; click to check again. */
 export function UsageMeter(): React.JSX.Element {
-  const { usage, busy, refresh } = useUsage()
-  const meter = claudeMeter(usage)
+  const { usage, left: runsLeft, busy, refresh } = useUsage()
+  const meter = claudeMeter(usage, undefined, runsLeft)
   const left = meter.leftPct
   const lines = busy && left === null ? [meter.lines[0], 'Checking…'] : meter.lines
   return (

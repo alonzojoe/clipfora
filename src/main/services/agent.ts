@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { buildBrief } from '../../shared/brief'
-import type { ChatEvent } from '../../shared/types'
+import { AGENT_MODES, type ChatEvent, type ClaudeUsage } from '../../shared/types'
 import guide from '../agent/guide.md?raw'
 
 /** The skills the guide points the agent to, bundled with the app: path under agent/skills → file text. */
@@ -14,7 +14,9 @@ const skills = import.meta.glob<string>('../agent/skills/**/*', {
 })
 import { clipforaDir, ffmpegBin } from './home'
 import { loginShell, q } from './shell'
-import { noteClaudeLine } from './usageStore'
+import { runCost } from './usage'
+import { getUsage, noteClaudeLine, pingClaude, recordRun } from './usageStore'
+import { getAgentMode } from './settings'
 import { getWorkspace } from './workspace'
 
 /**
@@ -98,6 +100,8 @@ export function sendChat(
     q(prompt),
     '--output-format stream-json --verbose',
     '--permission-mode acceptEdits',
+    // the mode's model and effort: Standard runs Sonnet, which leaves far more of the plan's limits than the default
+    `--model ${q(AGENT_MODES[getAgentMode()].model)} --effort ${q(AGENT_MODES[getAgentMode()].effort)}`,
     // the user's own hooks, plugins and rules are for their coding sessions, not for this agent
     '--setting-sources project,local',
     `--allowedTools ${allowed().map(q).join(' ')}`,
@@ -106,6 +110,7 @@ export function sendChat(
   const proc = loginShell(args, { cwd: prepare() })
   child = proc
   let buf = ''
+  let before: ClaudeUsage | null = null
   let errText = ''
   proc.stdout?.on('data', (b: Buffer) => {
     buf += b.toString()
@@ -120,6 +125,8 @@ export function sendChat(
       }
       if (m.session_id) sessionId = m.session_id
       noteClaudeLine(m) // plan limits → the usage meter
+      // the run's first reading is the 'before' its cost is measured from
+      if (m.type === 'rate_limit_event' && !before) before = getUsage()
       if (m.type === 'assistant') {
         for (const part of m.message?.content ?? []) {
           if (part.type === 'text' && part.text?.trim()) send({ id, type: 'text', text: part.text })
@@ -130,6 +137,14 @@ export function sendChat(
         if (m.is_error)
           send({ id, type: 'error', text: String(m.result ?? m.subtype ?? 'Claude Code stopped') })
         send({ id, type: 'done', ok: !m.is_error })
+        // a tiny ping right after gives the 'after' reading: the difference is what this run used
+        const start = before
+        void pingClaude().then((after) => {
+          const cost = runCost(start, after)
+          if (!cost) return
+          recordRun(cost)
+          send({ id, type: 'usage', ...cost })
+        })
       }
     }
   })

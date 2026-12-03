@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { ClaudeUsage } from '../../shared/types'
+import type { ClaudeUsage, RunCost } from '../../shared/types'
 import { loginShell } from './shell'
 import { claudeFromEvent, fresh, type RateLimitEvent } from './usage'
 
@@ -86,4 +86,32 @@ export function pingClaude(): Promise<ClaudeUsage | null> {
     p.on('error', done)
   })
   return pinging
+}
+
+/** What the last agent runs used, kept in userData/runs.json for the runs-left estimate. */
+const runsFile = (): string => join(app.getPath('userData'), 'runs.json')
+let runs: RunCost[] | undefined
+
+export function getRunCosts(): RunCost[] {
+  if (runs) return runs
+  try {
+    const list = JSON.parse(readFileSync(runsFile(), 'utf8')) as unknown
+    runs = Array.isArray(list) ? (list as RunCost[]).filter((r) => r && typeof r === 'object') : []
+  } catch {
+    runs = []
+  }
+  return runs
+}
+
+/** Remember one run's cost (the last 20 are kept) and tell the window, so the estimate updates. */
+export function recordRun(cost: RunCost): void {
+  runs = [...getRunCosts(), cost].slice(-20)
+  try {
+    mkdirSync(dirname(runsFile()), { recursive: true })
+    writeFileSync(runsFile(), JSON.stringify(runs, null, 2))
+  } catch {
+    // not fatal: the estimate still updates for this session
+  }
+  const now = getUsage()
+  for (const fn of listeners) fn(now)
 }

@@ -9,10 +9,11 @@ import { cleanReel, planCleanup, sizeText } from './services/cleanup'
 import { exporting, exportItem, stopExport } from './services/export'
 import { EXTENSIONS } from './services/media'
 import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
-import { getFps, getTheme, setFps, setTheme } from './services/settings'
+import { getAgentMode, getFps, getTheme, setAgentMode, setFps, setTheme } from './services/settings'
+import { runsLeft } from './services/usage'
 import { themeState, windowBackground } from './services/theme'
 import { getTranscript, stopTranscribe, transcribe, transcribing } from './services/transcribe'
-import { getUsage, onUsage, pingClaude } from './services/usageStore'
+import { getRunCosts, getUsage, onUsage, pingClaude } from './services/usageStore'
 import {
   getWorkspace,
   importFiles,
@@ -118,6 +119,9 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   // the Claude usage meter: only the numbers cross IPC
   ipcMain.handle('usage:get', () => getUsage())
   ipcMain.handle('usage:refresh', () => pingClaude())
+  ipcMain.handle('usage:left', () => runsLeft(getUsage(), getRunCosts()))
+  ipcMain.handle('agent:mode:get', () => getAgentMode())
+  ipcMain.handle('agent:mode:set', (_e, mode: unknown) => setAgentMode(mode))
   onUsage((u) => {
     const w = getWin()
     if (w && !w.isDestroyed()) w.webContents.send('usage:changed', u)

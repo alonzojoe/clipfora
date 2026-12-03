@@ -2,6 +2,7 @@ import { ArrowUp, Check, Copy, Loader2, Plus, Sparkles, Square, Wrench } from 'l
 import type * as React from 'react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { buildBrief } from '../../../../shared/brief'
+import { AgentModeSwitch } from './AgentModeSwitch'
 import type { ChatEvent, Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Textarea } from '@renderer/components/ui/textarea'
@@ -15,7 +16,24 @@ const STARTERS = [
 ]
 
 type Part = { kind: 'text' | 'tool' | 'error'; text: string; name?: string }
-type Msg = { role: 'user' | 'agent'; id?: string; parts: Part[]; done?: boolean }
+type Msg = {
+  role: 'user' | 'agent'
+  id?: string
+  parts: Part[]
+  done?: boolean
+  /** what the run used of the 5-hour session and the week, in percent points */
+  used?: { session: number | null; week: number | null }
+}
+
+/** "Used 3% of the 5-hour session · 1% of the week"; plans report whole percents, so 0 reads as under 1% */
+const usedText = ({ session, week }: { session: number | null; week: number | null }): string => {
+  const pct = (n: number): string => (n < 1 ? 'under 1%' : `${Math.round(n)}%`)
+  const parts = [
+    session !== null && `${pct(session)} of the 5-hour session`,
+    week !== null && `${pct(week)} of the week`
+  ]
+  return `Used ${parts.filter(Boolean).join(' · ')}`
+}
 
 type Props = {
   workspace: Workspace | null
@@ -50,6 +68,12 @@ export const ChatPanel = memo(function ChatPanel({
         if (e.type === 'done') {
           setBusy(false)
           done.current()
+        }
+        if (e.type === 'usage') {
+          // it arrives after done, maybe after the next message: attach it to its own run
+          const used = { session: e.session, week: e.week }
+          setMsgs((ms) => ms.map((m) => (m.role === 'agent' && m.id === e.id ? { ...m, used } : m)))
+          return
         }
         setMsgs((ms) => {
           const last = ms[ms.length - 1]
@@ -107,8 +131,9 @@ export const ChatPanel = memo(function ChatPanel({
       aria-label="Clipping prompt"
       className="flex w-[340px] shrink-0 flex-col border-l bg-panel"
     >
-      <div className="flex h-[53px] shrink-0 items-center border-subtle border-b px-3.5 font-semibold">
+      <div className="flex h-[53px] shrink-0 items-center border-subtle border-b px-3.5 justify-between font-semibold">
         Clipping prompt
+        <AgentModeSwitch disabled={busy} />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
@@ -173,6 +198,9 @@ export const ChatPanel = memo(function ChatPanel({
                       {p.text}
                     </div>
                   )
+                )}
+                {m.used && (m.used.session !== null || m.used.week !== null) && (
+                  <div className="text-muted-foreground text-xs">{usedText(m.used)}</div>
                 )}
                 {!m.done && (
                   <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
