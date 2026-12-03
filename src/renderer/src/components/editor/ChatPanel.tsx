@@ -15,7 +15,24 @@ const STARTERS = [
 ]
 
 type Part = { kind: 'text' | 'tool' | 'error'; text: string; name?: string }
-type Msg = { role: 'user' | 'agent'; id?: string; parts: Part[]; done?: boolean }
+type Msg = {
+  role: 'user' | 'agent'
+  id?: string
+  parts: Part[]
+  done?: boolean
+  /** what the run used of the 5-hour session and the week, in percent points */
+  used?: { session: number | null; week: number | null }
+}
+
+/** "Used 3% of the 5-hour session · 1% of the week"; plans report whole percents, so 0 reads as under 1% */
+const usedText = ({ session, week }: { session: number | null; week: number | null }): string => {
+  const pct = (n: number): string => (n < 1 ? 'under 1%' : `${Math.round(n)}%`)
+  const parts = [
+    session !== null && `${pct(session)} of the 5-hour session`,
+    week !== null && `${pct(week)} of the week`
+  ]
+  return `Used ${parts.filter(Boolean).join(' · ')}`
+}
 
 type Props = {
   workspace: Workspace | null
@@ -50,6 +67,12 @@ export const ChatPanel = memo(function ChatPanel({
         if (e.type === 'done') {
           setBusy(false)
           done.current()
+        }
+        if (e.type === 'usage') {
+          // it arrives after done, maybe after the next message: attach it to its own run
+          const used = { session: e.session, week: e.week }
+          setMsgs((ms) => ms.map((m) => (m.role === 'agent' && m.id === e.id ? { ...m, used } : m)))
+          return
         }
         setMsgs((ms) => {
           const last = ms[ms.length - 1]
@@ -173,6 +196,9 @@ export const ChatPanel = memo(function ChatPanel({
                       {p.text}
                     </div>
                   )
+                )}
+                {m.used && (m.used.session !== null || m.used.week !== null) && (
+                  <div className="text-muted-foreground text-xs">{usedText(m.used)}</div>
                 )}
                 {!m.done && (
                   <div className="flex items-center gap-1.5 text-muted-foreground text-xs">

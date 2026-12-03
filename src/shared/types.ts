@@ -58,6 +58,8 @@ export type ChatEvent =
   | { id: string; type: 'tool'; name: string; detail: string }
   | { id: string; type: 'error'; text: string }
   | { id: string; type: 'done'; ok: boolean }
+  /** what the run used of the plan, sent shortly after done */
+  | { id: string; type: 'usage'; session: number | null; week: number | null }
 
 /** Progress of the app transcribing an imported file. `done` carries the workspace with the transcript in it. */
 export type TranscribeEvent =
