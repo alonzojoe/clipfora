@@ -27,7 +27,21 @@ const windowLine = (label: string, w: UsageWindow | null, now: number): string |
     : null
 
 /** The meter follows whichever window is closer to running out, since that is the one that stops the agent. */
-export function claudeMeter(u: ClaudeUsage | null, now = Date.now()): Meter {
+/** "About 25 more agent requests this session, 65 this week", or null while no runs have been measured. */
+function leftLine(left: RunsLeft | null): string | null {
+  if (!left || (left.session === null && left.week === null)) return null
+  const requests = (n: number): string => `${n} more agent ${n === 1 ? 'request' : 'requests'}`
+  if (left.session === null) return `About ${requests(left.week ?? 0)} this week`
+  return `About ${requests(left.session)} this session${left.week === null ? '' : `, ${left.week} this week`}`
+}
+
+export type RunsLeft = { session: number | null; week: number | null }
+
+export function claudeMeter(
+  u: ClaudeUsage | null,
+  now = Date.now(),
+  left: RunsLeft | null = null
+): Meter {
   const head = 'Claude plan limits'
   if (!u || (!u.session && !u.week)) {
     return {
@@ -43,7 +57,8 @@ export function claudeMeter(u: ClaudeUsage | null, now = Date.now()): Meter {
     lines: [
       head,
       windowLine('5-hour session', u.session, now),
-      windowLine('This week', u.week, now)
+      windowLine('This week', u.week, now),
+      leftLine(left)
     ].filter((l): l is string => !!l)
   }
 }
