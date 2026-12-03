@@ -113,3 +113,6 @@ export const AGENT_MODES: Record<
     note: 'Opus, high effort: about twice the use per request'
   }
 }
+
+/** What one agent run used of each plan window, in percent points; null when that window reset during the run. */
+export type RunCost = { session: number | null; week: number | null }
