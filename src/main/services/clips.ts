@@ -5,7 +5,7 @@ import { kindOf } from './media'
 import { currentReel, reelDir } from './reels'
 
 /** The open reel's clips folder: the app only ever shows and serves the open reel's clips. */
-const clipsDir = (): string => join(reelDir(currentReel()), 'clips')
+const clipsDir = (reel = currentReel()): string => join(reelDir(reel), 'clips')
 
 const idOf = (path: string): string => Buffer.from(path).toString('base64url')
 
@@ -37,8 +37,8 @@ export function toClip(dir: string, source: unknown, entry: Entry): Clip | null 
 }
 
 /** Every finished clip of the open reel: each folder in its clips/ holds one source's clips and their clips.json. */
-export function listClips(): Clip[] {
-  const root = clipsDir()
+export function listClips(reel = currentReel()): Clip[] {
+  const root = clipsDir(reel)
   if (!existsSync(root)) return []
   return readdirSync(root, { withFileTypes: true })
     .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
