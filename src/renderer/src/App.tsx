@@ -64,6 +64,16 @@ export default function App(): React.JSX.Element {
       `Join these clips into one video, in this order:\n${picked.map((c) => `- ${c.path}`).join('\n')}`
     )
 
+  // when the agent finishes, the newest clip it made opens in the preview, as vfx Studio shows a new reel
+  useEffect(
+    () =>
+      window.api.onChat((e) => {
+        const newest = e.type === 'clips' ? e.ids.at(-1) : undefined
+        if (newest) setSelectedId(newest)
+      }),
+    []
+  )
+
   // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), unless typing
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {

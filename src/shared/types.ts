@@ -60,6 +60,8 @@ export type ChatEvent =
   | { id: string; type: 'done'; ok: boolean }
   /** what the run used of the plan, sent shortly after done */
   | { id: string; type: 'usage'; session: number | null; week: number | null }
+  /** the clips the run made or remade, so the window can open the newest */
+  | { id: string; type: 'clips'; ids: string[] }
 
 /** Progress of the app transcribing an imported file. `done` carries the workspace with the transcript in it. */
 export type TranscribeEvent =

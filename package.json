@@ -16,7 +16,8 @@
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:mac": "electron-vite build && electron-builder --mac",
-    "test": "vitest run --dir src"
+    "test": "vitest run --dir src",
+    "predev": "node --experimental-strip-types --no-warnings scripts/dev-app-name.ts"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0"
@@ -52,5 +53,6 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "productName": "Clipfora"
 }

@@ -14,6 +14,8 @@ const skills = import.meta.glob<string>('../agent/skills/**/*', {
 })
 import { clipforaDir, ffmpegBin } from './home'
 import { loginShell, q } from './shell'
+import { listClips } from './clips'
+import { notifyClips } from './notify'
 import { runCost } from './usage'
 import { getUsage, noteClaudeLine, pingClaude, recordRun } from './usageStore'
 import { getWorkspace } from './workspace'
@@ -90,6 +92,8 @@ export function sendChat(
     return id
   }
   const { reel, info, resources } = getWorkspace()
+  // the reel's clips before the run, by id and size: a new id, or a remake that changed the file, is what the run made
+  const clipsBefore = new Map(listClips(reel).map((c) => [c.id, c.size]))
   const open =
     typeof openPath === 'string' && openPath ? `\n\nOpen in the preview right now: ${openPath}` : ''
   // the agent runs in ~/Movies/Clipfora, where its guide and skills are; this is where it writes
@@ -136,6 +140,14 @@ export function sendChat(
         if (m.is_error)
           send({ id, type: 'error', text: String(m.result ?? m.subtype ?? 'Claude Code stopped') })
         send({ id, type: 'done', ok: !m.is_error })
+        const made = listClips(reel).filter((c) => clipsBefore.get(c.id) !== c.size)
+        if (made.length > 0) send({ id, type: 'clips', ids: made.map((c) => c.id) })
+        notifyClips(
+          win,
+          reel,
+          made.map((c) => c.title),
+          !m.is_error
+        )
         // a tiny ping right after gives the 'after' reading: the difference is what this run used
         const start = before
         void pingClaude().then((after) => {
@@ -164,6 +176,7 @@ export function sendChat(
         text: missing || errText.trim().slice(-800) || `claude exited with code ${code}`
       })
       send({ id, type: 'done', ok: false })
+      notifyClips(win, reel, [], false)
     }
   })
   return id

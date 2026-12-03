@@ -68,6 +68,7 @@ export const ChatPanel = memo(function ChatPanel({
           setBusy(false)
           done.current()
         }
+        if (e.type === 'clips') return // App opens the newest in the preview
         if (e.type === 'usage') {
           // it arrives after done, maybe after the next message: attach it to its own run
           const used = { session: e.session, week: e.week }
