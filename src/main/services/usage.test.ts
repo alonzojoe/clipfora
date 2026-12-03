@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import type { ClaudeUsage } from '../../shared/types'
 import { claudeFromEvent, fresh, runCost, runsLeft } from './usage'
 
 // the shape `claude -p --output-format stream-json --verbose` prints
@@ -52,7 +53,7 @@ test('a window past its reset starts again from zero', () => {
   expect(fresh(null)).toBeNull()
 })
 
-const reading = (session: number, week: number, resets = { s: 100, w: 900 }) => ({
+const reading = (session: number, week: number, resets = { s: 100, w: 900 }): ClaudeUsage => ({
   session: { usedPct: session, resetsAt: resets.s },
   week: { usedPct: week, resetsAt: resets.w },
   at: 0
