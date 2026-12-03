@@ -16,6 +16,7 @@ import { ffmpegBin } from './home'
 import { kindOf } from './media'
 import { currentReel, reelDir } from './reels'
 import { getFps } from './settings'
+import { notifyExport } from './notify'
 import { loginShell, q, stopGroup } from './shell'
 import { resourcePath } from './workspace'
 
@@ -86,8 +87,15 @@ async function probe(path: string): Promise<{ duration: number; audio: boolean }
  * part file and renamed when complete, so output/ never holds half a video. One export at a time.
  */
 export async function exportItem(win: BrowserWindow, id: unknown, fill: unknown): Promise<void> {
+  const reel = currentReel()
+  let started = false
   const send = (e: ExportEvent): void => {
     if (!win.isDestroyed()) win.webContents.send('export:event', e)
+    // a notification once a real export ends; a refusal before it starts is already on screen
+    if (e.type === 'progress') started = true
+    if (e.type === 'done')
+      notifyExport(win, e.reel, { path: join(reelDir(e.reel), 'output', e.name) })
+    if (e.type === 'error' && started) notifyExport(win, reel, { error: e.text })
   }
   if (child) return send({ type: 'error', text: 'Another export is still running.' })
   try {
