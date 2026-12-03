@@ -2,7 +2,6 @@ import { ArrowUp, Check, Copy, Loader2, Plus, Sparkles, Square, Wrench } from 'l
 import type * as React from 'react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { buildBrief } from '../../../../shared/brief'
-import { AgentModeSwitch } from './AgentModeSwitch'
 import type { ChatEvent, Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Textarea } from '@renderer/components/ui/textarea'
@@ -131,9 +130,8 @@ export const ChatPanel = memo(function ChatPanel({
       aria-label="Clipping prompt"
       className="flex w-[340px] shrink-0 flex-col border-l bg-panel"
     >
-      <div className="flex h-[53px] shrink-0 items-center border-subtle border-b px-3.5 justify-between font-semibold">
+      <div className="flex h-[53px] shrink-0 items-center border-subtle border-b px-3.5 font-semibold">
         Clipping prompt
-        <AgentModeSwitch disabled={busy} />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
