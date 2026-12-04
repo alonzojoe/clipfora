@@ -155,8 +155,9 @@ function ClipRow(props: {
         <span className="min-w-0 flex-1">
           <span className="block truncate">{clip.title}</span>
           <span className="block truncate text-muted-foreground text-xs">
-            {Math.round(clip.end - clip.start)} s ·{' '}
-            {clip.source ? `from ${fmtTime(clip.start)}` : 'joined'} · {fmtSize(clip.size)}
+            {clip.end > clip.start &&
+              `${Math.round(clip.end - clip.start)} s · ${clip.source ? `from ${fmtTime(clip.start)}` : 'joined'} · `}
+            {fmtSize(clip.size)}
           </span>
         </span>
       </button>

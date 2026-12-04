@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
@@ -36,4 +36,23 @@ test('toClip refuses paths, other file types, bad times and missing files', () =
   expect(toClip(home, '', { file: '01-hook.mp4', start: 5, end: 5 })).toBeNull()
   expect(toClip(home, '', { file: '01-hook.mp4', start: '0', end: 5 })).toBeNull()
   expect(toClip(home, '', { file: 'missing.mp4', start: 0, end: 5 })).toBeNull()
+})
+
+test('listClips keeps clip videos the manifest leaves out', async () => {
+  const { listClips } = await import('./clips')
+  const { reelDir } = await import('./reels')
+  const dir = join(reelDir('kept'), 'clips', 'long')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, '01-first.mp4'), 'x')
+  writeFileSync(join(dir, '02-second.mp4'), 'x')
+  writeFileSync(join(dir, '02-second.post.txt'), 'x')
+  writeFileSync(
+    join(dir, 'clips.json'),
+    JSON.stringify({ source: '/long.mp4', clips: [{ file: '02-second.mp4', start: 1, end: 9 }] })
+  )
+  const clips = listClips('kept')
+  expect(clips.map((c) => [c.name, c.start, c.end])).toEqual([
+    ['02-second.mp4', 1, 9],
+    ['01-first.mp4', 0, 0]
+  ])
 })
