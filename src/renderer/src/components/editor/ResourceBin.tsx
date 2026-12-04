@@ -220,10 +220,10 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
           <Upload className="h-5 w-5 text-primary" />
         )}
         <div className="font-semibold" aria-live="polite">
-          {copying ? 'Copying into this reel…' : 'Drop files here'}
+          {copying ? 'Adding to this reel…' : 'Drop files here'}
         </div>
         <div className="text-muted-foreground text-xs leading-snug">
-          Video, audio and images, copied into this reel&apos;s media folder.
+          Video, audio and images, copied into this reel. Videos become optimized MP4s.
         </div>
         <Button variant="outline" size="sm" className="mt-1" onClick={onPick}>
           Browse
