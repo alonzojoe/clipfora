@@ -97,3 +97,18 @@ test('the page becomes a plain-text brief that keeps every link, list and table 
 test('a page with no readable blocks gives an empty brief', () => {
   expect(notionText({}, 'missing')).toBe('')
 })
+
+test('a mention of another Notion page becomes that page link', () => {
+  const page = Object.fromEntries([
+    block('p', { type: 'page', content: ['m'] }),
+    block('m', {
+      type: 'text',
+      properties: {
+        title: [['Clip example: '], ['‣', [['p', '3803f2ea-3aed-80f6-9c2f-dad12db5dc66', 'space']]]]
+      }
+    })
+  ])
+  expect(notionText(page, 'p')).toBe(
+    'Clip example: https://www.notion.so/3803f2ea3aed80f69c2fdad12db5dc66'
+  )
+})

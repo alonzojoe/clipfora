@@ -35,6 +35,9 @@ function blockOf(blocks: Record<string, unknown>, id: string): Block | null {
 function words(segments: Segment[] | undefined): string {
   return (segments ?? [])
     .map(([text, marks]) => {
+      // ‣ is a mention of another Notion page (a clip example, a tutorial): its link is what the brief needs
+      const page = marks?.find((m) => m[0] === 'p')?.[1]
+      if (page) return `https://www.notion.so/${page.replaceAll('-', '')}`
       const link = marks?.find((m) => m[0] === 'a')?.[1]
       return link && link !== text.trim() ? `${text} (${link})` : text
     })
