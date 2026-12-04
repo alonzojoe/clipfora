@@ -126,7 +126,8 @@ export const ChatPanel = memo(function ChatPanel({
       workspace?.info ?? '',
       workspace?.resources ?? [],
       prompt,
-      workspace?.clips
+      workspace?.clips,
+      workspace?.reference
     )
     window.api.copyText(brief).then(() => setCopied(true))
   }

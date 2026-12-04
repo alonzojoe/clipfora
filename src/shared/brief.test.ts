@@ -63,3 +63,9 @@ test('finished clips are listed so the agent knows what exists', () => {
     'Finished clips (already made, remake one only when asked):\n- /reel/clips/a/01-first.mp4: First sale, 12.5s to 40s of /Movies/a.mp4'
   )
 })
+
+test('reference videos are listed as a style to copy', () => {
+  expect(buildBrief('', [], 'Clip it', [], ['/reel/reference/style.mp4'])).toContain(
+    'Reference videos (copy their editing style, never their footage):\n- /reel/reference/style.mp4'
+  )
+})

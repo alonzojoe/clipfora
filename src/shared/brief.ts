@@ -9,7 +9,8 @@ export function buildBrief(
   info: string,
   resources: Resource[],
   prompt: string,
-  clips: Clip[] = []
+  clips: Clip[] = [],
+  reference: string[] = []
 ): string {
   const files = resources
     .filter((r) => !r.missing)
@@ -25,6 +26,8 @@ export function buildBrief(
             `- ${c.path}: ${c.title}, ${c.start}s to ${c.end}s of ${c.source || 'joined clips'}`
         )
         .join('\n')}`,
+    reference.length > 0 &&
+      `Reference videos (copy their editing style, never their footage):\n${reference.map((r) => `- ${r}`).join('\n')}`,
     prompt.trim() && `What to make:\n${prompt.trim()}`
   ]
     .filter(Boolean)
