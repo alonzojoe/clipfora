@@ -61,7 +61,7 @@ export function LinkImport({ download, onAdd, onCancel }: Props): React.JSX.Elem
             value={link}
             onChange={(e) => setLink(e.target.value)}
             aria-label="Video link"
-            placeholder="Or paste a video link"
+            placeholder="Or paste a Google Drive or video link"
             className="bg-surface pl-8"
           />
         </div>
@@ -75,7 +75,8 @@ export function LinkImport({ download, onAdd, onCancel }: Props): React.JSX.Elem
         </p>
       ) : (
         <p className="text-muted-foreground text-xs leading-snug">
-          Only use videos you own or are allowed to clip.
+          Google Drive files and folders must be shared as Anyone with the link. Only use videos you
+          own or are allowed to clip.
         </p>
       )}
     </form>
