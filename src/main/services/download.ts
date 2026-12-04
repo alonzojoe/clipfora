@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { DownloadEvent } from '../../shared/types'
-import { errorOf, progressOf, videoLink } from './link'
+import { downloadError, progressOf, videoLink } from './link'
 import { loginShell, q, stopGroup } from './shell'
 import { currentReel, reelDir } from './reels'
 import { importFiles } from './workspace'
@@ -77,7 +77,7 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
     // a folder where some files failed still brings the rest; an error only when nothing came
     const got = files.filter((f) => existsSync(f))
     if (got.length === 0)
-      return send({ type: 'error', text: errorOf(err) || 'The download failed.' })
+      return send({ type: 'error', text: downloadError(url, err) || 'The download failed.' })
     importFiles(got, reel)
       .then((workspace) => send({ type: 'done', workspace }))
       .catch((e: Error) => send({ type: 'error', text: e.message }))
