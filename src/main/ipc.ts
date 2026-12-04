@@ -172,7 +172,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
       defaultId: 1,
       cancelId: 1,
       message: `Clean up ${reel} and free ${sizeText(plan.bytes)}?`,
-      detail: `Deletes ${plan.folders.map((f) => `${f.name} (${sizeText(f.bytes)})`).join(', ')}. The clips, the exports and the brief stay. New clips from these sources need them imported again.`
+      detail: `Deletes ${plan.folders.map((f) => `${f.name} (${sizeText(f.bytes)})`).join(', ')}. clips means the AI's preview videos: export the ones you want first. The exports, post kits and the brief stay. New clips from these sources need them imported again.`
     })
     if (response !== 0) return { workspace: getWorkspace(), freed: 0 }
     const freed = cleanReel(reelDir(reel))
