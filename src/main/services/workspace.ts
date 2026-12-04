@@ -71,6 +71,16 @@ function toResource(reel: string, { id, path }: StoredFile): Resource | null {
   }
 }
 
+/** Videos the user pasted into the reel's reference folder, made first in reels from before it existed. */
+function referenceFiles(reel: string): string[] {
+  const dir = join(reelDir(reel), 'reference')
+  mkdirSync(dir, { recursive: true })
+  return readdirSync(dir)
+    .filter((f) => !f.startsWith('.') && kindOf(f) === 'video')
+    .sort()
+    .map((f) => join(dir, f))
+}
+
 export function getWorkspace(): Workspace {
   const reel = currentReel()
   const s = read(reel)
@@ -78,6 +88,7 @@ export function getWorkspace(): Workspace {
     reel,
     resources: s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null),
     clips: listClips(),
+    reference: referenceFiles(reel),
     info: s.info,
     prompt: s.prompt
   }
