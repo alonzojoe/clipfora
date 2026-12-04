@@ -5,7 +5,15 @@ import { clipforaDir } from './home'
 import { getReel, setReel } from './settings'
 
 /** The folders every reel has. */
-export const REEL_FOLDERS = ['media', 'transcripts', 'assets', 'clips', 'work', 'output'] as const
+export const REEL_FOLDERS = [
+  'media',
+  'transcripts',
+  'assets',
+  'clips',
+  'work',
+  'output',
+  'reference'
+] as const
 
 /** A reel name is a lowercase slug, so it is always one plain folder name. */
 export const isReelName = (name: unknown): name is string =>

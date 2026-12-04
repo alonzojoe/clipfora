@@ -52,6 +52,16 @@ yt-dlp --no-playlist -S "res:1080,vcodec:h264,acodec:m4a" --merge-output-format 
 
 It prints the path of each file it saved. A Google Drive folder link fetches every video in it. A link that needs a login or is private fails: say so in the report and ask the user to download it and import it into Clipfora. Footage the brief provides comes before anything else in the message, unless the message says otherwise.
 
+## Reference videos
+
+When the message lists reference videos, edit the clips like them. Look at each once: its duration from `ffprobe`, then three frames spread across it:
+
+```bash
+{{ffmpeg}} -y -i "<reference>" -vf "fps=3/<duration>" -frames:v 3 <reel>/work/ref-<n>-%d.jpg
+```
+
+Copy what the frames show: caption font, size, colours and position, the crop and framing, the hook title and the effects. Never put a reference's footage or sound in a clip, and where it disagrees with the campaign info, the campaign info wins.
+
 ## 1. Look at the source
 
 ```bash

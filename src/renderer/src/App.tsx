@@ -1,6 +1,6 @@
 import type * as React from 'react'
 import type { Clip, Resource } from '../../shared/types'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { Preview } from '@renderer/components/editor/Preview'
 import { ResourceBin } from '@renderer/components/editor/ResourceBin'
@@ -21,7 +21,18 @@ export default function App(): React.JSX.Element {
   // what the last Clean up reel freed, shown on the export's done line until it closes
   const [freed, setFreed] = useState<number | null>(null)
   const resources = ws.workspace?.resources ?? []
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const reel = ws.workspace?.reel ?? ''
+  // the open item is saved per reel, so the preview comes back after the app closes or crashes
+  const [picked, setPicked] = useState<{ reel: string; id: string | null }>({ reel: '', id: null })
+  const selectedId =
+    picked.reel === reel ? picked.id : reel ? localStorage.getItem(`clipfora:open:${reel}`) : null
+  const setSelectedId = useCallback(
+    (id: string | null): void => {
+      setPicked({ reel, id })
+      if (reel && id) localStorage.setItem(`clipfora:open:${reel}`, id)
+    },
+    [reel]
+  )
   const clips = ws.workspace?.clips ?? []
   // a finished clip opens in the preview like any other video
   const clip = clips.find((c) => c.id === selectedId)
@@ -71,7 +82,7 @@ export default function App(): React.JSX.Element {
         const newest = e.type === 'clips' ? e.ids.at(-1) : undefined
         if (newest) setSelectedId(newest)
       }),
-    []
+    [setSelectedId]
   )
 
   // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), unless typing

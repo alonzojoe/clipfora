@@ -155,8 +155,9 @@ function ClipRow(props: {
         <span className="min-w-0 flex-1">
           <span className="block truncate">{clip.title}</span>
           <span className="block truncate text-muted-foreground text-xs">
-            {Math.round(clip.end - clip.start)} s ·{' '}
-            {clip.source ? `from ${fmtTime(clip.start)}` : 'joined'} · {fmtSize(clip.size)}
+            {clip.end > clip.start &&
+              `${Math.round(clip.end - clip.start)} s · ${clip.source ? `from ${fmtTime(clip.start)}` : 'joined'} · `}
+            {fmtSize(clip.size)}
           </span>
         </span>
       </button>
@@ -264,6 +265,17 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
               campaign gives you.
             </p>
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 w-full justify-start text-muted-foreground"
+            title="Paste videos here whose editing the agent should copy: captions, pacing, crop and effects"
+            onClick={() => window.api.openReference()}
+          >
+            <FolderOpen />
+            Reference folder
+            {(workspace?.reference.length ?? 0) > 0 && ` · ${workspace?.reference.length} videos`}
+          </Button>
         </TabsContent>
 
         <TabsContent value="clips" className="min-h-0 flex-1 overflow-y-auto p-2.5">

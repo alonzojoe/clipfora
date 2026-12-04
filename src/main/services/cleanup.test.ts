@@ -17,6 +17,7 @@ function reel(): string {
   put('work/stream.wav', 1000)
   put('clips/stream/01-hook.mp4', 700)
   put('clips/stream/clips.json', 50)
+  put('clips/stream/01-hook.post.txt', 30)
   put('output/01-hook-30fps.mp4', 800)
   put('reel.json', 40)
   return dir
@@ -28,19 +29,21 @@ test('the plan lists only the leftovers, with their sizes', () => {
     { name: 'media', bytes: 5000 },
     { name: 'transcripts', bytes: 300 },
     { name: 'assets', bytes: 200 },
-    { name: 'work', bytes: 1000 }
+    { name: 'work', bytes: 1000 },
+    { name: 'clips', bytes: 750 }
   ])
-  expect(plan.bytes).toBe(6500)
+  expect(plan.bytes).toBe(7250)
 })
 
-test('cleaning empties the leftovers and keeps clips, exports and the brief', () => {
+test('cleaning empties the leftovers and previews, and keeps post kits, exports and the brief', () => {
   const dir = reel()
-  expect(cleanReel(dir)).toBe(6500)
+  expect(cleanReel(dir)).toBe(7250)
   for (const gone of ['media', 'transcripts', 'assets', 'work']) {
     expect(readdirSync(join(dir, gone))).toEqual([])
   }
-  expect(existsSync(join(dir, 'clips/stream/01-hook.mp4'))).toBe(true)
-  expect(existsSync(join(dir, 'clips/stream/clips.json'))).toBe(true)
+  expect(existsSync(join(dir, 'clips/stream/01-hook.mp4'))).toBe(false)
+  expect(existsSync(join(dir, 'clips/stream/clips.json'))).toBe(false)
+  expect(existsSync(join(dir, 'clips/stream/01-hook.post.txt'))).toBe(true)
   expect(existsSync(join(dir, 'output/01-hook-30fps.mp4'))).toBe(true)
   expect(existsSync(join(dir, 'reel.json'))).toBe(true)
 })

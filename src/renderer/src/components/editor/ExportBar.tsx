@@ -63,7 +63,7 @@ export function ExportBar({
               variant="ghost"
               size="sm"
               onClick={onCleanup}
-              title="Delete this reel's copied sources, transcripts, assets and scratch files. Clips and exports stay. Asks first."
+              title="Delete this reel's copied sources, transcripts, assets, scratch files and the AI's preview videos. Exports and post kits stay. Asks first."
             >
               <Eraser />
               Clean up reel{bytes ? ` · frees ${fmtSize(bytes)}` : ''}

@@ -1,6 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { ExportEvent } from '../../shared/types'
 import { clipPath } from './clips'
@@ -160,6 +160,9 @@ async function render(send: (e: ExportEvent) => void, id: unknown, fill: unknown
   if (r.code !== 0 || !existsSync(part))
     return done({ type: 'error', text: lastLine(r.stderr) || 'The export failed.' })
   renameSync(part, join(dir, name))
+  // the clip's post kit (caption, tags, checks) goes with it, since Clean up deletes the preview it sat next to
+  const kit = path.replace(/\.[^./]+$/, '.post.txt')
+  if (existsSync(kit)) copyFileSync(kit, join(dir, name.replace(/\.mp4$/, '.post.txt')))
   child = null
   send({ type: 'done', reel, name, size: statSync(join(dir, name)).size })
 }

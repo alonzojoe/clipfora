@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** The heavy leftovers of a finished reel. clips/, output/ and reel.json are never in this list. */
+/** The heavy leftovers of a finished reel. output/, reference/ and reel.json are never touched. */
 const LEFTOVERS = ['media', 'transcripts', 'assets', 'work'] as const
 
 export type CleanupPlan = { folders: { name: string; bytes: number }[]; bytes: number }
@@ -14,11 +14,25 @@ function size(path: string): number {
   return readdirSync(path).reduce((n, f) => n + size(join(path, f)), 0)
 }
 
+/** The agent's previews in clips/ (videos, covers, manifests), all of them by path. Post kits (.post.txt) stay. */
+function previews(dir: string): string[] {
+  const walk = (path: string): string[] =>
+    !existsSync(path)
+      ? []
+      : lstatSync(path).isDirectory()
+        ? readdirSync(path).flatMap((f) => walk(join(path, f)))
+        : path.endsWith('.post.txt')
+          ? []
+          : [path]
+  return walk(join(dir, 'clips'))
+}
+
 /** What cleaning a reel folder would delete, and the space it frees. */
 export function planCleanup(dir: string): CleanupPlan {
-  const folders = LEFTOVERS.map((name) => ({ name, bytes: size(join(dir, name)) })).filter(
-    (f) => f.bytes > 0
-  )
+  const folders = [
+    ...LEFTOVERS.map((name) => ({ name, bytes: size(join(dir, name)) })),
+    { name: 'clips', bytes: previews(dir).reduce((n, f) => n + size(f), 0) }
+  ].filter((f) => f.bytes > 0)
   return { folders, bytes: folders.reduce((n, f) => n + f.bytes, 0) }
 }
 
@@ -31,6 +45,7 @@ export function cleanReel(dir: string): number {
     rmSync(sub, { recursive: true, force: true })
     mkdirSync(sub)
   }
+  for (const f of previews(dir)) rmSync(f, { force: true })
   return bytes
 }
 

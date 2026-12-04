@@ -51,10 +51,26 @@ export function listClips(reel = currentReel()): Clip[] {
           clips?: unknown
         }
         const entries = Array.isArray(m.clips) ? (m.clips as Entry[]) : []
-        return entries.map((e) => toClip(dir, m.source, e ?? {})).filter((c) => c !== null)
+        const listed = entries.map((e) => toClip(dir, m.source, e ?? {})).filter((c) => c !== null)
+        return [...listed, ...unlisted(dir, listed)]
       } catch {
-        return [] // no manifest yet, or one still being written
+        return unlisted(dir, []) // no manifest yet, or one still being written
       }
+    })
+}
+
+/**
+ * Clip videos the manifest leaves out (a stopped run, a manifest the agent rewrote): still shown, so no preview the
+ * agent made is lost. Their place in the source is unknown, so they stay off the timeline.
+ */
+function unlisted(dir: string, listed: Clip[]): Clip[] {
+  const known = new Set(listed.map((c) => c.name))
+  return readdirSync(dir)
+    .filter((f) => !f.startsWith('.') && kindOf(f) === 'video' && !known.has(f))
+    .sort()
+    .flatMap((f) => {
+      const clip = toClip(dir, '', { file: f, start: 0, end: 1 })
+      return clip ? [{ ...clip, end: 0 }] : []
     })
 }
 
