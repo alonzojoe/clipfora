@@ -1,4 +1,4 @@
-import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
 import { chatting, sendChat, stopChat } from './services/agent'
 import { clipPath } from './services/clips'
 import { downloading, downloadLink, stopDownload } from './services/download'
@@ -47,7 +47,10 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   ipcMain.handle('fps:get', () => getFps())
   ipcMain.handle('fps:set', (_e, fps: unknown) => setFps(fps))
   // a campaign brief from a public Notion page, as plain text; a failure rejects with a message for the user
-  ipcMain.handle('notion:import', (_e, link: unknown) => loadNotionPage(link))
+  // through Electron's network stack (Chromium's), which copes better than Node's with a slow connection or a proxy
+  ipcMain.handle('notion:import', (_e, link: unknown) =>
+    loadNotionPage(link, net.fetch as typeof fetch)
+  )
   ipcMain.handle('reels:list', () => listReels())
   ipcMain.handle('reels:create', () => {
     createReel()

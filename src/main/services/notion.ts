@@ -118,8 +118,8 @@ const HEADERS = {
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Clipfora'
 }
 
-const post = (body: string): Promise<Response> =>
-  fetch('https://www.notion.so/api/v3/loadPageChunk', {
+const post = (request: typeof fetch, body: string): Promise<Response> =>
+  request('https://www.notion.so/api/v3/loadPageChunk', {
     method: 'POST',
     headers: HEADERS,
     body,
@@ -130,7 +130,10 @@ const post = (body: string): Promise<Response> =>
  * Read a public Notion page through Notion's own page API, the one its public pages load from: no sign-in, so only
  * pages shared to the web work. Pages over 100 blocks come in chunks.
  */
-export async function loadNotionPage(link: unknown): Promise<string> {
+export async function loadNotionPage(
+  link: unknown,
+  request: typeof fetch = fetch
+): Promise<string> {
   const pageId = notionPageId(link)
   if (!pageId)
     throw new Error('Paste a public Notion page link (notion.so, notion.site or app.notion.com).')
@@ -144,7 +147,12 @@ export async function loadNotionPage(link: unknown): Promise<string> {
       chunkNumber,
       verticalColumns: false
     })
-    const r = await post(body).catch(() => post(body)) // one retry: the connection to Notion is sometimes slow to open
+    // one retry: the connection to Notion is sometimes slow to open
+    const r = await post(request, body)
+      .catch(() => post(request, body))
+      .catch(() => {
+        throw new Error('Could not reach Notion. Check the connection and try again.')
+      })
     if (!r.ok) throw new Error(`Notion answered ${r.status}. Is the page shared to the web?`)
     const j = (await r.json()) as {
       recordMap?: { block?: Record<string, unknown> }
