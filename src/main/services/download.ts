@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { DownloadEvent } from '../../shared/types'
-import { errorOf, progressOf, videoLink } from './link'
+import { downloadError, progressOf, videoLink } from './link'
 import { loginShell, q, stopGroup } from './shell'
 import { currentReel, reelDir } from './reels'
 import { importFiles } from './workspace'
@@ -45,7 +45,8 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
   child = proc
   send({ type: 'progress', percent: 0 })
 
-  let file = ''
+  // every file the link brings: one for a video, all of them for a Google Drive folder or a playlist
+  const files: string[] = []
   let out = ''
   let err = ''
   proc.stdout?.on('data', (b: Buffer) => {
@@ -55,7 +56,7 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
     for (const line of lines) {
       const percent = progressOf(line)
       if (percent !== null) send({ type: 'progress', percent })
-      else if (isAbsolute(line.trim())) file = line.trim() // --print after_move:filepath
+      else if (isAbsolute(line.trim())) files.push(line.trim()) // --print after_move:filepath
     }
   })
   proc.stderr?.on('data', (b: Buffer) => {
@@ -73,9 +74,11 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
         type: 'error',
         text: 'yt-dlp is not installed. In Terminal: brew install yt-dlp'
       })
-    if (code !== 0 || !existsSync(file))
-      return send({ type: 'error', text: errorOf(err) || 'The download failed.' })
-    importFiles([file], reel)
+    // a folder where some files failed still brings the rest; an error only when nothing came
+    const got = files.filter((f) => existsSync(f))
+    if (got.length === 0)
+      return send({ type: 'error', text: downloadError(url, err) || 'The download failed.' })
+    importFiles(got, reel)
       .then((workspace) => send({ type: 'done', workspace }))
       .catch((e: Error) => send({ type: 'error', text: e.message }))
   })

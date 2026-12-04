@@ -24,3 +24,17 @@ export function errorOf(stderr: string): string {
   const error = lines.findLast((l) => l.startsWith('ERROR:'))
   return (error ?? lines.at(-1) ?? '').replace(/^ERROR:\s*/, '').slice(0, 300)
 }
+
+const DRIVE = /^https?:\/\/(drive|docs)\.google\.com\//
+
+/**
+ * Why a download failed, for the user. Google Drive answers 403 or 404 for a file or folder that is not shared
+ * publicly, which yt-dlp reports as a bare HTTP error, so that case says how to fix it.
+ */
+export function downloadError(link: string, stderr: string): string {
+  const reason = errorOf(stderr)
+  if (DRIVE.test(link) && /HTTP Error 40[34]|sign in|login|private/i.test(reason)) {
+    return 'This Google Drive file is not public. In Drive, share it as Anyone with the link, then paste the link again.'
+  }
+  return reason
+}

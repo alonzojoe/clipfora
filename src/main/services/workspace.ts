@@ -14,6 +14,7 @@ import { basename, dirname, join } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
 import { listClips } from './clips'
 import { freeName, importable, kindOf } from './media'
+import { toMp4 } from './optimize'
 import { currentReel, reelDir, transcriptPath } from './reels'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
@@ -122,7 +123,7 @@ async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
   const added: StoredFile[] = []
   for (const p of files) {
     if (dirname(p) === media) {
-      added.push({ id: randomUUID(), path: p })
+      added.push({ id: randomUUID(), path: kindOf(p) === 'video' ? await toMp4(p) : p })
       continue
     }
     let target: string
@@ -138,7 +139,12 @@ async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
         throw e
       }
     }
-    added.push({ id: randomUUID(), path: target, from: p })
+    // every video in a reel is an optimized mp4, so the preview, the agent and Export all read the same thing
+    added.push({
+      id: randomUUID(),
+      path: kindOf(target) === 'video' ? await toMp4(target) : target,
+      from: p
+    })
   }
   // read again: the brief or prompt may have changed while a large file was copying
   const now = read(reel)
