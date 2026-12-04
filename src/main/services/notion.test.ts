@@ -112,3 +112,28 @@ test('a mention of another Notion page becomes that page link', () => {
     'Clip example: https://www.notion.so/3803f2ea3aed80f69c2fdad12db5dc66'
   )
 })
+
+test('a link mention, such as an example YouTube Short, becomes its title and link', () => {
+  const page = Object.fromEntries([
+    block('p', { type: 'page', content: ['m'] }),
+    block('m', {
+      type: 'text',
+      properties: {
+        title: [
+          [
+            '‣',
+            [
+              [
+                'lm',
+                { href: 'https://www.youtube.com/shorts/Tw1', title: 'Not Everyone Will Like You' }
+              ]
+            ]
+          ]
+        ]
+      }
+    })
+  ])
+  expect(notionText(page, 'p')).toBe(
+    'Not Everyone Will Like You (https://www.youtube.com/shorts/Tw1)'
+  )
+})

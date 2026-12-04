@@ -1,5 +1,6 @@
-/** One run of rich text: its words, then annotations such as ['b'] or ['a', url]. */
-type Segment = [string, string[][]?]
+/** One run of rich text: its words, then marks such as ['b'], ['a', url], ['p', pageId] or ['lm', { href, title }]. */
+type Mark = [string, unknown?]
+type Segment = [string, Mark[]?]
 type Block = {
   type?: string
   properties?: Record<string, Segment[]>
@@ -36,10 +37,15 @@ function words(segments: Segment[] | undefined): string {
   return (segments ?? [])
     .map(([text, marks]) => {
       // ‣ is a mention of another Notion page (a clip example, a tutorial): its link is what the brief needs
-      const page = marks?.find((m) => m[0] === 'p')?.[1]
-      if (page) return `https://www.notion.so/${page.replaceAll('-', '')}`
-      const link = marks?.find((m) => m[0] === 'a')?.[1]
-      return link && link !== text.trim() ? `${text} (${link})` : text
+      const mark = (name: string): unknown => marks?.find((m) => m[0] === name)?.[1]
+      const page = mark('p')
+      if (typeof page === 'string') return `https://www.notion.so/${page.replaceAll('-', '')}`
+      // a link mention: a pasted link Notion shows as a card, such as an example YouTube Short
+      const card = mark('lm') as { href?: unknown; title?: unknown } | undefined
+      if (typeof card?.href === 'string')
+        return typeof card.title === 'string' ? `${card.title} (${card.href})` : card.href
+      const link = mark('a')
+      return typeof link === 'string' && link !== text.trim() ? `${text} (${link})` : text
     })
     .join('')
     .trim()
