@@ -265,6 +265,17 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
               campaign gives you.
             </p>
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 w-full justify-start text-muted-foreground"
+            title="Paste videos here whose editing the agent should copy: captions, pacing, crop and effects"
+            onClick={() => window.api.openReference()}
+          >
+            <FolderOpen />
+            Reference folder
+            {(workspace?.reference.length ?? 0) > 0 && ` · ${workspace?.reference.length} videos`}
+          </Button>
         </TabsContent>
 
         <TabsContent value="clips" className="min-h-0 flex-1 overflow-y-auto p-2.5">

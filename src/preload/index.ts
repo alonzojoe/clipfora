@@ -116,6 +116,8 @@ const api = {
   },
   /** show an imported file or a finished clip in Finder */
   reveal: (id: string): Promise<void> => ipcRenderer.invoke('resource:reveal', id),
+  /** open the reel's reference folder in Finder */
+  openReference: (): Promise<void> => ipcRenderer.invoke('reel:openReference'),
   copyText: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:write', text),
   /** absolute path of a file dropped from Finder */
   pathForFile: (file: File): string => webUtils.getPathForFile(file)
