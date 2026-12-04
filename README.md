@@ -40,6 +40,6 @@ curl -L -o ~/Movies/Clipfora/models/ggml-base.en.bin \
 
 Transcribe on the timeline uses the same speech model, and the agent reuses that transcript instead of making its own. The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps. The orange spark beside the timeline zoom shows how much of the plan is left: hover it for the 5-hour and weekly limits and about how many more agent requests fit, click it to check again. After every reply the chat says what that request used.
 
-When a request finishes, the newest clip it made opens in the preview, and macOS shows a notification with Clipfora's icon: clips ready to watch, or the request failed. Exports notify too, and clicking that one shows the video in Finder. The agent runs on Opus at its default effort, as vfx Studio's chat does. The guide's usage rules keep each run lean: read files once, reuse the app's transcript, check one frame per clip and write no commentary between steps.
+When a request finishes, the newest clip it made opens in the preview, and macOS shows a notification with Clipfora's icon: clips ready to watch, or the request failed. Exports notify too, and Finder opens on the finished video by itself. The agent runs on Opus at its default effort, as vfx Studio's chat does. The guide's usage rules keep each run lean: read files once, reuse the app's transcript, check one frame per clip and write no commentary between steps.
 
 Before committing: `npm run format && npm run lint && npm run typecheck && npm test`.

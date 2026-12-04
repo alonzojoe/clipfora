@@ -13,7 +13,7 @@ function notify(win: BrowserWindow, title: string, body: string, onClick?: () =>
   n.show()
 }
 
-/** An export ended: done (click shows the video in Finder) or failed. A stopped export stays silent. */
+/** An export ended: done (Finder opens on the video, and so does a click) or failed. A stopped export stays silent. */
 export function notifyExport(
   win: BrowserWindow,
   reel: string,
@@ -21,6 +21,7 @@ export function notifyExport(
 ): void {
   if ('path' in result) {
     const name = result.path.split('/').pop() ?? result.path
+    shell.showItemInFolder(result.path)
     notify(win, 'Export finished', `${reel}: ${name} is ready to post.`, () =>
       shell.showItemInFolder(result.path)
     )
