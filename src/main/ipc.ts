@@ -8,6 +8,7 @@ import type { CleanupResult, Workspace } from '../shared/types'
 import { cleanReel, planCleanup, sizeText } from './services/cleanup'
 import { exporting, exportItem, stopExport } from './services/export'
 import { EXTENSIONS } from './services/media'
+import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
 import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
 import { getFps, getTheme, setFps, setTheme } from './services/settings'
@@ -46,10 +47,12 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
 
   ipcMain.handle('fps:get', () => getFps())
   ipcMain.handle('fps:set', (_e, fps: unknown) => setFps(fps))
-  // a campaign brief from a public Notion page, as plain text; a failure rejects with a message for the user
+  // a campaign brief from a public Google Doc or Notion page, as text; a failure rejects with a message for the user
   // through Electron's network stack (Chromium's), which copes better than Node's with a slow connection or a proxy
-  ipcMain.handle('notion:import', (_e, link: unknown) =>
-    loadNotionPage(link, net.fetch as typeof fetch)
+  ipcMain.handle('brief:import', (_e, link: unknown) =>
+    googleDocId(link)
+      ? loadGoogleDoc(link, net.fetch as typeof fetch)
+      : loadNotionPage(link, net.fetch as typeof fetch)
   )
   ipcMain.handle('reels:list', () => listReels())
   ipcMain.handle('reels:create', () => {
