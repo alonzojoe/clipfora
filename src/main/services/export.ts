@@ -116,7 +116,7 @@ async function render(send: (e: ExportEvent) => void, id: unknown, fill: unknown
   const fps = getFps()
   const dir = join(reelDir(reel), 'output')
   mkdirSync(dir, { recursive: true })
-  const name = outputName(basename(path), fps)
+  const name = outputName(basename(path))
   const part = join(dir, `.${name}`)
   stopped = false
   const done = (e: ExportEvent): void => {
