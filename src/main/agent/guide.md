@@ -26,6 +26,7 @@ Every request spends the user's Claude plan, which has a 5-hour and a weekly lim
 - Skip checks that add nothing: no `ls` of a folder you just made, no ffprobe of a file you just wrote except the finished clip.
 - When a step fails twice, stop retrying it: say why in the report and finish the rest.
 - Write no commentary between steps. The only text is the report at the end.
+- Render only what the brief and the request require: its length, captions, audio and effects, and nothing extra. Every extra pass is another encode the user waits for.
 
 ## Folders
 
@@ -93,10 +94,10 @@ Whisper's times are approximate, so start 0.3 s early and end 0.3 s late. Times 
 ```bash
 {{ffmpeg}} -y -ss <start> -i "<source file>" -t <length> \
   -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" \
-  -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 <reel>/work/<clip>-cut.mp4
+  -c:v libx264 -crf 16 -preset ultrafast -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 <reel>/work/<clip>-cut.mp4
 ```
 
-This fills the frame and crops the centre. Check the framing by looking at a frame:
+The cut is scratch, so it encodes fast; the next pass sets the quality. This fills the frame and crops the centre. Check the framing by looking at a frame:
 
 ```bash
 {{ffmpeg}} -y -ss 2 -i <reel>/work/<clip>-cut.mp4 -frames:v 1 <reel>/work/<clip>-frame.jpg
@@ -143,7 +144,7 @@ Burn it in, then look at a frame taken while a caption is on screen:
   -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p -c:a copy <reel>/clips/<source>/<nn>-<clip>.mp4
 ```
 
-Without captions, copy the cut instead: `{{ffmpeg}} -y -i <reel>/work/<clip>-cut.mp4 -c copy <reel>/clips/<source>/<nn>-<clip>.mp4`.
+Without captions, encode the cut once more for the finished clip: `{{ffmpeg}} -y -i <reel>/work/<clip>-cut.mp4 -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p -c:a copy <reel>/clips/<source>/<nn>-<clip>.mp4`.
 
 ## 6. Motion
 
