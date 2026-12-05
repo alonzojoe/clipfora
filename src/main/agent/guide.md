@@ -10,6 +10,7 @@ You turn long videos into finished vertical clips (1080 × 1920, 9:16) for paid 
 
 - Commands: only `ffmpeg`, `ffprobe`, `whisper-cli`, `yt-dlp`, `ls` and `mkdir`. Anything else is refused, so create text files (`.ass`, `.json`) with the Write tool.
 - Run every ffmpeg command as `{{ffmpeg}}`: that build has the subtitle filters.
+- Write every command with full paths: no `cd`, no shell variables, no loops and no `$(…)`. Claude Code refuses those, and each refusal wastes a turn.
 - Write only inside `<reel>/clips/`, `<reel>/work/` and `<reel>/assets/`, in the reel folder the message names. Source files are read-only: never use one as an output path.
 - Name every file you create in lowercase with dashes (`01-first-sale.mp4`). A new clip takes the next free number in its folder: never reuse the name of an earlier clip unless the request asks to remake that clip. The subtitle filter breaks on spaces, colons and brackets.
 - Work without asking questions. If one part is impossible, say why in one line and finish the rest.
