@@ -58,7 +58,7 @@ Left to right:
 
 ## Export
 
-Export renders the item open in the preview into `output/<item>-<fps>fps.mp4`. Exporting again at the same rate replaces that file.
+Export renders the item open in the preview into `output/<item-in-kebab-case>-final-edit.mp4`. Exporting again replaces that file.
 
 What it does, in one ffmpeg run after a loudness measurement:
 

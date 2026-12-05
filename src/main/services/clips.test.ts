@@ -24,7 +24,8 @@ test('toClip accepts a video that sits next to its manifest', () => {
     start: 12.5,
     end: 47
   })
-  expect(clip?.url).toBe(`clip://clip/${clip?.id}`)
+  // the version changes when the clip is remade, so the preview reloads it
+  expect(clip?.url).toMatch(new RegExp(`^clip://clip/${clip?.id}\\?v=\\d+$`))
 })
 
 test('toClip refuses paths, other file types, bad times and missing files', () => {

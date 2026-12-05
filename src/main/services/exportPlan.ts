@@ -131,6 +131,13 @@ export function progressPercent(lines: string, duration: number): number | null 
   return Math.min(100, (n / 1e6 / duration) * 100)
 }
 
-/** <source name>-<fps>fps.mp4: exporting again at the same rate replaces it. */
-export const outputName = (source: string, fps: Fps): string =>
-  `${source.slice(0, source.length - extname(source).length)}-${fps}fps.mp4`
+/** <source name in kebab case>-final-edit.mp4, without a download's [id]: exporting the same file again replaces it. */
+export const outputName = (source: string): string => {
+  const kebab = source
+    .slice(0, source.length - extname(source).length)
+    .replace(/\[[^\]]*\]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return `${kebab || 'clip'}-final-edit.mp4`
+}

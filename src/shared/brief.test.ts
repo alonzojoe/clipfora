@@ -20,7 +20,7 @@ test('the brief joins info, files and prompt in that order', () => {
     [
       'Make vertical 9:16 clips (1080 x 1920).',
       'Campaign info:\nTag @brand.',
-      'Source files:\n- /Movies/a.mp4',
+      'Source files (the footage to clip):\n- /Movies/a.mp4',
       'What to make:\nFive clips, 30 seconds each'
     ].join('\n\n')
   )
@@ -35,7 +35,7 @@ test('empty parts and missing files are left out', () => {
 test('a transcribed file lists its transcript under it', () => {
   const done = { ...file('/Movies/a.mp4'), transcript: '/Clipfora/transcripts/a.srt' }
   expect(buildBrief('', [done], 'Clip it')).toContain(
-    'Source files:\n- /Movies/a.mp4\n  transcript: /Clipfora/transcripts/a.srt'
+    'Source files (the footage to clip):\n- /Movies/a.mp4\n  transcript: /Clipfora/transcripts/a.srt'
   )
 })
 
@@ -45,4 +45,21 @@ test('time and size read the way the panels show them', () => {
   expect(fmtSize(512)).toBe('512 B')
   expect(fmtSize(1536)).toBe('1.5 KB')
   expect(fmtSize(3 * 1024 ** 3)).toBe('3.0 GB')
+})
+
+test('finished clips are listed so the agent knows what exists', () => {
+  const clip = {
+    id: 'a/01',
+    path: '/reel/clips/a/01-first.mp4',
+    name: '01-first.mp4',
+    title: 'First sale',
+    source: '/Movies/a.mp4',
+    start: 12.5,
+    end: 40,
+    size: 1,
+    url: ''
+  }
+  expect(buildBrief('', [], 'More', [clip])).toContain(
+    'Finished clips (already made, remake one only when asked):\n- /reel/clips/a/01-first.mp4: First sale, 12.5s to 40s of /Movies/a.mp4'
+  )
 })

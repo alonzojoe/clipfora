@@ -99,7 +99,10 @@ test('progress is the share of the duration ffmpeg has written', () => {
   expect(progressPercent('out_time_us=1000000\n', 0)).toBeNull()
 })
 
-test('an export is named after its source and frame rate', () => {
-  expect(outputName('01-posting-daily.mp4', 60)).toBe('01-posting-daily-60fps.mp4')
-  expect(outputName('Big Buck [x].mov', 120)).toBe('Big Buck [x]-120fps.mp4')
+test('an export is named after its source in kebab case', () => {
+  expect(outputName('01-posting-daily.mp4')).toBe('01-posting-daily-final-edit.mp4')
+  expect(outputName('GTA 6： Night Drive & Chase (4K) [IuHt5BkE7TA].mp4')).toBe(
+    'gta-6-night-drive-chase-4k-final-edit.mp4'
+  )
+  expect(outputName('—.mov')).toBe('clip-final-edit.mp4')
 })

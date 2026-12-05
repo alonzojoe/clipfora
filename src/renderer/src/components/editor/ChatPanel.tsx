@@ -122,7 +122,12 @@ export const ChatPanel = memo(function ChatPanel({
     setBusy(false)
   }
   const copyBrief = (): void => {
-    const brief = buildBrief(workspace?.info ?? '', workspace?.resources ?? [], prompt)
+    const brief = buildBrief(
+      workspace?.info ?? '',
+      workspace?.resources ?? [],
+      prompt,
+      workspace?.clips
+    )
     window.api.copyText(brief).then(() => setCopied(true))
   }
 
@@ -135,7 +140,7 @@ export const ChatPanel = memo(function ChatPanel({
         Clipping prompt
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden p-3.5">
         {msgs.length === 0 && (
           <>
             <p className="text-muted-foreground leading-relaxed">
@@ -163,7 +168,7 @@ export const ChatPanel = memo(function ChatPanel({
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: messages are only ever appended
               key={i}
-              className="max-w-[88%] select-text self-end whitespace-pre-wrap rounded-xl rounded-br-sm bg-secondary px-3 py-2 leading-snug"
+              className="max-w-[88%] select-text self-end whitespace-pre-wrap wrap-anywhere rounded-xl rounded-br-sm bg-secondary px-3 py-2 leading-snug"
             >
               {m.parts[0]?.text}
             </div>
@@ -173,24 +178,26 @@ export const ChatPanel = memo(function ChatPanel({
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary">
                 <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
               </span>
-              <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 {m.parts.map((p, j) =>
                   p.kind === 'tool' ? (
                     <div
                       // biome-ignore lint/suspicious/noArrayIndexKey: parts are only ever appended
                       key={j}
-                      className="flex items-center gap-1.5 truncate font-mono text-muted-foreground text-xs"
+                      className="flex min-w-0 items-center gap-1.5 font-mono text-muted-foreground text-xs"
                     >
                       <Wrench className="h-3 w-3 shrink-0" />
-                      <span>{p.name}</span>
-                      <span className="truncate">{p.text}</span>
+                      <span className="shrink-0">{p.name}</span>
+                      <span className="min-w-0 truncate" title={p.text}>
+                        {p.text}
+                      </span>
                     </div>
                   ) : (
                     <div
                       // biome-ignore lint/suspicious/noArrayIndexKey: parts are only ever appended
                       key={j}
                       className={cn(
-                        'select-text whitespace-pre-wrap break-words leading-relaxed',
+                        'select-text whitespace-pre-wrap wrap-anywhere leading-relaxed',
                         p.kind === 'error' && 'text-destructive'
                       )}
                     >
@@ -233,7 +240,7 @@ export const ChatPanel = memo(function ChatPanel({
             rows={4}
             aria-label="Message the clipping agent"
             placeholder="What should the clips be? Length, style, captions, hook…"
-            className="min-h-0 resize-none border-0 p-1 focus-visible:ring-0"
+            className="max-h-40 min-h-0 resize-none wrap-anywhere border-0 p-1 focus-visible:ring-0"
           />
           <div className="mt-1.5 flex items-center gap-1.5">
             <Button variant="outline" size="sm" onClick={newChat}>
@@ -258,8 +265,9 @@ export const ChatPanel = memo(function ChatPanel({
               <TooltipContent>{copied ? 'Copied' : 'Copy the brief as text'}</TooltipContent>
             </Tooltip>
             {busy ? (
-              <Button size="icon-sm" variant="secondary" aria-label="Stop" onClick={stop}>
+              <Button size="sm" variant="secondary" onClick={stop}>
                 <Square />
+                Stop
               </Button>
             ) : (
               <Button size="icon-sm" aria-label="Send" onClick={send} disabled={!prompt.trim()}>
