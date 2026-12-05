@@ -32,7 +32,8 @@ export function toClip(dir: string, source: unknown, entry: Entry): Clip | null 
     start,
     end,
     size: statSync(path).size,
-    url: `clip://clip/${idOf(path)}`
+    // the file's time in the link: a remade clip keeps its name, and the preview only reloads when the link changes
+    url: `clip://clip/${idOf(path)}?v=${Math.round(statSync(path).mtimeMs)}`
   }
 }
 
