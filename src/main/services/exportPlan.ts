@@ -59,7 +59,7 @@ type Encode = {
   loudness: Loudness | null
 }
 
-/** The second pass: the finished 9:16 file, H.264 CRF 20, with progress lines on stdout. */
+/** The second pass: the finished 9:16 file, H.264 CRF 20, stripped of metadata, with progress lines on stdout. */
 export function encodeArgs({ input, output, fill, fps, audio, loudness }: Encode): string[] {
   const sound = !audio
     ? ['-an']
@@ -92,6 +92,24 @@ export function encodeArgs({ input, output, fill, fps, audio, loudness }: Encode
     '-pix_fmt',
     'yuv420p',
     ...sound,
+    // nothing hidden rides along: no source tags, chapters, subtitle or data tracks, no encoder names in the
+    // container or the audio, and no x264 settings note (SEI units) in the video
+    '-map_metadata',
+    '-1',
+    '-map_chapters',
+    '-1',
+    '-sn',
+    '-dn',
+    '-fflags',
+    '+bitexact',
+    '-flags:a',
+    '+bitexact',
+    '-bsf:v',
+    'filter_units=remove_types=6',
+    '-metadata:s:v',
+    'encoder=',
+    '-metadata:s:a',
+    'encoder=',
     '-movflags',
     '+faststart',
     '-progress',
