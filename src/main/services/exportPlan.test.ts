@@ -63,6 +63,9 @@ test('a measured track is balanced to -14 LUFS in a second pass', () => {
   )
   expect(args.join(' ')).toContain('-c:a aac -b:a 160k -ar 48000')
   expect(args.join(' ')).toContain('-movflags +faststart')
+  expect(args.join(' ')).toContain(
+    '-map_metadata -1 -map_chapters -1 -sn -dn -fflags +bitexact -flags:a +bitexact -bsf:v filter_units=remove_types=6'
+  )
 })
 
 test('a track that could not be measured is kept as it is, and no track means no audio', () => {
