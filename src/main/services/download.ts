@@ -3,6 +3,7 @@ import type { ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { DownloadEvent } from '../../shared/types'
+import { googleDocId } from './gdoc'
 import { downloadError, progressOf, videoLink } from './link'
 import { loginShell, q, stopGroup } from './shell'
 import { currentReel, reelDir } from './reels'
@@ -23,6 +24,11 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
     return send({
       type: 'error',
       text: 'That is not a web link. Paste one that starts with https://'
+    })
+  if (googleDocId(url))
+    return send({
+      type: 'error',
+      text: 'That is a Google Doc, not a video. Import it in the Info tab as the campaign brief.'
     })
   if (child) return send({ type: 'error', text: 'Another download is still running.' })
 

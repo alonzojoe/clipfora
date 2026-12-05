@@ -135,8 +135,7 @@ export async function loadNotionPage(
   request: typeof fetch = fetch
 ): Promise<string> {
   const pageId = notionPageId(link)
-  if (!pageId)
-    throw new Error('Paste a public Notion page link (notion.so, notion.site or app.notion.com).')
+  if (!pageId) throw new Error('Paste a public Notion page or Google Docs link.')
   const blocks: Record<string, unknown> = {}
   let stack: unknown[] = []
   for (let chunkNumber = 0; chunkNumber < 10; chunkNumber++) {

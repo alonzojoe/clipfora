@@ -6,8 +6,8 @@ import { Input } from '@renderer/components/ui/input'
 
 type Props = { info: string; onInfo: (text: string) => void }
 
-/** Paste a public Notion link: its page becomes the campaign brief, or is added under a brief already there. */
-export function NotionImport({ info, onInfo }: Props): React.JSX.Element {
+/** Paste a public Google Doc or Notion link: its text becomes the campaign brief, or is added under a brief already there. */
+export function BriefImport({ info, onInfo }: Props): React.JSX.Element {
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -16,7 +16,7 @@ export function NotionImport({ info, onInfo }: Props): React.JSX.Element {
     setBusy(true)
     setError(null)
     window.api
-      .importNotion(link.trim())
+      .importBrief(link.trim())
       .then((text) => {
         onInfo(info.trim() ? `${info.trimEnd()}\n\n${text}` : text)
         setLink('')
@@ -42,8 +42,8 @@ export function NotionImport({ info, onInfo }: Props): React.JSX.Element {
             type="url"
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            aria-label="Notion page link"
-            placeholder="Brief on Notion? Paste its public link"
+            aria-label="Google Doc or Notion link"
+            placeholder="Brief in Google Docs or Notion? Paste its link"
             className="bg-surface pl-8"
           />
         </div>

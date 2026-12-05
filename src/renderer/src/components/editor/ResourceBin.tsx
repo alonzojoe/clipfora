@@ -19,7 +19,7 @@ import type { Download } from '@renderer/hooks/useWorkspace'
 import { fmtSize, fmtTime } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { LinkImport } from './LinkImport'
-import { NotionImport } from './NotionImport'
+import { BriefImport } from './BriefImport'
 
 type Props = {
   workspace: Workspace | null
@@ -310,7 +310,7 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
         </TabsContent>
 
         <TabsContent value="info" className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">
-          <NotionImport info={workspace?.info ?? ''} onInfo={onInfo} />
+          <BriefImport info={workspace?.info ?? ''} onInfo={onInfo} />
           <label htmlFor="campaign-info" className="font-medium text-xs">
             Campaign brief
           </label>

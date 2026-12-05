@@ -56,8 +56,8 @@ const api = {
   /** the export frame rate, saved across restarts */
   getFps: (): Promise<Fps> => ipcRenderer.invoke('fps:get'),
   setFps: (fps: Fps): Promise<Fps> => ipcRenderer.invoke('fps:set', fps),
-  /** the text of a public Notion page, for the campaign brief; rejects with the reason it could not be read */
-  importNotion: (link: string): Promise<string> => ipcRenderer.invoke('notion:import', link),
+  /** the text of a public Google Doc or Notion page, for the campaign brief; rejects with the reason it could not be read */
+  importBrief: (link: string): Promise<string> => ipcRenderer.invoke('brief:import', link),
   /** every reel, the one changed last first */
   listReels: (): Promise<ReelSummary[]> => ipcRenderer.invoke('reels:list'),
   /** make the next new-reel and open it */
