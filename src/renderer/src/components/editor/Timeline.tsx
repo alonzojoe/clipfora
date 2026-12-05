@@ -19,12 +19,12 @@ import type { Transcribing } from '@renderer/hooks/useTranscript'
 import { clamp, fmtTime } from '@renderer/lib/format'
 import { snap } from '@renderer/lib/snap'
 import { cn } from '@renderer/lib/utils'
+import { ZOOM, zoomRange } from '@renderer/lib/zoom'
 import { UsageMeter } from './UsageMeter'
 
 const HEADER = 120
 const RULER = 24
 const PAD = 24
-const MAX_ZOOM = 40
 /** seconds between ruler ticks: the first one that leaves at least 64px between labels is used */
 const STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]
 
@@ -169,11 +169,11 @@ function TrackHeader({ name, dot }: { name: string; dot: string }): React.JSX.El
   )
 }
 
-/** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. At zoom 1 the whole file fits. */
+/** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. Zoom is in pixels per second, as in vfx Studio. */
 export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
   const { resource, clock, duration, onSeek, clips, onOpenClip, captions } = props
   const { canTranscribe, transcribing, onTranscribe, onStopTranscribe, onUseRange } = props
-  const [zoom, setZoom] = useState(1)
+  const [zoom, setZoom] = useState(ZOOM.start)
   const [range, setRange] = useState<Range | null>(null)
   const [viewW, setViewW] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
@@ -193,7 +193,8 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   }, [])
 
   const lane = Math.max(1, viewW - HEADER)
-  const pps = duration > 0 ? (Math.max(1, lane - PAD) / duration) * zoom : 0
+  const [minPps, maxPps] = zoomRange(duration, Math.max(1, lane - PAD))
+  const pps = duration > 0 ? clamp(zoom, minPps, maxPps) : 0
   const width = Math.max(lane, duration * pps + PAD)
 
   const ticks = useMemo(() => {
@@ -336,17 +337,17 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           size="icon-sm"
           aria-label="Zoom out"
           disabled={duration <= 0}
-          onClick={() => setZoom((z) => clamp(z / 1.5, 1, MAX_ZOOM))}
+          onClick={() => setZoom((z) => clamp(z, minPps, maxPps) / ZOOM.step)}
         >
           <Minus />
         </Button>
         <Slider
           aria-label="Zoom"
           className="w-28"
-          min={1}
-          max={MAX_ZOOM}
-          step={0.5}
-          value={[zoom]}
+          min={minPps}
+          max={maxPps}
+          step={1}
+          value={[pps]}
           disabled={duration <= 0}
           onValueChange={([v]) => setZoom(v)}
         />
@@ -355,7 +356,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           size="icon-sm"
           aria-label="Zoom in"
           disabled={duration <= 0}
-          onClick={() => setZoom((z) => clamp(z * 1.5, 1, MAX_ZOOM))}
+          onClick={() => setZoom((z) => clamp(z, minPps, maxPps) * ZOOM.step)}
         >
           <Plus />
         </Button>
