@@ -42,6 +42,8 @@ type Props = {
   onPrompt: (text: string) => void
   /** the agent finished a message: new clips may be on disk */
   onDone: () => void
+  /** clips to make from one long video, for the copied brief */
+  clipCount: number
 }
 
 /** Right panel: tell the clipping agent what to make. It cuts, captions and adds motion, then lists the clips. */
@@ -49,7 +51,8 @@ export const ChatPanel = memo(function ChatPanel({
   workspace,
   openPath,
   onPrompt,
-  onDone
+  onDone,
+  clipCount
 }: Props): React.JSX.Element {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [busy, setBusy] = useState(false)
@@ -127,7 +130,8 @@ export const ChatPanel = memo(function ChatPanel({
       workspace?.resources ?? [],
       prompt,
       workspace?.clips,
-      workspace?.reference
+      workspace?.reference,
+      clipCount
     )
     window.api.copyText(brief).then(() => setCopied(true))
   }

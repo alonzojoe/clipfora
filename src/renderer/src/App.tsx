@@ -173,6 +173,7 @@ export default function App(): React.JSX.Element {
             openPath={selected?.path ?? null}
             onPrompt={ws.setPrompt}
             onDone={ws.reload}
+            clipCount={clipCount}
           />
         </div>
         <Timeline

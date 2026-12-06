@@ -18,6 +18,7 @@ import { listClips } from './clips'
 import { notifyClips } from './notify'
 import { runCost } from './usage'
 import { getUsage, noteClaudeLine, pingClaude, recordRun } from './usageStore'
+import { getClipCount } from './settings'
 import { getWorkspace } from './workspace'
 
 /**
@@ -97,7 +98,7 @@ export function sendChat(
   const open =
     typeof openPath === 'string' && openPath ? `\n\nOpen in the preview right now: ${openPath}` : ''
   // the agent runs in ~/Movies/Clipfora, where its guide and skills are; this is where it writes
-  const prompt = `Reel folder: reels/${reel}\n\n${buildBrief(info, resources, message, clips, reference)}${open}`
+  const prompt = `Reel folder: reels/${reel}\n\n${buildBrief(info, resources, message, clips, reference, getClipCount())}${open}`
   const args = [
     'claude -p',
     q(prompt),

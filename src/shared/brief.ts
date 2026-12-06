@@ -10,7 +10,9 @@ export function buildBrief(
   resources: Resource[],
   prompt: string,
   clips: Clip[] = [],
-  reference: string[] = []
+  reference: string[] = [],
+  /** clips to make from one long video, from the title bar's Clips switch */
+  count?: number
 ): string {
   const files = resources
     .filter((r) => !r.missing)
@@ -28,6 +30,8 @@ export function buildBrief(
         .join('\n')}`,
     reference.length > 0 &&
       `Reference videos (copy their editing style, never their footage):\n${reference.map((r) => `- ${r}`).join('\n')}`,
+    count &&
+      `Clips to make: ${count}. A request for a remake, a join or its own number of clips comes first.`,
     prompt.trim() && `What to make:\n${prompt.trim()}`
   ]
     .filter(Boolean)
