@@ -107,3 +107,29 @@ export function currentReel(): string {
   }
   return createReel()
 }
+
+/** A name the app gave, not the user: only these are renamed after their topic. */
+export const isAutoName = (name: string): boolean => /^new-reel(-\d+)?$/.test(name)
+
+/** A reel name from its topic: the brief's first line (its title), else the first imported file's name. */
+export function topicName(info: string, files: string[]): string | null {
+  const title = info
+    .split('\n')
+    .map((l) => l.replace(/[#*_`>[\]()]/g, ' ').trim())
+    .find(Boolean)
+  const file = files[0]
+    ?.split('/')
+    .pop()
+    ?.replace(/\.[^.]+$/, '')
+    .replace(/\[[^\]]*\]/g, '')
+  for (const text of [title, file]) {
+    const slug = (text ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    // at most 48 characters, cut at a word
+    const short = slug.length > 48 ? slug.slice(0, 48).replace(/-[^-]*$/, '') : slug
+    if (short && !isAutoName(short)) return short
+  }
+  return null
+}
