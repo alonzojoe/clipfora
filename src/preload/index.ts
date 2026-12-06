@@ -6,6 +6,7 @@ import type {
   ClaudeUsage,
   DownloadEvent,
   ExportEvent,
+  ClipCount,
   Fps,
   ReelSummary,
   ThemeSource,
@@ -56,6 +57,10 @@ const api = {
   /** the export frame rate, saved across restarts */
   getFps: (): Promise<Fps> => ipcRenderer.invoke('fps:get'),
   setFps: (fps: Fps): Promise<Fps> => ipcRenderer.invoke('fps:set', fps),
+  /** how many clips to make from one long video and export together, saved across restarts */
+  getClipCount: (): Promise<ClipCount> => ipcRenderer.invoke('clipCount:get'),
+  setClipCount: (count: ClipCount): Promise<ClipCount> =>
+    ipcRenderer.invoke('clipCount:set', count),
   /** the text of a public Google Doc or Notion page, for the campaign brief; rejects with the reason it could not be read */
   importBrief: (link: string): Promise<string> => ipcRenderer.invoke('brief:import', link),
   /** every reel, the one changed last first */

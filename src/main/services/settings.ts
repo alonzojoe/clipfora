@@ -1,9 +1,15 @@
 import { app } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { FPS_OPTIONS, type Fps, type ThemeSource } from '../../shared/types'
+import {
+  CLIP_COUNTS,
+  type ClipCount,
+  FPS_OPTIONS,
+  type Fps,
+  type ThemeSource
+} from '../../shared/types'
 
-type Settings = { theme?: ThemeSource; reel?: string; fps?: Fps }
+type Settings = { theme?: ThemeSource; reel?: string; fps?: Fps; clips?: ClipCount }
 
 const file = (): string => join(app.getPath('userData'), 'settings.json')
 
@@ -48,4 +54,15 @@ export const getFps = (): Fps => {
 export function setFps(fps: unknown): Fps {
   if (FPS_OPTIONS.includes(fps as Fps)) write({ fps: fps as Fps })
   return getFps()
+}
+
+/** How many clips to make from one long video and export together, 1 unless another was picked. */
+export const getClipCount = (): ClipCount => {
+  const c = read().clips
+  return c && CLIP_COUNTS.includes(c) ? c : 1
+}
+
+export function setClipCount(count: unknown): ClipCount {
+  if (CLIP_COUNTS.includes(count as ClipCount)) write({ clips: count as ClipCount })
+  return getClipCount()
 }

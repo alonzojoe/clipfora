@@ -84,6 +84,10 @@ export type ReelSummary = { name: string; clips: number; exports: number; update
 export type Fps = 30 | 60 | 120
 export const FPS_OPTIONS: Fps[] = [30, 60, 120]
 
+/** How many clips to make from one long video and export together. */
+export type ClipCount = 1 | 2 | 3 | 4 | 5
+export const CLIP_COUNTS: ClipCount[] = [1, 2, 3, 4, 5]
+
 /** An export of the open item into the reel's output folder: measuring loudness, then encoding, then done. */
 export type ExportEvent =
   | { type: 'progress'; stage: 'loudness' | 'encode'; percent: number }

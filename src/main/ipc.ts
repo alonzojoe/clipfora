@@ -11,7 +11,7 @@ import { EXTENSIONS } from './services/media'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
 import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
-import { getFps, getTheme, setFps, setTheme } from './services/settings'
+import { getClipCount, getFps, getTheme, setClipCount, setFps, setTheme } from './services/settings'
 import { runsLeft } from './services/usage'
 import { themeState, windowBackground } from './services/theme'
 import { getTranscript, stopTranscribe, transcribe, transcribing } from './services/transcribe'
@@ -47,6 +47,8 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
 
   ipcMain.handle('fps:get', () => getFps())
   ipcMain.handle('fps:set', (_e, fps: unknown) => setFps(fps))
+  ipcMain.handle('clipCount:get', () => getClipCount())
+  ipcMain.handle('clipCount:set', (_e, count: unknown) => setClipCount(count))
   // a campaign brief from a public Google Doc or Notion page, as text; a failure rejects with a message for the user
   // through Electron's network stack (Chromium's), which copes better than Node's with a slow connection or a proxy
   ipcMain.handle('brief:import', (_e, link: unknown) =>
