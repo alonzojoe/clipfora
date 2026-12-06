@@ -17,6 +17,7 @@ One long video often holds more than one good moment. A **Clips** switch in the 
 | R7  | The title bar shows which output is rendering, such as `Exporting 2 of 3 · 40%`. **Stop** ends the run: finished outputs stay, the one rendering is discarded.                 |
 | R8  | When the run ends, one notification says how many clips are ready, and Finder opens on the first one.                                                                          |
 | R9  | Only one export runs at a time, across all of its outputs.                                                                                                                     |
+| R10 | The Clips tab lists every export under **Exported**, newest first. Clicking one plays it in the preview.                                                                       |
 
 ## Decisions
 

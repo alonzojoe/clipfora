@@ -12,7 +12,7 @@ import {
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
-import { listClips } from './clips'
+import { listClips, listExports } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
 import { currentReel, reelDir, transcriptPath } from './reels'
@@ -88,6 +88,7 @@ export function getWorkspace(): Workspace {
     reel,
     resources: s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null),
     clips: listClips(),
+    exports: listExports(reel),
     reference: referenceFiles(reel),
     info: s.info,
     prompt: s.prompt

@@ -36,8 +36,9 @@ export default function App(): React.JSX.Element {
     [reel]
   )
   const clips = ws.workspace?.clips ?? []
-  // a finished clip opens in the preview like any other video
-  const clip = clips.find((c) => c.id === selectedId)
+  // a finished clip, or an export, opens in the preview like any other video
+  const clip =
+    clips.find((c) => c.id === selectedId) ?? ws.workspace?.exports.find((c) => c.id === selectedId)
   const asResource: Resource | null = clip
     ? {
         id: clip.id,
