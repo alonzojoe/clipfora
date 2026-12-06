@@ -45,6 +45,8 @@ const api = {
   stopExport: (): Promise<void> => ipcRenderer.invoke('export:stop'),
   /** the bytes Clean up reel would free in the open reel */
   planCleanup: (): Promise<number> => ipcRenderer.invoke('reel:plan'),
+  /** delete the open reel's whole folder after a confirm; the workspace that opens next comes back */
+  deleteReel: (): Promise<Workspace> => ipcRenderer.invoke('reel:delete'),
   /** delete the open reel's leftovers after asking; returns the reel and the bytes freed */
   /** `everything` empties every folder of the reel, else only the leftovers after an export */
   cleanupReel: (everything = false): Promise<CleanupResult> =>

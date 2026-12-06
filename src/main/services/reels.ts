@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ReelSummary } from '../../shared/types'
 import { clipforaDir } from './home'
@@ -94,6 +94,11 @@ export function openReel(name: unknown): boolean {
   if (!isReelName(name) || !names().includes(name)) return false
   setReel(name)
   return true
+}
+
+/** Delete a reel's whole folder. The open reel then falls back to the newest left, or a new one. */
+export function deleteReel(name: string): void {
+  rmSync(reelDir(name), { recursive: true, force: true })
 }
 
 /** The open reel: the one saved in settings, else the newest, else a new one. */

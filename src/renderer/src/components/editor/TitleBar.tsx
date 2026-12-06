@@ -1,4 +1,4 @@
-import { Download, Eraser, Loader2, Plus, X } from 'lucide-react'
+import { Download, Eraser, Loader2, Plus, Trash2, X } from 'lucide-react'
 import type * as React from 'react'
 import logo from '@renderer/assets/logo.svg'
 import { Button } from '@renderer/components/ui/button'
@@ -16,6 +16,8 @@ type Props = {
   onNewReel: () => void
   /** empty the open reel to free its space, after a confirm */
   onEmptyReel: () => void
+  /** delete the open reel's whole folder, after a confirm */
+  onDeleteReel: () => void
   fps: Fps
   onFps: (f: Fps) => void
   clipCount: ClipCount
@@ -35,6 +37,7 @@ export function TitleBar(props: Props): React.JSX.Element {
     onOpenReel,
     onNewReel,
     onEmptyReel,
+    onDeleteReel,
     fps,
     onFps,
     clipCount,
@@ -66,6 +69,16 @@ export function TitleBar(props: Props): React.JSX.Element {
       >
         <Eraser />
         Clean up
+      </Button>
+      <Button
+        variant="ghost"
+        className="no-drag text-destructive hover:text-destructive"
+        onClick={onDeleteReel}
+        disabled={exporting.running}
+        title="Delete this reel's whole folder: its videos, brief and prompt. Asks first."
+      >
+        <Trash2 />
+        Delete reel
       </Button>
       <div className="flex-1" />
       <span className="rounded-full border border-input px-2 py-0.5 text-muted-foreground text-xs">

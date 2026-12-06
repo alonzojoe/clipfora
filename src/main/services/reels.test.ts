@@ -56,3 +56,15 @@ test('a reel is named after its brief title, else its first file', () => {
   expect(isAutoName('new-reel-7')).toBe(true)
   expect(isAutoName('vice-city')).toBe(false)
 })
+
+test('deleting a reel removes its folder and the next newest opens', async () => {
+  const { createReel, currentReel, deleteReel } = await import('./reels')
+  const { existsSync } = await import('node:fs')
+  const keep = createReel()
+  const gone = createReel()
+  expect(currentReel()).toBe(gone)
+  deleteReel(gone)
+  expect(existsSync(reelDir(gone))).toBe(false)
+  expect(existsSync(reelDir(keep))).toBe(true)
+  expect(currentReel()).not.toBe(gone)
+})
