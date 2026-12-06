@@ -10,7 +10,7 @@ import { exporting, exportItem, stopExport } from './services/export'
 import { EXTENSIONS } from './services/media'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
-import { createReel, currentReel, listReels, openReel, reelDir } from './services/reels'
+import { createReel, currentReel, deleteReel, listReels, openReel, reelDir } from './services/reels'
 import { getClipCount, getFps, getTheme, setClipCount, setFps, setTheme } from './services/settings'
 import { runsLeft } from './services/usage'
 import { themeState, windowBackground } from './services/theme'
@@ -27,6 +27,24 @@ import {
 } from './services/workspace'
 
 /** Every handler the window can call. Arguments come from the renderer, so each service checks its own input. */
+/** A running job may be reading or writing the reel's folders: say which and stop there. */
+async function stillRunning(w: BrowserWindow, what: string): Promise<boolean> {
+  const running = [
+    exporting() && 'the export',
+    transcribing() && 'the transcription',
+    downloading() && 'the download',
+    importing() && 'the copy',
+    chatting() && 'the clipping agent'
+  ].filter(Boolean)
+  if (running.length === 0) return false
+  await dialog.showMessageBox(w, {
+    type: 'info',
+    message: 'Not yet: something is still running',
+    detail: `Wait for ${running.join(' and ')} to finish, or stop it, then ${what}.`
+  })
+  return true
+}
+
 export function registerIpc(getWin: () => BrowserWindow | null): void {
   ipcMain.on('theme:initial', (e) => {
     e.returnValue = themeState() // sync: the preload reads it before the first paint
@@ -160,22 +178,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     if (w && everything && plan.bytes === 0)
       await dialog.showMessageBox(w, { type: 'info', message: `${reel} is already empty.` })
     if (!w || plan.bytes === 0) return { workspace: getWorkspace(), freed: 0 }
-    // a running job may be reading or writing the folders cleanup empties
-    const running = [
-      exporting() && 'the export',
-      transcribing() && 'the transcription',
-      downloading() && 'the download',
-      importing() && 'the copy',
-      chatting() && 'the clipping agent'
-    ].filter(Boolean)
-    if (running.length > 0) {
-      await dialog.showMessageBox(w, {
-        type: 'info',
-        message: 'Not yet: something is still running',
-        detail: `Wait for ${running.join(' and ')} to finish, or stop it, then clean up.`
-      })
-      return { workspace: getWorkspace(), freed: 0 }
-    }
+    if (await stillRunning(w, 'clean up')) return { workspace: getWorkspace(), freed: 0 }
     const { response } = await dialog.showMessageBox(w, {
       type: 'warning',
       buttons: ['Clean up', 'Cancel'],
@@ -192,6 +195,25 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     const freed = cleanReel(reelDir(reel), everything)
     forgetMedia(reel)
     return { workspace: getWorkspace(), freed }
+  })
+  // Delete reel: its whole folder goes, after a confirm; the newest reel left opens, or a new one
+  ipcMain.handle('reel:delete', async () => {
+    const w = getWin()
+    const reel = currentReel()
+    if (!w || (await stillRunning(w, 'delete the reel'))) return getWorkspace()
+    const { bytes } = planCleanup(reelDir(reel), true)
+    const { response } = await dialog.showMessageBox(w, {
+      type: 'warning',
+      buttons: ['Delete reel', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Delete ${reel} and free ${sizeText(bytes)}?`,
+      detail:
+        'The whole reel folder goes: its sources, AI clips, exports, references, brief and prompt. This cannot be undone.'
+    })
+    if (response !== 0) return getWorkspace()
+    deleteReel(reel)
+    return getWorkspace()
   })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
