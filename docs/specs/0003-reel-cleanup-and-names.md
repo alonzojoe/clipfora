@@ -15,6 +15,7 @@ Long sources and renders fill the disk fast, and `new-reel-7` says nothing about
 | R5  | When a clipping run makes clips in a reel named `new-reel` or `new-reel-N`, the reel is renamed after its topic: the brief's first line, else the first source's name, in kebab case, at most 48 characters. |
 | R6  | A reel the user named, or one already renamed, keeps its name. A taken name gets a number, and nothing is renamed while another job uses the reel's files.                                                   |
 | R7  | Paths saved inside the reel, in `reel.json` and each `clips.json`, move with it, and the app keeps the renamed reel open.                                                                                    |
+| R8  | A **Delete reel** button beside **Clean up** deletes the open reel's whole folder after a confirm, refuses while a job is running, and opens the newest reel left, or a new one.                             |
 
 ## Decisions
 
