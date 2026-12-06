@@ -17,13 +17,16 @@ function notify(win: BrowserWindow, title: string, body: string, onClick?: () =>
 export function notifyExport(
   win: BrowserWindow,
   reel: string,
-  result: { path: string } | { error: string }
+  result: { path: string; count: number } | { error: string }
 ): void {
   if ('path' in result) {
     const name = result.path.split('/').pop() ?? result.path
     shell.showItemInFolder(result.path)
-    notify(win, 'Export finished', `${reel}: ${name} is ready to post.`, () =>
-      shell.showItemInFolder(result.path)
+    notify(
+      win,
+      'Export finished',
+      `${reel}: ${result.count > 1 ? `${result.count} clips are` : `${name} is`} ready to post.`,
+      () => shell.showItemInFolder(result.path)
     )
   } else {
     notify(win, 'Export failed', `${reel}: ${result.error}`)
