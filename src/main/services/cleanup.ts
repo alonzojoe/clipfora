@@ -1,8 +1,11 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { REEL_FOLDERS } from './reels'
 
 /** The heavy leftovers of a finished reel. output/, reference/ and reel.json are never touched. */
 const LEFTOVERS = ['media', 'transcripts', 'assets', 'work'] as const
+/** Every folder of a reel, for emptying it completely: only reel.json and its brief stay. */
+const EVERYTHING = REEL_FOLDERS
 
 export type CleanupPlan = { folders: { name: string; bytes: number }[]; bytes: number }
 
@@ -27,19 +30,21 @@ function previews(dir: string): string[] {
   return walk(join(dir, 'clips'))
 }
 
-/** What cleaning a reel folder would delete, and the space it frees. */
-export function planCleanup(dir: string): CleanupPlan {
-  const folders = [
-    ...LEFTOVERS.map((name) => ({ name, bytes: size(join(dir, name)) })),
-    { name: 'clips', bytes: previews(dir).reduce((n, f) => n + size(f), 0) }
-  ].filter((f) => f.bytes > 0)
+/** What cleaning a reel folder would delete, and the space it frees; `everything` empties every folder. */
+export function planCleanup(dir: string, everything = false): CleanupPlan {
+  const folders = everything
+    ? EVERYTHING.map((name) => ({ name, bytes: size(join(dir, name)) })).filter((f) => f.bytes > 0)
+    : [
+        ...LEFTOVERS.map((name) => ({ name, bytes: size(join(dir, name)) })),
+        { name: 'clips', bytes: previews(dir).reduce((n, f) => n + size(f), 0) }
+      ].filter((f) => f.bytes > 0)
   return { folders, bytes: folders.reduce((n, f) => n + f.bytes, 0) }
 }
 
-/** Empty the leftover folders of a reel folder (they stay, empty) and return the bytes freed. */
-export function cleanReel(dir: string): number {
-  const { bytes } = planCleanup(dir)
-  for (const name of LEFTOVERS) {
+/** Empty the leftover folders of a reel folder, or all of them (they stay, empty), and return the bytes freed. */
+export function cleanReel(dir: string, everything = false): number {
+  const { bytes } = planCleanup(dir, everything)
+  for (const name of everything ? EVERYTHING : LEFTOVERS) {
     const sub = join(dir, name)
     if (!existsSync(sub)) continue
     rmSync(sub, { recursive: true, force: true })

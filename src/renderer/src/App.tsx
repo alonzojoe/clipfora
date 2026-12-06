@@ -120,6 +120,7 @@ export default function App(): React.JSX.Element {
           reels={ws.reels}
           onOpenReel={ws.openReel}
           onNewReel={ws.newReel}
+          onEmptyReel={() => ws.cleanup(true)}
           fps={fps}
           onFps={setFps}
           clipCount={clipCount}

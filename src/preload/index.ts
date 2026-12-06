@@ -46,7 +46,9 @@ const api = {
   /** the bytes Clean up reel would free in the open reel */
   planCleanup: (): Promise<number> => ipcRenderer.invoke('reel:plan'),
   /** delete the open reel's leftovers after asking; returns the reel and the bytes freed */
-  cleanupReel: (): Promise<CleanupResult> => ipcRenderer.invoke('reel:cleanup'),
+  /** `everything` empties every folder of the reel, else only the leftovers after an export */
+  cleanupReel: (everything = false): Promise<CleanupResult> =>
+    ipcRenderer.invoke('reel:cleanup', everything),
   /** show a finished export in Finder, by its file name */
   revealExport: (name: string): Promise<void> => ipcRenderer.invoke('export:reveal', name),
   onExport: (cb: (e: ExportEvent) => void): (() => void) => {
