@@ -1,9 +1,9 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { buildBrief } from '../../shared/brief'
-import type { ChatEvent, ClaudeUsage } from '../../shared/types'
+import type { ChatEvent, ClaudeUsage, Clip } from '../../shared/types'
 import guide from '../agent/guide.md?raw'
 
 /** The skills the guide points the agent to, bundled with the app: path under agent/skills → file text. */
@@ -15,11 +15,15 @@ const skills = import.meta.glob<string>('../agent/skills/**/*', {
 import { clipforaDir, ffmpegBin } from './home'
 import { loginShell, q } from './shell'
 import { listClips } from './clips'
+import { downloading } from './download'
+import { exporting } from './export'
+import { reelDir } from './reels'
+import { transcribing } from './transcribe'
 import { notifyClips } from './notify'
 import { runCost } from './usage'
 import { getUsage, noteClaudeLine, pingClaude, recordRun } from './usageStore'
 import { getClipCount } from './settings'
-import { getWorkspace } from './workspace'
+import { getWorkspace, importing, nameAfterTopic } from './workspace'
 
 /**
  * The only commands the agent may run. Headless Claude Code cannot ask for permission, so anything not listed
@@ -93,8 +97,11 @@ export function sendChat(
     return id
   }
   const { reel, info, resources, clips, reference } = getWorkspace()
-  // the reel's clips before the run, by id and size: a new id, or a remake that changed the file, is what the run made
-  const clipsBefore = new Map(listClips(reel).map((c) => [c.id, c.size]))
+  // the reel's clips before the run, by their place in the reel and size: a new file, or a remake that changed one,
+  // is what the run made. Places, not paths, since the reel may be renamed after its topic when the run ends.
+  const clipsBefore = new Map(listClips(reel).map((c) => [relative(reelDir(reel), c.path), c.size]))
+  const madeIn = (r: string): Clip[] =>
+    listClips(r).filter((c) => clipsBefore.get(relative(reelDir(r), c.path)) !== c.size)
   const open =
     typeof openPath === 'string' && openPath ? `\n\nOpen in the preview right now: ${openPath}` : ''
   // the agent runs in ~/Movies/Clipfora, where its guide and skills are; this is where it writes
@@ -140,12 +147,15 @@ export function sendChat(
       } else if (m.type === 'result') {
         if (m.is_error)
           send({ id, type: 'error', text: String(m.result ?? m.subtype ?? 'Claude Code stopped') })
+        // a run that made clips gives an auto-named reel its topic's name, unless another job is using its files
+        const busy = exporting() || transcribing() || downloading() || importing()
+        const name = !m.is_error && !busy && madeIn(reel).length > 0 ? nameAfterTopic(reel) : reel
         send({ id, type: 'done', ok: !m.is_error })
-        const made = listClips(reel).filter((c) => clipsBefore.get(c.id) !== c.size)
+        const made = madeIn(name)
         if (made.length > 0) send({ id, type: 'clips', ids: made.map((c) => c.id) })
         notifyClips(
           win,
-          reel,
+          name,
           made.map((c) => c.title),
           !m.is_error
         )
