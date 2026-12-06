@@ -1,21 +1,32 @@
 import { randomUUID } from 'node:crypto'
 import {
   constants,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statfsSync,
   statSync,
   writeFileSync
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, sep } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
 import { listClips, listExports } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
-import { currentReel, reelDir, transcriptPath } from './reels'
+import {
+  currentReel,
+  isAutoName,
+  listReels,
+  nextReelName,
+  reelDir,
+  topicName,
+  transcriptPath
+} from './reels'
+import { getReel, setReel } from './settings'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
 type Stored = { resources: StoredFile[]; info: string; prompt: string }
@@ -195,4 +206,44 @@ export function forgetMedia(reel = currentReel()): void {
   const s = read(reel)
   const media = join(reelDir(reel), 'media')
   write(reel, { ...s, resources: s.resources.filter((r) => dirname(r.path) !== media) })
+}
+
+/**
+ * An auto-named reel (new-reel, new-reel-2…) takes its topic's name once a clipping run made clips for it, so the
+ * reels folder reads by campaign. Paths saved inside it are moved too. Returns the reel's name, new or unchanged.
+ */
+export function nameAfterTopic(reel: string): string {
+  if (!isAutoName(reel)) return reel
+  const s = read(reel)
+  const base = topicName(
+    s.info,
+    s.resources.map((r) => r.path)
+  )
+  if (!base) return reel
+  const name = nextReelName(
+    listReels().map((r) => r.name),
+    base
+  )
+  const from = reelDir(reel)
+  const to = reelDir(name)
+  try {
+    renameSync(from, to)
+  } catch {
+    return reel // a file in use: keep the old name, the next run tries again
+  }
+  const moved = (p: string): string => (p.startsWith(from + sep) ? to + p.slice(from.length) : p)
+  write(name, { ...s, resources: s.resources.map((r) => ({ ...r, path: moved(r.path) })) })
+  const clips = join(to, 'clips')
+  for (const d of existsSync(clips) ? readdirSync(clips) : []) {
+    const manifest = join(clips, d, 'clips.json')
+    try {
+      const m = JSON.parse(readFileSync(manifest, 'utf8')) as { source?: unknown }
+      if (typeof m.source === 'string')
+        writeFileSync(manifest, JSON.stringify({ ...m, source: moved(m.source) }, null, 2))
+    } catch {
+      // no manifest in this folder
+    }
+  }
+  if (getReel() === reel) setReel(name)
+  return name
 }

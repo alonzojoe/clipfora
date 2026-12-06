@@ -150,11 +150,15 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     if (existsSync(path)) shell.showItemInFolder(path)
   })
   ipcMain.handle('reel:plan', () => planCleanup(reelDir(currentReel())).bytes)
-  // Clean up reel: the window only asks; the plan, the confirm and the deleting all happen here
-  ipcMain.handle('reel:cleanup', async (): Promise<CleanupResult> => {
+  // Clean up reel, after an export (leftovers) or from the title bar (`everything`, to free all its space): the
+  // window only asks; the plan, the confirm and the deleting all happen here
+  ipcMain.handle('reel:cleanup', async (_e, all: unknown): Promise<CleanupResult> => {
     const w = getWin()
     const reel = currentReel()
-    const plan = planCleanup(reelDir(reel))
+    const everything = all === true
+    const plan = planCleanup(reelDir(reel), everything)
+    if (w && everything && plan.bytes === 0)
+      await dialog.showMessageBox(w, { type: 'info', message: `${reel} is already empty.` })
     if (!w || plan.bytes === 0) return { workspace: getWorkspace(), freed: 0 }
     // a running job may be reading or writing the folders cleanup empties
     const running = [
@@ -177,11 +181,15 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
       buttons: ['Clean up', 'Cancel'],
       defaultId: 1,
       cancelId: 1,
-      message: `Clean up ${reel} and free ${sizeText(plan.bytes)}?`,
-      detail: `Deletes ${plan.folders.map((f) => `${f.name} (${sizeText(f.bytes)})`).join(', ')}. clips means the AI's preview videos: export the ones you want first. The exports, post kits and the brief stay. New clips from these sources need them imported again.`
+      message: `${everything ? 'Empty' : 'Clean up'} ${reel} and free ${sizeText(plan.bytes)}?`,
+      detail: `Deletes ${plan.folders.map((f) => `${f.name} (${sizeText(f.bytes)})`).join(', ')}. ${
+        everything
+          ? 'Every video in this reel goes: sources, the AI clips, exports and references. Only the brief and the prompt stay.'
+          : "clips means the AI's preview videos: export the ones you want first. The exports, post kits and the brief stay. New clips from these sources need them imported again."
+      }`
     })
     if (response !== 0) return { workspace: getWorkspace(), freed: 0 }
-    const freed = cleanReel(reelDir(reel))
+    const freed = cleanReel(reelDir(reel), everything)
     forgetMedia(reel)
     return { workspace: getWorkspace(), freed }
   })

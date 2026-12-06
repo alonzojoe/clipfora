@@ -53,3 +53,23 @@ test('a reel with no leftovers has nothing to clean', () => {
   expect(planCleanup(dir).bytes).toBe(0)
   expect(cleanReel(dir)).toBe(0)
 })
+
+test('emptying everything clears every folder and keeps only the brief', () => {
+  const dir = reel()
+  mkdirSync(join(dir, 'reference'))
+  writeFileSync(join(dir, 'reference/style.mp4'), Buffer.alloc(90))
+  expect(planCleanup(dir, true).folders.map((f) => f.name)).toEqual([
+    'media',
+    'transcripts',
+    'assets',
+    'clips',
+    'work',
+    'output',
+    'reference'
+  ])
+  expect(cleanReel(dir, true)).toBe(5000 + 300 + 200 + 780 + 1000 + 800 + 90)
+  for (const gone of ['media', 'transcripts', 'assets', 'clips', 'work', 'output', 'reference']) {
+    expect(readdirSync(join(dir, gone))).toEqual([])
+  }
+  expect(existsSync(join(dir, 'reel.json'))).toBe(true)
+})

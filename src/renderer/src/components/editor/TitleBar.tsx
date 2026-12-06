@@ -1,4 +1,4 @@
-import { Download, Loader2, Plus, X } from 'lucide-react'
+import { Download, Eraser, Loader2, Plus, X } from 'lucide-react'
 import type * as React from 'react'
 import logo from '@renderer/assets/logo.svg'
 import { Button } from '@renderer/components/ui/button'
@@ -14,6 +14,8 @@ type Props = {
   reels: ReelSummary[]
   onOpenReel: (name: string) => void
   onNewReel: () => void
+  /** empty the open reel to free its space, after a confirm */
+  onEmptyReel: () => void
   fps: Fps
   onFps: (f: Fps) => void
   clipCount: ClipCount
@@ -32,6 +34,7 @@ export function TitleBar(props: Props): React.JSX.Element {
     reels,
     onOpenReel,
     onNewReel,
+    onEmptyReel,
     fps,
     onFps,
     clipCount,
@@ -53,6 +56,16 @@ export function TitleBar(props: Props): React.JSX.Element {
       <Button variant="outline" className="no-drag" onClick={onNewReel}>
         <Plus />
         New reel
+      </Button>
+      <Button
+        variant="ghost"
+        className="no-drag"
+        onClick={onEmptyReel}
+        disabled={exporting.running}
+        title="Delete every video in this reel to free space: sources, AI clips, exports and references. The brief stays. Asks first."
+      >
+        <Eraser />
+        Clean up
       </Button>
       <div className="flex-1" />
       <span className="rounded-full border border-input px-2 py-0.5 text-muted-foreground text-xs">

@@ -7,7 +7,7 @@ import { expect, test, vi } from 'vitest'
 const home = mkdtempSync(join(tmpdir(), 'clipfora-reels-'))
 vi.mock('electron', () => ({ app: { getPath: () => home } }))
 
-const { isReelName, nextReelName, reelDir } = await import('./reels')
+const { isAutoName, isReelName, nextReelName, reelDir, topicName } = await import('./reels')
 
 test('new reels are numbered from new-reel upwards, skipping names in use', () => {
   expect(nextReelName([])).toBe('new-reel')
@@ -39,4 +39,20 @@ test('a reel folder always sits inside the reels folder', () => {
   expect(reelDir('new-reel')).toBe(join(home, 'Clipfora', 'reels', 'new-reel'))
   expect(() => reelDir('../escape')).toThrow()
   expect(() => reelDir('a/b')).toThrow()
+})
+
+test('a reel is named after its brief title, else its first file', () => {
+  expect(topicName('# **Vice City Clip Challenge**\n\nClip it.', [])).toBe(
+    'vice-city-clip-challenge'
+  )
+  expect(topicName('', ['/reel/media/GTA 6： Night Drive (4K) [IuHt5BkE7TA].mp4'])).toBe(
+    'gta-6-night-drive-4k'
+  )
+  expect(topicName('  \n', [])).toBeNull()
+  expect(topicName('', ['/media/new-reel-2.mp4'])).toBeNull()
+  expect(topicName('A very long campaign brief title that keeps going past the limit', [])).toBe(
+    'a-very-long-campaign-brief-title-that-keeps'
+  )
+  expect(isAutoName('new-reel-7')).toBe(true)
+  expect(isAutoName('vice-city')).toBe(false)
 })
