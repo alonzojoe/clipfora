@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
@@ -55,4 +55,22 @@ test('listClips keeps clip videos the manifest leaves out', async () => {
     ['02-second.mp4', 1, 9],
     ['01-first.mp4', 0, 0]
   ])
+})
+
+test('exports list newest first and only resolve inside the output folder', async () => {
+  const { exportPath, listExports } = await import('./clips')
+  const { openReel, reelDir } = await import('./reels')
+  const out = join(reelDir('exported'), 'output')
+  mkdirSync(out, { recursive: true })
+  writeFileSync(join(out, 'a-final-edit.mp4'), 'x')
+  writeFileSync(join(out, 'a-final-edit.post.txt'), 'x')
+  writeFileSync(join(out, '.b-final-edit.mp4'), 'x') // a part file still rendering
+  utimesSync(join(out, 'a-final-edit.mp4'), 1, 1)
+  writeFileSync(join(out, 'c-final-edit.mp4'), 'x')
+  const list = listExports('exported')
+  expect(list.map((e) => e.name)).toEqual(['c-final-edit.mp4', 'a-final-edit.mp4'])
+  expect(list[0].url).toMatch(/^clip:\/\/output\//)
+  expect(openReel('exported')).toBe(true)
+  expect(exportPath(list[0].id)).toBe(join(out, 'c-final-edit.mp4'))
+  expect(exportPath(Buffer.from('/etc/hosts').toString('base64url'))).toBeNull()
 })

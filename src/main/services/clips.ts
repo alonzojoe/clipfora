@@ -74,11 +74,32 @@ function unlisted(dir: string, listed: Clip[]): Clip[] {
     })
 }
 
-/** The path behind clip://clip/<id>: only video files inside the clips folder. */
-export function clipPath(id: unknown): string | null {
+/** The path behind a clip:// id when it is a video inside `dir`, else null: the window can read nothing else. */
+function videoInside(dir: string, id: unknown): string | null {
   if (typeof id !== 'string') return null
   const path = Buffer.from(id, 'base64url').toString()
-  const rel = relative(clipsDir(), path)
+  const rel = relative(dir, path)
   if (!rel || rel.startsWith('..') || rel.split(sep).some((p) => p.startsWith('.'))) return null
   return kindOf(path) === 'video' && existsSync(path) ? path : null
+}
+
+/** The path behind clip://clip/<id>: only video files inside the clips folder. */
+export const clipPath = (id: unknown): string | null => videoInside(clipsDir(), id)
+
+const outputDir = (reel = currentReel()): string => join(reelDir(reel), 'output')
+
+/** The path behind clip://output/<id>: only exported videos of the open reel. */
+export const exportPath = (id: unknown): string | null => videoInside(outputDir(), id)
+
+/** The open reel's exports, newest first: they open in the preview like clips, so several exported at once can be watched in turn. */
+export function listExports(reel = currentReel()): Clip[] {
+  const dir = outputDir(reel)
+  if (!existsSync(dir)) return []
+  return readdirSync(dir)
+    .filter((f) => !f.startsWith('.') && kindOf(f) === 'video')
+    .flatMap((f) => {
+      const c = toClip(dir, '', { file: f, start: 0, end: 1 })
+      return c ? [{ ...c, end: 0, url: c.url.replace('clip://clip/', 'clip://output/') }] : []
+    })
+    .sort((a, b) => statSync(b.path).mtimeMs - statSync(a.path).mtimeMs)
 }

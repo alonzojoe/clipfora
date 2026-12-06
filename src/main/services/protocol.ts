@@ -1,7 +1,7 @@
 import { protocol } from 'electron'
 import { createReadStream, statSync } from 'node:fs'
 import { Readable } from 'node:stream'
-import { clipPath } from './clips'
+import { clipPath, exportPath } from './clips'
 import { mimeOf } from './media'
 import { byteRange } from './range'
 import { resourcePath } from './workspace'
@@ -20,7 +20,7 @@ const stream = (path: string, span?: { start: number; end: number }): ReadableSt
   Readable.toWeb(createReadStream(path, span)) as unknown as ReadableStream
 
 /**
- * clip://media/<id> serves an imported file and clip://clip/<id> a finished clip, read-only, with Range support
+ * clip://media/<id> serves an imported file, clip://clip/<id> a finished clip and clip://output/<id> an export, read-only, with Range support
  * so video and audio can seek. The id must resolve to an imported file or to a video inside the clips folder,
  * so the window can never read an arbitrary path.
  */
@@ -29,7 +29,13 @@ export function handleClipProtocol(): void {
     const url = new URL(req.url)
     const id = decodeURIComponent(url.pathname.slice(1))
     const path =
-      url.hostname === 'media' ? resourcePath(id) : url.hostname === 'clip' ? clipPath(id) : null
+      url.hostname === 'media'
+        ? resourcePath(id)
+        : url.hostname === 'clip'
+          ? clipPath(id)
+          : url.hostname === 'output'
+            ? exportPath(id)
+            : null
     if (!path) return new Response('not found', { status: 404 })
     let size: number
     try {

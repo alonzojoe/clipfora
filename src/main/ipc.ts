@@ -1,6 +1,6 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
 import { chatting, sendChat, stopChat } from './services/agent'
-import { clipPath } from './services/clips'
+import { clipPath, exportPath } from './services/clips'
 import { downloading, downloadLink, stopDownload } from './services/download'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -123,7 +123,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     shell.openPath(join(reelDir(currentReel()), 'reference')).then(() => undefined)
   )
   ipcMain.handle('resource:reveal', (_e, id: unknown) => {
-    const path = resourcePath(id) ?? clipPath(id)
+    const path = resourcePath(id) ?? clipPath(id) ?? exportPath(id)
     if (path) shell.showItemInFolder(path)
   })
   ipcMain.handle('chat:send', (_e, message: unknown, openPath: unknown, fresh: unknown) => {
