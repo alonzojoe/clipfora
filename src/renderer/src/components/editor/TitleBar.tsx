@@ -65,9 +65,9 @@ export function TitleBar(props: Props): React.JSX.Element {
         <div className="no-drag flex items-center gap-1">
           <Button className="tabular min-w-[132px] font-semibold" disabled aria-live="polite">
             <Loader2 className="animate-spin" />
-            {exporting.stage === 'loudness'
-              ? 'Measuring…'
-              : `Exporting ${Math.round(exporting.percent)}%`}
+            {exporting.stage === 'loudness' ? 'Measuring' : 'Exporting'}
+            {exporting.items > 1 && ` ${exporting.item} of ${exporting.items}`}
+            {exporting.stage === 'loudness' ? '…' : ` · ${Math.round(exporting.percent)}%`}
           </Button>
           <Button
             variant="ghost"
