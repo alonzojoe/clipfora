@@ -1,5 +1,6 @@
 import {
   Combine,
+  Download as DownloadIcon,
   FileAudio,
   Loader2,
   FileVideo,
@@ -116,6 +117,51 @@ function Row(props: {
   )
 }
 
+/** An exported file in the Clips tab: click it to watch it in the preview. */
+function ExportRow(props: {
+  item: Clip
+  selected: boolean
+  onSelect: () => void
+}): React.JSX.Element {
+  const { item, selected, onSelect } = props
+  return (
+    <li
+      className={cn(
+        'group flex items-center gap-1 rounded-lg border bg-surface pr-1 hover:border-primary/60',
+        selected ? 'border-primary' : 'border-border'
+      )}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        title={item.path}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+          <DownloadIcon className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{item.name}</span>
+          <span className="block truncate text-muted-foreground text-xs">
+            exported · {fmtSize(item.size)}
+          </span>
+        </span>
+      </button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Show ${item.name} in Finder`}
+        title="Show in Finder"
+        onClick={() => window.api.reveal(item.id)}
+        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        <FolderOpen />
+      </Button>
+    </li>
+  )
+}
+
 function ClipRow(props: {
   clip: Clip
   selected: boolean
@@ -186,6 +232,7 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
   const [over, setOver] = useState(false)
   const resources = workspace?.resources ?? []
   const clips = workspace?.clips ?? []
+  const exports = workspace?.exports ?? []
   // a removed clip drops out of the picks
   const picked = picks.flatMap((id) => clips.filter((c) => c.id === id))
 
@@ -318,6 +365,23 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
               No clips yet. Ask for some in the clipping prompt and they appear here, saved in
               Movies/Clipfora/clips.
             </p>
+          )}
+          {exports.length > 0 && (
+            <>
+              <h3 className="mt-3 mb-1 px-1 font-medium text-muted-foreground text-xs">
+                Exported ({exports.length})
+              </h3>
+              <ul className="flex flex-col gap-1">
+                {exports.map((e) => (
+                  <ExportRow
+                    key={e.id}
+                    item={e}
+                    selected={e.id === selectedId}
+                    onSelect={() => onSelect(e.id)}
+                  />
+                ))}
+              </ul>
+            </>
           )}
         </TabsContent>
 
