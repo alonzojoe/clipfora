@@ -51,7 +51,11 @@ export function ExportBar({
         <>
           <Check className="h-4 w-4 shrink-0 text-primary" />
           <span className="min-w-0 truncate">
-            Exported <span className="font-semibold">{done.name}</span> · {fmtSize(done.size)}
+            Exported{' '}
+            <span className="font-semibold">
+              {done.count > 1 ? `${done.count} clips` : done.name}
+            </span>{' '}
+            · {fmtSize(done.size)}
           </span>
           <Button variant="ghost" size="sm" onClick={() => window.api.revealExport(done.name)}>
             Show in Finder

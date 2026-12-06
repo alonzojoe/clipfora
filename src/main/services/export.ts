@@ -3,9 +3,10 @@ import type { ChildProcess } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { ExportEvent } from '../../shared/types'
-import { clipPath } from './clips'
+import { clipPath, listClips } from './clips'
 import {
   encodeArgs,
+  exportsFor,
   type Loudness,
   measureArgs,
   outputName,
@@ -15,13 +16,15 @@ import {
 import { ffmpegBin } from './home'
 import { kindOf } from './media'
 import { currentReel, reelDir } from './reels'
-import { getFps } from './settings'
+import { getClipCount, getFps } from './settings'
 import { notifyExport } from './notify'
 import { loginShell, q, stopGroup } from './shell'
 import { resourcePath } from './workspace'
 
 let child: ChildProcess | null = null
 let stopped = false
+/** an export run, across all its outputs: child is null between them */
+let running = false
 
 type Run = { code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }
 
@@ -83,8 +86,9 @@ async function probe(path: string): Promise<{ duration: number; audio: boolean }
 
 /**
  * Export the open item (an imported video or a finished clip, by id) into the reel's output folder at the chosen
- * frame rate: 1080 × 1920, filled or fitted like the preview, sound balanced to -14 LUFS. It is written to a hidden
- * part file and renamed when complete, so output/ never holds half a video. One export at a time.
+ * frame rate: 1080 × 1920, filled or fitted like the preview, sound balanced to -14 LUFS. A long video with clips
+ * cut from it exports its newest clips instead, as many as the Clips switch says, one after another. Each file is
+ * written to a hidden part file and renamed when complete, so output/ never holds half a video. One export at a time.
  */
 export async function exportItem(win: BrowserWindow, id: unknown, fill: unknown): Promise<void> {
   const reel = currentReel()
@@ -94,49 +98,69 @@ export async function exportItem(win: BrowserWindow, id: unknown, fill: unknown)
     // a notification once a real export ends; a refusal before it starts is already on screen
     if (e.type === 'progress') started = true
     if (e.type === 'done')
-      notifyExport(win, e.reel, { path: join(reelDir(e.reel), 'output', e.name) })
+      notifyExport(win, e.reel, { path: join(reelDir(e.reel), 'output', e.name), count: e.count })
     if (e.type === 'error' && started) notifyExport(win, reel, { error: e.text })
   }
-  if (child) return send({ type: 'error', text: 'Another export is still running.' })
-  try {
-    await render(send, id, fill)
-  } catch (e) {
-    // a failed rename or a full disk must not leave the app thinking an export is still running
-    child = null
-    send({ type: 'error', text: e instanceof Error ? e.message : String(e) })
-  }
-}
-
-async function render(send: (e: ExportEvent) => void, id: unknown, fill: unknown): Promise<void> {
-  const reel = currentReel()
+  if (running) return send({ type: 'error', text: 'Another export is still running.' })
   const path = resourcePath(id, reel) ?? clipPath(id)
   if (!path || kindOf(path) !== 'video' || !existsSync(path)) {
     return send({ type: 'error', text: 'Open a video or a clip to export.' })
   }
+  const paths = exportsFor(path, listClips(reel), getClipCount())
+  running = true
+  stopped = false
+  try {
+    const names: string[] = []
+    let size = 0
+    for (const [i, p] of paths.entries()) {
+      const out = await render(send, reel, p, fill, i + 1, paths.length)
+      if (!out) return // stopped or failed: render said so, and the outputs before it stay
+      names.push(out.name)
+      size += out.size
+    }
+    send({ type: 'done', reel, name: names[0], size, count: names.length })
+  } catch (e) {
+    // a failed rename or a full disk must not leave the app thinking an export is still running
+    send({ type: 'error', text: e instanceof Error ? e.message : String(e) })
+  } finally {
+    child = null
+    running = false
+  }
+}
+
+/** One output: the finished file's name and size, or null after sending why it stopped. */
+async function render(
+  send: (e: ExportEvent) => void,
+  reel: string,
+  path: string,
+  fill: unknown,
+  item: number,
+  items: number
+): Promise<{ name: string; size: number } | null> {
   const fps = getFps()
   const dir = join(reelDir(reel), 'output')
   mkdirSync(dir, { recursive: true })
   const name = outputName(basename(path))
   const part = join(dir, `.${name}`)
-  stopped = false
-  const done = (e: ExportEvent): void => {
+  const fail = (e: ExportEvent): null => {
     child = null
     rmSync(part, { force: true })
     send(e)
+    return null
   }
 
-  send({ type: 'progress', stage: 'loudness', percent: 0 })
+  send({ type: 'progress', stage: 'loudness', percent: 0, item, items })
   const info = await probe(path)
-  if (stopped) return done({ type: 'cancelled' })
-  if (!info) return done({ type: 'error', text: 'Could not read the file.' })
+  if (stopped) return fail({ type: 'cancelled' })
+  if (!info) return fail({ type: 'error', text: `Could not read ${basename(path)}.` })
   let loudness: Loudness | null = null
   if (info.audio) {
     const m = await run(command(ffmpegBin(), measureArgs(path)))
-    if (stopped || m.signal) return done({ type: 'cancelled' })
+    if (stopped || m.signal) return fail({ type: 'cancelled' })
     loudness = parseLoudness(m.stderr)
   }
 
-  send({ type: 'progress', stage: 'encode', percent: 0 })
+  send({ type: 'progress', stage: 'encode', percent: 0, item, items })
   let lines = ''
   const r = await run(
     command(
@@ -153,21 +177,21 @@ async function render(send: (e: ExportEvent) => void, id: unknown, fill: unknown
     (text) => {
       lines = (lines + text).slice(-2_000)
       const percent = progressPercent(lines, info.duration)
-      if (percent !== null) send({ type: 'progress', stage: 'encode', percent })
+      if (percent !== null) send({ type: 'progress', stage: 'encode', percent, item, items })
     }
   )
-  if (stopped || r.signal) return done({ type: 'cancelled' })
+  if (stopped || r.signal) return fail({ type: 'cancelled' })
   if (r.code !== 0 || !existsSync(part))
-    return done({ type: 'error', text: lastLine(r.stderr) || 'The export failed.' })
+    return fail({ type: 'error', text: lastLine(r.stderr) || 'The export failed.' })
   renameSync(part, join(dir, name))
   // the clip's post kit (caption, tags, checks) goes with it, since Clean up deletes the preview it sat next to
   const kit = path.replace(/\.[^./]+$/, '.post.txt')
   if (existsSync(kit)) copyFileSync(kit, join(dir, name.replace(/\.mp4$/, '.post.txt')))
   child = null
-  send({ type: 'done', reel, name, size: statSync(join(dir, name)).size })
+  return { name, size: statSync(join(dir, name)).size }
 }
 
-export const exporting = (): boolean => child !== null
+export const exporting = (): boolean => running
 
 export function stopExport(): void {
   stopped = true

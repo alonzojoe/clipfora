@@ -10,6 +10,7 @@ import { TooltipProvider } from '@renderer/components/ui/tooltip'
 import { ExportBar } from '@renderer/components/editor/ExportBar'
 import { useExport } from '@renderer/hooks/useExport'
 import { useFps } from '@renderer/hooks/useFps'
+import { useClipCount } from '@renderer/hooks/useClipCount'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
@@ -17,6 +18,7 @@ import { useWorkspace } from '@renderer/hooks/useWorkspace'
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
   const { fps, setFps } = useFps()
+  const { count: clipCount, setCount: setClipCount } = useClipCount()
   const [fill, setFill] = useState(true)
   // what the last Clean up reel freed, shown on the export's done line until it closes
   const [freed, setFreed] = useState<number | null>(null)
@@ -119,6 +121,8 @@ export default function App(): React.JSX.Element {
           onNewReel={ws.newReel}
           fps={fps}
           onFps={setFps}
+          clipCount={clipCount}
+          onClipCount={setClipCount}
           canExport={!!playable && playable.kind === 'video'}
           exporting={exporter}
           onExport={() => {
@@ -169,6 +173,7 @@ export default function App(): React.JSX.Element {
             openPath={selected?.path ?? null}
             onPrompt={ws.setPrompt}
             onDone={ws.reload}
+            clipCount={clipCount}
           />
         </div>
         <Timeline

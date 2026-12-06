@@ -69,3 +69,9 @@ test('reference videos are listed as a style to copy', () => {
     'Reference videos (copy their editing style, never their footage):\n- /reel/reference/style.mp4'
   )
 })
+
+test('the clip count tells the agent how many clips to make', () => {
+  expect(buildBrief('', [], 'Best moments', [], [], 3)).toContain(
+    'Clips to make: 3. A request for a remake, a join or its own number of clips comes first.\n\nWhat to make:\nBest moments'
+  )
+})

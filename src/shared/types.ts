@@ -84,10 +84,16 @@ export type ReelSummary = { name: string; clips: number; exports: number; update
 export type Fps = 30 | 60 | 120
 export const FPS_OPTIONS: Fps[] = [30, 60, 120]
 
+/** How many clips to make from one long video and export together. */
+export type ClipCount = 1 | 2 | 3 | 4 | 5
+export const CLIP_COUNTS: ClipCount[] = [1, 2, 3, 4, 5]
+
 /** An export of the open item into the reel's output folder: measuring loudness, then encoding, then done. */
 export type ExportEvent =
-  | { type: 'progress'; stage: 'loudness' | 'encode'; percent: number }
-  | { type: 'done'; reel: string; name: string; size: number }
+  /** `item` of `items`: which output of a several-clip export is rendering, from 1 */
+  | { type: 'progress'; stage: 'loudness' | 'encode'; percent: number; item: number; items: number }
+  /** `name` is the first output; `count` outputs landed, `size` bytes in all */
+  | { type: 'done'; reel: string; name: string; size: number; count: number }
   | { type: 'cancelled' }
   | { type: 'error'; text: string }
 

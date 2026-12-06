@@ -4,12 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type ExportState = {
   stage: 'loudness' | 'encode' | null
   percent: number
-  /** the finished file, in the reel that exported it */
-  done: { reel: string; name: string; size: number } | null
+  /** which output of a several-clip export is rendering, from 1, and how many there are */
+  item: number
+  items: number
+  /** the finished files, in the reel that exported them: the first one's name, how many, and their bytes */
+  done: { reel: string; name: string; size: number; count: number } | null
   error: string | null
 }
 
-const IDLE: ExportState = { stage: null, percent: 0, done: null, error: null }
+const IDLE: ExportState = { stage: null, percent: 0, item: 1, items: 1, done: null, error: null }
 
 type Api = ExportState & {
   running: boolean
@@ -29,9 +32,10 @@ export function useExport(onDone: () => void): Api {
   useEffect(
     () =>
       window.api.onExport((e) => {
-        if (e.type === 'progress') setState({ ...IDLE, stage: e.stage, percent: e.percent })
+        if (e.type === 'progress')
+          setState({ ...IDLE, stage: e.stage, percent: e.percent, item: e.item, items: e.items })
         else if (e.type === 'done') {
-          setState({ ...IDLE, done: { reel: e.reel, name: e.name, size: e.size } })
+          setState({ ...IDLE, done: { reel: e.reel, name: e.name, size: e.size, count: e.count } })
           done.current()
         } else if (e.type === 'error') setState({ ...IDLE, error: e.text })
         else setState(IDLE)

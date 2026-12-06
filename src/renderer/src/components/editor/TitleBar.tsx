@@ -3,7 +3,8 @@ import type * as React from 'react'
 import logo from '@renderer/assets/logo.svg'
 import { Button } from '@renderer/components/ui/button'
 import type { ExportState } from '@renderer/hooks/useExport'
-import type { Fps, ReelSummary } from '../../../../shared/types'
+import type { ClipCount, Fps, ReelSummary } from '../../../../shared/types'
+import { ClipCountSwitch } from './ClipCountSwitch'
 import { FpsSwitch } from './FpsSwitch'
 import { ReelPicker } from './ReelPicker'
 import { ThemeSwitch } from './ThemeSwitch'
@@ -15,6 +16,8 @@ type Props = {
   onNewReel: () => void
   fps: Fps
   onFps: (f: Fps) => void
+  clipCount: ClipCount
+  onClipCount: (c: ClipCount) => void
   /** a video or a clip is open, so there is something to export */
   canExport: boolean
   exporting: ExportState & { running: boolean }
@@ -31,6 +34,8 @@ export function TitleBar(props: Props): React.JSX.Element {
     onNewReel,
     fps,
     onFps,
+    clipCount,
+    onClipCount,
     canExport,
     exporting,
     onExport,
@@ -54,14 +59,15 @@ export function TitleBar(props: Props): React.JSX.Element {
         9:16 · 1080 × 1920
       </span>
       <ThemeSwitch />
+      <ClipCountSwitch count={clipCount} onCount={onClipCount} disabled={exporting.running} />
       <FpsSwitch fps={fps} onFps={onFps} disabled={exporting.running} />
       {exporting.running ? (
         <div className="no-drag flex items-center gap-1">
           <Button className="tabular min-w-[132px] font-semibold" disabled aria-live="polite">
             <Loader2 className="animate-spin" />
-            {exporting.stage === 'loudness'
-              ? 'Measuring…'
-              : `Exporting ${Math.round(exporting.percent)}%`}
+            {exporting.stage === 'loudness' ? 'Measuring' : 'Exporting'}
+            {exporting.items > 1 && ` ${exporting.item} of ${exporting.items}`}
+            {exporting.stage === 'loudness' ? '…' : ` · ${Math.round(exporting.percent)}%`}
           </Button>
           <Button
             variant="ghost"

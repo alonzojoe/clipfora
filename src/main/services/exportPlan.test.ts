@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { encodeArgs, outputName, parseLoudness, progressPercent, videoFilter } from './exportPlan'
+import {
+  encodeArgs,
+  exportsFor,
+  outputName,
+  parseLoudness,
+  progressPercent,
+  videoFilter
+} from './exportPlan'
 
 // what `ffmpeg … -af loudnorm=…:print_format=json -f null -` prints after a speech track (captured from a real run)
 const SPEECH = `[Parsed_loudnorm_0 @ 0x782c5ca80] 
@@ -105,4 +112,17 @@ test('an export is named after its source in kebab case', () => {
     'gta-6-night-drive-chase-4k-final-edit.mp4'
   )
   expect(outputName('—.mov')).toBe('clip-final-edit.mp4')
+})
+
+test('export renders the open clip, the newest clips of the open video, or the video itself', () => {
+  const clips = [1, 2, 3, 4].map((n) => ({ path: `/clips/0${n}.mp4`, source: '/media/long.mp4' }))
+  const other = { path: '/clips/joined.mp4', source: '' }
+  expect(exportsFor('/clips/02.mp4', clips, 3)).toEqual(['/clips/02.mp4'])
+  expect(exportsFor('/media/long.mp4', [...clips, other], 3)).toEqual([
+    '/clips/02.mp4',
+    '/clips/03.mp4',
+    '/clips/04.mp4'
+  ])
+  expect(exportsFor('/media/long.mp4', clips, 1)).toEqual(['/clips/04.mp4'])
+  expect(exportsFor('/media/fresh.mp4', clips, 5)).toEqual(['/media/fresh.mp4'])
 })
