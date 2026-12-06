@@ -141,3 +141,17 @@ export const outputName = (source: string): string => {
     .replace(/^-+|-+$/g, '')
   return `${kebab || 'clip'}-final-edit.mp4`
 }
+
+/**
+ * The files one Export renders: an open clip alone; for an open long video, its newest `count` clips in list order,
+ * or the video itself before any are cut from it.
+ */
+export function exportsFor(
+  path: string,
+  clips: { path: string; source: string }[],
+  count: number
+): string[] {
+  if (clips.some((c) => c.path === path)) return [path]
+  const cut = clips.filter((c) => c.source === path).map((c) => c.path)
+  return cut.length > 0 ? cut.slice(-count) : [path]
+}
