@@ -184,6 +184,9 @@ export default function App(): React.JSX.Element {
         </div>
         <Timeline
           resource={playable}
+          trackName={
+            ws.workspace?.reference.some((r) => r.id === selectedId) ? 'Reference' : undefined
+          }
           clock={clock}
           duration={duration}
           onSeek={seek}
