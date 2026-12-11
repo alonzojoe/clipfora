@@ -112,8 +112,16 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   })
   // reference videos, dropped or picked: a full reel says which ones it left out
   const addReferencesOrSay = async (paths: unknown): Promise<Workspace> => {
-    const { workspace, refused } = await addReferences(paths)
     const w = getWin()
+    let added: Awaited<ReturnType<typeof addReferences>>
+    try {
+      added = await addReferences(paths)
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : String(e)
+      if (w) await dialog.showMessageBox(w, { type: 'warning', message: 'Could not add', detail })
+      return getWorkspace() // what was copied before the failure shows
+    }
+    const { workspace, refused } = added
     if (w && refused.length > 0)
       await dialog.showMessageBox(w, {
         type: 'info',
