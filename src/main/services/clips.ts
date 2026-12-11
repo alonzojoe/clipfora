@@ -87,19 +87,31 @@ function videoInside(dir: string, id: unknown): string | null {
 export const clipPath = (id: unknown): string | null => videoInside(clipsDir(), id)
 
 const outputDir = (reel = currentReel()): string => join(reelDir(reel), 'output')
+const referenceDir = (reel = currentReel()): string => join(reelDir(reel), 'reference')
 
 /** The path behind clip://output/<id>: only exported videos of the open reel. */
 export const exportPath = (id: unknown): string | null => videoInside(outputDir(), id)
 
-/** The open reel's exports, newest first: they open in the preview like clips, so several exported at once can be watched in turn. */
-export function listExports(reel = currentReel()): Clip[] {
-  const dir = outputDir(reel)
+/** The path behind clip://reference/<id>: only reference videos of the open reel. */
+export const referencePath = (id: unknown): string | null => videoInside(referenceDir(), id)
+
+/** The videos in one of a reel's folders, shaped like clips and served from clip://<host>/ so they open in the preview. */
+function videosIn(dir: string, host: string): Clip[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir)
     .filter((f) => !f.startsWith('.') && kindOf(f) === 'video')
     .flatMap((f) => {
       const c = toClip(dir, '', { file: f, start: 0, end: 1 })
-      return c ? [{ ...c, end: 0, url: c.url.replace('clip://clip/', 'clip://output/') }] : []
+      return c ? [{ ...c, end: 0, url: c.url.replace('clip://clip/', `clip://${host}/`) }] : []
     })
-    .sort((a, b) => statSync(b.path).mtimeMs - statSync(a.path).mtimeMs)
 }
+
+/** The open reel's exports, newest first: they open in the preview like clips, so several exported at once can be watched in turn. */
+export const listExports = (reel = currentReel()): Clip[] =>
+  videosIn(outputDir(reel), 'output').sort(
+    (a, b) => statSync(b.path).mtimeMs - statSync(a.path).mtimeMs
+  )
+
+/** The reel's reference videos, by name: editing styles for the agent to copy. */
+export const listReferences = (reel = currentReel()): Clip[] =>
+  videosIn(referenceDir(reel), 'reference').sort((a, b) => a.name.localeCompare(b.name))
