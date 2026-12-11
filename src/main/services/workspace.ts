@@ -14,7 +14,7 @@ import {
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
-import { listClips, listExports, listReferences } from './clips'
+import { listClips, listExports, listReferences, referencePath } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
 import {
@@ -238,4 +238,11 @@ export function nameAfterTopic(reel: string): string {
   }
   if (getReel() === reel) setReel(name)
   return name
+}
+
+/** Delete a reference video from the open reel. */
+export function removeReference(id: unknown): Workspace {
+  const path = referencePath(id)
+  if (path) rmSync(path, { force: true })
+  return getWorkspace()
 }

@@ -21,6 +21,7 @@ import {
   importFiles,
   forgetMedia,
   importing,
+  removeReference,
   removeResource,
   resourcePath,
   setText
@@ -133,6 +134,21 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
         "Its copy in the reel's media folder and its transcript are deleted. The file you imported it from is not touched."
     })
     return response === 0 ? removeResource(id) : getWorkspace()
+  })
+  ipcMain.handle('reference:remove', async (_e, id: unknown) => {
+    const w = getWin()
+    const path = referencePath(id)
+    if (!w || !path) return getWorkspace()
+    const { response } = await dialog.showMessageBox(w, {
+      type: 'warning',
+      buttons: ['Delete', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Delete the reference video ${basename(path)}?`,
+      detail:
+        "Its copy in the reel's reference folder is deleted, and the agent stops copying its style."
+    })
+    return response === 0 ? removeReference(id) : getWorkspace()
   })
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))

@@ -87,6 +87,8 @@ const api = {
     return () => ipcRenderer.removeListener('download:event', fn)
   },
   removeResource: (id: string): Promise<Workspace> => ipcRenderer.invoke('workspace:remove', id),
+  /** delete a reference video after a confirm */
+  removeReference: (id: string): Promise<Workspace> => ipcRenderer.invoke('reference:remove', id),
   setInfo: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setInfo', text),
   setPrompt: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setPrompt', text),
   /** transcribe an imported file with whisper.cpp; progress arrives through onTranscribe */
