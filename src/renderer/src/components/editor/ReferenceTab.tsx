@@ -1,8 +1,9 @@
 import { FolderOpen, Loader2, Upload, X } from 'lucide-react'
 import type * as React from 'react'
 import { useState } from 'react'
-import { type Clip, REFERENCE_LIMIT, type Workspace } from '../../../../shared/types'
+import { REFERENCE_LIMIT, type Reference, type Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
+import { Input } from '@renderer/components/ui/input'
 import { fmtSize } from '@renderer/lib/format'
 import type { Download } from '@renderer/hooks/useWorkspace'
 import { cn } from '@renderer/lib/utils'
@@ -20,61 +21,76 @@ type Props = {
 }
 
 function ReferenceRow(props: {
-  item: Clip
+  item: Reference
   selected: boolean
   onSelect: () => void
   onRemove: () => void
 }): React.JSX.Element {
   const { item, selected, onSelect, onRemove } = props
+  // saved as you type, like the brief; kept here so typing never waits on the main process
+  const [note, setNote] = useState(item.note)
   return (
     <li
       className={cn(
-        'group flex items-center gap-1 rounded-lg border bg-surface pr-1 hover:border-primary/60',
+        'group flex flex-col rounded-lg border bg-surface hover:border-primary/60',
         selected ? 'border-primary' : 'border-border'
       )}
     >
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={selected}
-        title={item.path}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        {/* the first frame as a thumbnail: references are vertical, so a tall frame */}
-        <video
-          src={`${item.url}#t=0.1`}
-          preload="metadata"
-          muted
-          tabIndex={-1}
-          className="h-12 w-[27px] shrink-0 rounded-md bg-secondary object-cover"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate">{item.name}</span>
-          <span className="block truncate text-muted-foreground text-xs">
-            reference · {fmtSize(item.size)}
+      <div className="flex items-center gap-1 pr-1">
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-pressed={selected}
+          title={item.path}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          {/* the first frame as a thumbnail: references are vertical, so a tall frame */}
+          <video
+            src={`${item.url}#t=0.1`}
+            preload="metadata"
+            muted
+            tabIndex={-1}
+            className="h-12 w-[27px] shrink-0 rounded-md bg-secondary object-cover"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate">{item.name}</span>
+            <span className="block truncate text-muted-foreground text-xs">
+              reference · {fmtSize(item.size)}
+            </span>
           </span>
-        </span>
-      </button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Show ${item.name} in Finder`}
-        title="Show in Finder"
-        onClick={() => window.api.reveal(item.id)}
-        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-      >
-        <FolderOpen />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Remove ${item.name}`}
-        title="Delete from this reel (asks first)"
-        onClick={onRemove}
-        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-      >
-        <X />
-      </Button>
+        </button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Show ${item.name} in Finder`}
+          title="Show in Finder"
+          onClick={() => window.api.reveal(item.id)}
+          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <FolderOpen />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Remove ${item.name}`}
+          title="Delete from this reel (asks first)"
+          onClick={onRemove}
+          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <X />
+        </Button>
+      </div>
+      <Input
+        value={note}
+        onChange={(e) => {
+          setNote(e.target.value)
+          window.api.setReferenceNote(item.id, e.target.value)
+        }}
+        maxLength={300}
+        aria-label={`What to copy from ${item.name}`}
+        placeholder="What to copy? e.g. captions only"
+        className="h-7 rounded-t-none border-0 border-border border-t bg-transparent px-2 text-xs focus-visible:ring-0"
+      />
     </li>
   )
 }
