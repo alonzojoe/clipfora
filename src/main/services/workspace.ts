@@ -131,6 +131,17 @@ const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} GB`
  * already in that folder (a finished link download) is remembered where it is, and a file imported before is
  * skipped. Copies that would not fit on the disk with 1 GB to spare are refused before anything is copied.
  */
+/** Refuse, before anything is copied, copies that would leave less than 1 GB free on the disk of `dir`. */
+function ensureRoom(paths: string[], dir: string): void {
+  const need = paths.reduce((n, p) => n + statSync(p).size, 0)
+  const { bavail, bsize } = statfsSync(dir)
+  if (need > bavail * bsize - SPARE) {
+    throw new Error(
+      `Not enough free space: the copy needs ${gb(need)}, and ${gb(bavail * bsize)} is free.`
+    )
+  }
+}
+
 async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
   const media = join(reelDir(reel), 'media')
   mkdirSync(media, { recursive: true })
@@ -139,13 +150,10 @@ async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
     (p): p is string => typeof p === 'string' && !known.has(p) && importable(p) && isFile(p)
   )
   const files = [...new Set(list)]
-  const need = files.filter((p) => dirname(p) !== media).reduce((n, p) => n + statSync(p).size, 0)
-  const { bavail, bsize } = statfsSync(media)
-  if (need > bavail * bsize - SPARE) {
-    throw new Error(
-      `Not enough free space: the copy needs ${gb(need)}, and ${gb(bavail * bsize)} is free.`
-    )
-  }
+  ensureRoom(
+    files.filter((p) => dirname(p) !== media),
+    media
+  )
   const added: StoredFile[] = []
   for (const p of files) {
     if (dirname(p) === media) {
@@ -291,6 +299,7 @@ export async function addReferences(
     (p): p is string => typeof p === 'string' && kindOf(p) === 'video' && isFile(p)
   )
   const room = Math.max(0, REFERENCE_LIMIT - listReferences().length)
+  ensureRoom(videos.slice(0, room), dir)
   for (const p of videos.slice(0, room)) {
     for (;;) {
       const target = join(dir, freeName(basename(p), readdirSync(dir)))
