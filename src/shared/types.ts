@@ -87,6 +87,9 @@ export type Fps = 30 | 60 | 120
 export const FPS_OPTIONS: Fps[] = [30, 60, 120]
 
 /** How many clips to make from one long video and export together. */
+/** The most reference videos a reel holds: each one adds to every clipping run's share of the Claude plan. */
+export const REFERENCE_LIMIT = 5
+
 export type ClipCount = 1 | 2 | 3 | 4 | 5
 export const CLIP_COUNTS: ClipCount[] = [1, 2, 3, 4, 5]
 

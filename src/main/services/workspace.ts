@@ -13,7 +13,7 @@ import {
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
-import type { Resource, Workspace } from '../../shared/types'
+import { REFERENCE_LIMIT, type Resource, type Workspace } from '../../shared/types'
 import { listClips, listExports, listReferences, referencePath } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
@@ -245,4 +245,33 @@ export function removeReference(id: unknown): Workspace {
   const path = referencePath(id)
   if (path) rmSync(path, { force: true })
   return getWorkspace()
+}
+
+/**
+ * Copy videos into the open reel's reference folder, up to REFERENCE_LIMIT in all. Other files are skipped and a
+ * clashing name gets a number. Returns the names refused because the reel was full.
+ */
+export async function addReferences(
+  paths: unknown
+): Promise<{ workspace: Workspace; refused: string[] }> {
+  const dir = join(reelDir(currentReel()), 'reference')
+  mkdirSync(dir, { recursive: true })
+  const videos = [...new Set(Array.isArray(paths) ? paths : [])].filter(
+    (p): p is string => typeof p === 'string' && kindOf(p) === 'video' && isFile(p)
+  )
+  const room = Math.max(0, REFERENCE_LIMIT - listReferences().length)
+  for (const p of videos.slice(0, room)) {
+    for (;;) {
+      const target = join(dir, freeName(basename(p), readdirSync(dir)))
+      try {
+        await copyFile(p, target, constants.COPYFILE_EXCL)
+        break
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'EEXIST') continue // another file took the name meanwhile
+        rmSync(target, { force: true }) // never leave half a copy behind
+        throw e
+      }
+    }
+  }
+  return { workspace: getWorkspace(), refused: videos.slice(room).map((p) => basename(p)) }
 }
