@@ -21,6 +21,7 @@ import { fmtSize, fmtTime } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { LinkImport } from './LinkImport'
 import { BriefImport } from './BriefImport'
+import { ReferenceTab } from './ReferenceTab'
 
 type Props = {
   workspace: Workspace | null
@@ -37,6 +38,8 @@ type Props = {
   onCancelLink: () => void
   /** hand the clips picked to join, in order, to the clipping prompt */
   onJoin: (clips: Clip[]) => void
+  /** the workspace after a reference video was added or removed */
+  onReference: (w: Workspace) => void
 }
 
 function Thumb({ item }: { item: Resource }): React.JSX.Element {
@@ -55,6 +58,21 @@ function Thumb({ item }: { item: Resource }): React.JSX.Element {
     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-secondary text-brand-sky">
       <Icon className="h-4 w-4" />
     </span>
+  )
+}
+
+/** A tab sized to its label. Its count shows once the panel is wide enough for every count; narrower, the label shortens last. */
+function Tab(props: { value: string; label: string; count: number }): React.JSX.Element {
+  const { value, label, count } = props
+  return (
+    <TabsTrigger value={value} title={label} className="group/tab min-w-0 flex-auto gap-1 px-1.5">
+      <span className="truncate">{label}</span>
+      {count > 0 && (
+        <span className="tabular hidden shrink-0 rounded-full bg-foreground/10 px-1.5 text-[10px] leading-4 group-data-[state=active]/tab:bg-primary-foreground/20 @[340px]/panel:inline">
+          {count}
+        </span>
+      )}
+    </TabsTrigger>
   )
 }
 
@@ -224,7 +242,7 @@ function ClipRow(props: {
 /** Left panel: the files to clip from, and the campaign info that goes with them. */
 export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.Element {
   const { workspace, selectedId, onSelect, onImportPaths, onPick, onRemove, onInfo } = props
-  const { download, onAddLink, onCancelLink, onJoin, copying } = props
+  const { download, onAddLink, onCancelLink, onJoin, copying, onReference } = props
   // clips ticked to join, in the order they were ticked
   const [picks, setPicks] = useState<string[]>([])
   const togglePick = (id: string): void =>
@@ -233,6 +251,7 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
   const resources = workspace?.resources ?? []
   const clips = workspace?.clips ?? []
   const exports = workspace?.exports ?? []
+  const references = workspace?.reference.length ?? 0
   // a removed clip drops out of the picks
   const picked = picks.flatMap((id) => clips.filter((c) => c.id === id))
 
@@ -280,17 +299,12 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
 
       <LinkImport download={download} onAdd={onAddLink} onCancel={onCancelLink} />
 
-      <Tabs defaultValue="resources" className="flex min-h-0 flex-1 flex-col">
-        <TabsList className="mx-2.5 grid grid-cols-3">
-          <TabsTrigger value="resources" className="px-1.5">
-            Resources{resources.length > 0 && ` (${resources.length})`}
-          </TabsTrigger>
-          <TabsTrigger value="clips" className="px-1.5">
-            Clips{clips.length > 0 && ` (${clips.length})`}
-          </TabsTrigger>
-          <TabsTrigger value="info" className="px-1.5">
-            Info
-          </TabsTrigger>
+      <Tabs defaultValue="resources" className="@container/panel flex min-h-0 flex-1 flex-col">
+        <TabsList className="mx-2.5 flex">
+          <Tab value="resources" label="Resources" count={resources.length} />
+          <Tab value="clips" label="Clips" count={clips.length} />
+          <Tab value="reference" label="Reference" count={references} />
+          <Tab value="info" label="Info" count={0} />
         </TabsList>
 
         <TabsContent value="resources" className="min-h-0 flex-1 overflow-y-auto p-2.5">
@@ -312,17 +326,6 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
               campaign gives you.
             </p>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2 w-full justify-start text-muted-foreground"
-            title="Paste videos here whose editing the agent should copy: captions, pacing, crop and effects"
-            onClick={() => window.api.openReference()}
-          >
-            <FolderOpen />
-            Reference folder
-            {(workspace?.reference.length ?? 0) > 0 && ` · ${workspace?.reference.length} videos`}
-          </Button>
         </TabsContent>
 
         <TabsContent value="clips" className="min-h-0 flex-1 overflow-y-auto p-2.5">
@@ -383,6 +386,15 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
               </ul>
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="reference" className="min-h-0 flex-1 overflow-y-auto p-2.5">
+          <ReferenceTab
+            workspace={workspace}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            onChange={onReference}
+          />
         </TabsContent>
 
         <TabsContent value="info" className="flex min-h-0 flex-1 flex-col gap-2 p-2.5">

@@ -38,7 +38,9 @@ export default function App(): React.JSX.Element {
   const clips = ws.workspace?.clips ?? []
   // a finished clip, or an export, opens in the preview like any other video
   const clip =
-    clips.find((c) => c.id === selectedId) ?? ws.workspace?.exports.find((c) => c.id === selectedId)
+    clips.find((c) => c.id === selectedId) ??
+    ws.workspace?.exports.find((c) => c.id === selectedId) ??
+    ws.workspace?.reference.find((c) => c.id === selectedId)
   const asResource: Resource | null = clip
     ? {
         id: clip.id,
@@ -159,6 +161,7 @@ export default function App(): React.JSX.Element {
             onAddLink={ws.addLink}
             onCancelLink={ws.cancelLink}
             onJoin={joinToPrompt}
+            onReference={ws.apply}
           />
           <Preview
             resource={selected}

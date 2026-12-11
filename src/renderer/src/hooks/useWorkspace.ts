@@ -18,6 +18,8 @@ type Api = {
   deleteReel: () => void
   /** read it again from disk, for when the agent has written new clips */
   reload: () => void
+  /** show a workspace the main process returned */
+  apply: (w: Workspace) => void
   /** import files dropped from Finder */
   importPaths: (paths: string[]) => void
   /** open the file picker */
@@ -115,6 +117,7 @@ export function useWorkspace(): Api {
     cleanup,
     deleteReel,
     reload,
+    apply: setWorkspace,
     importPaths,
     pick,
     remove,
