@@ -58,6 +58,8 @@ export default function App(): React.JSX.Element {
   // on the timeline of a source: the clips that were cut from it
   const cuts = clip || !selected ? [] : clips.filter((c) => c.source === selected.path)
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
+  // a reference video is a style to copy, never footage: it gets no range to cut and is not the agent's open video
+  const isReference = ws.workspace?.reference.some((r) => r.id === selectedId) ?? false
 
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
   const transcript = useTranscript(playable, ws.reload)
@@ -176,7 +178,7 @@ export default function App(): React.JSX.Element {
           />
           <ChatPanel
             workspace={ws.workspace}
-            openPath={selected?.path ?? null}
+            openPath={isReference ? null : (selected?.path ?? null)}
             onPrompt={ws.setPrompt}
             onDone={ws.reload}
             clipCount={clipCount}
@@ -184,9 +186,7 @@ export default function App(): React.JSX.Element {
         </div>
         <Timeline
           resource={playable}
-          trackName={
-            ws.workspace?.reference.some((r) => r.id === selectedId) ? 'Reference' : undefined
-          }
+          trackName={isReference ? 'Reference' : undefined}
           clock={clock}
           duration={duration}
           onSeek={seek}
@@ -197,7 +197,7 @@ export default function App(): React.JSX.Element {
           transcribing={transcript.transcribing}
           onTranscribe={transcript.start}
           onStopTranscribe={transcript.stop}
-          onUseRange={rangeToPrompt}
+          onUseRange={isReference ? undefined : rangeToPrompt}
         />
       </div>
     </TooltipProvider>

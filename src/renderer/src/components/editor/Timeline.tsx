@@ -49,7 +49,8 @@ type Props = {
   onTranscribe: () => void
   onStopTranscribe: () => void
   /** hand a marked range to the clipping prompt */
-  onUseRange: (r: Range) => void
+  /** hand a marked range to the prompt; left out for a reference video, which is never cut */
+  onUseRange?: (r: Range) => void
 }
 
 /** A stretch of the open file marked on the clips track: a new clip, or a new length for the clip `clipId`. */
@@ -303,7 +304,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </span>
         )}
         <div className="flex-1" />
-        {range && (
+        {range && onUseRange && (
           <span className="flex items-center gap-1.5 text-xs">
             <span className="tabular font-mono">
               {fmtTime(range.start)} → {fmtTime(range.end)}
