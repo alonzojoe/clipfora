@@ -29,11 +29,18 @@ import {
 import { getReel, setReel } from './settings'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
-type Stored = { resources: StoredFile[]; info: string; prompt: string }
+/** `notes` are the reference notes, by reference video file name. */
+type Stored = {
+  resources: StoredFile[]
+  info: string
+  prompt: string
+  notes: Record<string, string>
+}
 /** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
 type StoredFile = { id: string; path: string; from?: string }
 
 const MAX_TEXT = 100_000
+const MAX_NOTE = 300
 
 /** A reel's reel.json. */
 const file = (reel: string): string => join(reelDir(reel), 'reel.json')
@@ -46,10 +53,13 @@ function read(reel: string): Stored {
         ? s.resources.filter((r) => typeof r?.id === 'string' && typeof r?.path === 'string')
         : [],
       info: typeof s.info === 'string' ? s.info : '',
-      prompt: typeof s.prompt === 'string' ? s.prompt : ''
+      prompt: typeof s.prompt === 'string' ? s.prompt : '',
+      notes: Object.fromEntries(
+        Object.entries(s.notes ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string')
+      )
     }
   } catch {
-    return { resources: [], info: '', prompt: '' }
+    return { resources: [], info: '', prompt: '', notes: {} }
   }
 }
 
@@ -92,7 +102,8 @@ export function getWorkspace(): Workspace {
     exports: listExports(reel),
     // reels from before the reference folder existed get it here
     reference:
-      (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }), listReferences(reel)),
+      (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }),
+      listReferences(reel).map((r) => ({ ...r, note: s.notes[r.name] ?? '' }))),
     info: s.info,
     prompt: s.prompt
   }
@@ -243,8 +254,28 @@ export function nameAfterTopic(reel: string): string {
 /** Delete a reference video from the open reel. */
 export function removeReference(id: unknown): Workspace {
   const path = referencePath(id)
-  if (path) rmSync(path, { force: true })
+  if (path) {
+    rmSync(path, { force: true })
+    const reel = currentReel()
+    const s = read(reel)
+    const notes = { ...s.notes }
+    delete notes[basename(path)]
+    write(reel, { ...s, notes })
+  }
   return getWorkspace()
+}
+
+/** Save what to copy from a reference video, such as "captions only"; an empty note is dropped. */
+export function setReferenceNote(id: unknown, note: unknown): void {
+  const path = referencePath(id)
+  if (!path || typeof note !== 'string') return
+  const reel = currentReel()
+  const s = read(reel)
+  const notes = { ...s.notes }
+  const text = note.slice(0, MAX_NOTE)
+  if (text.trim()) notes[basename(path)] = text
+  else delete notes[basename(path)]
+  write(reel, { ...s, notes })
 }
 
 /**

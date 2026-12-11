@@ -38,3 +38,19 @@ test('a reel holds at most five reference videos, the rest are refused', async (
   expect(readdirSync(dir)).toHaveLength(5)
   expect(refused).toEqual(['sixth.mp4'])
 })
+
+test('a reference note is saved with the reel and dropped with its video', async () => {
+  createReel()
+  const { getWorkspace, removeReference, setReferenceNote } = await import('./workspace')
+  const { workspace } = await addReferences([file('pacing.mp4'), file('look.mp4')])
+  const pacing = workspace.reference.find((r) => r.name === 'pacing.mp4')
+  if (!pacing) throw new Error('pacing.mp4 was not added')
+  setReferenceNote(pacing.id, 'captions only')
+  expect(getWorkspace().reference.map((r) => [r.name, r.note])).toEqual([
+    ['look.mp4', ''],
+    ['pacing.mp4', 'captions only']
+  ])
+  removeReference(pacing.id)
+  writeFileSync(join(reelDir(getWorkspace().reel), 'reference', 'pacing.mp4'), 'x') // the same name again
+  expect(getWorkspace().reference.find((r) => r.name === 'pacing.mp4')?.note).toBe('')
+})
