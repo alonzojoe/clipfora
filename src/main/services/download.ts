@@ -1,6 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { type DownloadEvent, REFERENCE_LIMIT } from '../../shared/types'
 import { googleDocId } from './gdoc'
@@ -44,6 +44,7 @@ export function downloadLink(win: BrowserWindow, link: unknown, into: unknown = 
       text: `A reel holds ${REFERENCE_LIMIT} reference videos. Remove one to add another.`
     })
   const dir = join(reelDir(reel), reference ? 'reference' : 'media')
+  const partsDir = join(reelDir(reel), 'work', '.reference-download')
   mkdirSync(dir, { recursive: true })
   const args = [
     '--no-playlist',
@@ -52,7 +53,11 @@ export function downloadLink(win: BrowserWindow, link: unknown, into: unknown = 
     '--progress',
     ...['-S', 'res:1080,vcodec:h264,acodec:m4a'],
     ...['--merge-output-format', 'mp4'],
-    ...['-o', join(dir, '%(title).80B [%(id)s].%(ext)s')],
+    // a reference download writes its parts in a hidden folder and only moves the finished video in, so a stopped
+    // one never leaves a half video that would count as a reference
+    ...(reference
+      ? ['-P', `home:${dir}`, '-P', `temp:${partsDir}`, '-o', '%(title).80B [%(id)s].%(ext)s']
+      : ['-o', join(dir, '%(title).80B [%(id)s].%(ext)s')]),
     ...['--print', 'after_move:filepath'],
     '--',
     url
@@ -84,6 +89,7 @@ export function downloadLink(win: BrowserWindow, link: unknown, into: unknown = 
   })
   proc.on('exit', (code, signal) => {
     if (child === proc) child = null
+    if (reference) rmSync(partsDir, { recursive: true, force: true })
     if (signal) return send({ type: 'cancelled' })
     if (code === 127)
       return send({
