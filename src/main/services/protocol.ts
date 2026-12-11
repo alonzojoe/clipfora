@@ -1,7 +1,7 @@
 import { protocol } from 'electron'
 import { createReadStream, statSync } from 'node:fs'
 import { Readable } from 'node:stream'
-import { clipPath, exportPath } from './clips'
+import { clipPath, exportPath, referencePath } from './clips'
 import { mimeOf } from './media'
 import { byteRange } from './range'
 import { resourcePath } from './workspace'
@@ -35,7 +35,9 @@ export function handleClipProtocol(): void {
           ? clipPath(id)
           : url.hostname === 'output'
             ? exportPath(id)
-            : null
+            : url.hostname === 'reference'
+              ? referencePath(id)
+              : null
     if (!path) return new Response('not found', { status: 404 })
     let size: number
     try {
