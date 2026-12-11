@@ -61,7 +61,7 @@ When the message lists reference videos, edit the clips like them. Look at each 
 {{ffmpeg}} -y -i "<reference>" -vf "fps=3/<duration>" -frames:v 3 <reel>/work/ref-<n>-%d.jpg
 ```
 
-Copy what the frames show: caption font, size, colours and position, the crop and framing, the hook title and the effects. Never put a reference's footage or sound in a clip, and where it disagrees with the campaign info, the campaign info wins.
+Copy what the frames show: caption font, size, colours and position, the crop and framing, the hook title and the effects. A reference followed by `(copy: …)` gives only what its note names, such as `(copy: captions only)`. Never put a reference's footage or sound in a clip, and where it disagrees with the campaign info, the campaign info wins.
 
 ## 1. Look at the source
 
