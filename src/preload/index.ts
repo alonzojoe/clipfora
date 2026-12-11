@@ -79,7 +79,9 @@ const api = {
   /** open the macOS file picker, then import what was chosen */
   pickFiles: (): Promise<Workspace> => ipcRenderer.invoke('workspace:pick'),
   /** fetch a video from a web link (yt-dlp), then import it; progress arrives through onDownload */
-  downloadLink: (link: string): Promise<void> => ipcRenderer.invoke('download:start', link),
+  /** download a video link into the reel's footage, or as a reference video */
+  downloadLink: (link: string, into: 'media' | 'reference' = 'media'): Promise<void> =>
+    ipcRenderer.invoke('download:start', link, into),
   stopDownload: (): Promise<void> => ipcRenderer.invoke('download:stop'),
   onDownload: (cb: (e: DownloadEvent) => void): (() => void) => {
     const fn = (_: unknown, e: DownloadEvent): void => cb(e)

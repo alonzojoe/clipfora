@@ -132,9 +132,9 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     })
     return r.canceled ? getWorkspace() : addReferencesOrSay(r.filePaths)
   })
-  ipcMain.handle('download:start', (_e, link: unknown) => {
+  ipcMain.handle('download:start', (_e, link: unknown, into: unknown) => {
     const w = getWin()
-    if (w) downloadLink(w, link)
+    if (w) downloadLink(w, link, into)
   })
   ipcMain.handle('download:stop', () => stopDownload())
   ipcMain.handle('transcribe:start', (_e, id: unknown) => {
