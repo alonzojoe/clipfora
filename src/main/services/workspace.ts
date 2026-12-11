@@ -286,11 +286,22 @@ export function setReferenceNote(id: unknown, note: unknown): void {
   write(reel, { ...s, notes })
 }
 
+// one add at a time: two overlapping drops would otherwise both see the same free room under the limit
+let referenceJobs: Promise<unknown> = Promise.resolve()
+
 /**
  * Copy videos into the open reel's reference folder, up to REFERENCE_LIMIT in all. Other files are skipped and a
  * clashing name gets a number. Returns the names refused because the reel was full.
  */
-export async function addReferences(
+export function addReferences(
+  paths: unknown
+): Promise<{ workspace: Workspace; refused: string[] }> {
+  const job = referenceJobs.then(() => copyReferences(paths))
+  referenceJobs = job.catch(() => undefined)
+  return job
+}
+
+async function copyReferences(
   paths: unknown
 ): Promise<{ workspace: Workspace; refused: string[] }> {
   const dir = join(reelDir(currentReel()), 'reference')
@@ -298,9 +309,14 @@ export async function addReferences(
   const videos = [...new Set(Array.isArray(paths) ? paths : [])].filter(
     (p): p is string => typeof p === 'string' && kindOf(p) === 'video' && isFile(p)
   )
-  const room = Math.max(0, REFERENCE_LIMIT - listReferences().length)
-  ensureRoom(videos.slice(0, room), dir)
-  for (const p of videos.slice(0, room)) {
+  ensureRoom(videos.slice(0, Math.max(0, REFERENCE_LIMIT - listReferences().length)), dir)
+  const refused: string[] = []
+  for (const p of videos) {
+    // counted again for each file: a link download may have landed one meanwhile
+    if (listReferences().length >= REFERENCE_LIMIT) {
+      refused.push(basename(p))
+      continue
+    }
     for (;;) {
       const target = join(dir, freeName(basename(p), readdirSync(dir)))
       try {
@@ -313,5 +329,5 @@ export async function addReferences(
       }
     }
   }
-  return { workspace: getWorkspace(), refused: videos.slice(room).map((p) => basename(p)) }
+  return { workspace: getWorkspace(), refused }
 }
