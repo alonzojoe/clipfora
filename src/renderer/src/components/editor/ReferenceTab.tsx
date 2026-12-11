@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { type Clip, REFERENCE_LIMIT, type Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { fmtSize } from '@renderer/lib/format'
+import type { Download } from '@renderer/hooks/useWorkspace'
 import { cn } from '@renderer/lib/utils'
+import { LinkImport } from './LinkImport'
 
 type Props = {
   workspace: Workspace | null
@@ -12,6 +14,9 @@ type Props = {
   onSelect: (id: string) => void
   /** the workspace after a reference video changed */
   onChange: (w: Workspace) => void
+  download: Download
+  onAddLink: (link: string) => void
+  onCancelLink: () => void
 }
 
 function ReferenceRow(props: {
@@ -75,12 +80,8 @@ function ReferenceRow(props: {
 }
 
 /** The Reference tab: videos whose editing style the clips copy, never their footage or sound. */
-export function ReferenceTab({
-  workspace,
-  selectedId,
-  onSelect,
-  onChange
-}: Props): React.JSX.Element {
+export function ReferenceTab(props: Props): React.JSX.Element {
+  const { workspace, selectedId, onSelect, onChange, download, onAddLink, onCancelLink } = props
   const items = workspace?.reference ?? []
   const full = items.length >= REFERENCE_LIMIT
   const [over, setOver] = useState(false)
@@ -162,6 +163,16 @@ export function ReferenceTab({
           ? 'Full. Remove a video to add another.'
           : 'Or drop videos anywhere on this tab, several at once.'}
       </p>
+      {!full && (
+        <LinkImport
+          download={download}
+          onAdd={onAddLink}
+          onCancel={onCancelLink}
+          placeholder="Or paste a TikTok, Reels or YouTube link"
+          hint="Public videos only. It downloads into this reel's reference folder."
+          className="mx-0 mb-0"
+        />
+      )}
       {items.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {items.map((r) => (

@@ -34,7 +34,7 @@ type Props = {
   onRemove: (id: string) => void
   onInfo: (text: string) => void
   download: Download
-  onAddLink: (link: string) => void
+  onAddLink: (link: string, into?: 'media' | 'reference') => void
   onCancelLink: () => void
   /** hand the clips picked to join, in order, to the clipping prompt */
   onJoin: (clips: Clip[]) => void
@@ -394,6 +394,9 @@ export const ResourceBin = memo(function ResourceBin(props: Props): React.JSX.El
             selectedId={selectedId}
             onSelect={onSelect}
             onChange={onReference}
+            download={download}
+            onAddLink={(link) => onAddLink(link, 'reference')}
+            onCancelLink={onCancelLink}
           />
         </TabsContent>
 
