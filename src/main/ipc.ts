@@ -23,6 +23,7 @@ import {
   importing,
   addReferences,
   removeReference,
+  setReferenceNote,
   removeResource,
   resourcePath,
   setText
@@ -121,6 +122,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
       })
     return workspace
   }
+  ipcMain.handle('reference:note', (_e, id: unknown, note: unknown) => setReferenceNote(id, note))
   ipcMain.handle('reference:add', (_e, paths: unknown) => addReferencesOrSay(paths))
   ipcMain.handle('reference:pick', async () => {
     const w = getWin()

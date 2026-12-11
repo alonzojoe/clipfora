@@ -91,6 +91,9 @@ const api = {
   removeResource: (id: string): Promise<Workspace> => ipcRenderer.invoke('workspace:remove', id),
   /** delete a reference video after a confirm */
   removeReference: (id: string): Promise<Workspace> => ipcRenderer.invoke('reference:remove', id),
+  /** save what to copy from a reference video */
+  setReferenceNote: (id: string, note: string): Promise<void> =>
+    ipcRenderer.invoke('reference:note', id, note),
   /** copy dropped videos in as reference videos, up to the limit */
   addReferences: (paths: string[]): Promise<Workspace> =>
     ipcRenderer.invoke('reference:add', paths),
