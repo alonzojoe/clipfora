@@ -75,3 +75,19 @@ test('the clip count tells the agent how many clips to make', () => {
     'Clips to make: 3. A request for a remake, a join or its own number of clips comes first.\n\nWhat to make:\nBest moments'
   )
 })
+
+test('each reference video is listed with its note', () => {
+  const brief = buildBrief(
+    '',
+    [],
+    'Clip it',
+    [],
+    [
+      { path: '/reel/reference/look.mp4', note: '' },
+      { path: '/reel/reference/pacing.mp4', note: 'captions only' }
+    ]
+  )
+  expect(brief).toContain(
+    '- /reel/reference/look.mp4\n- /reel/reference/pacing.mp4 (copy: captions only)'
+  )
+})
