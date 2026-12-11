@@ -25,8 +25,10 @@ function ReferenceRow(props: {
   selected: boolean
   onSelect: () => void
   onRemove: () => void
+  /** the note changed: the open workspace keeps it, so the tab shows it when it comes back */
+  onNote: (note: string) => void
 }): React.JSX.Element {
-  const { item, selected, onSelect, onRemove } = props
+  const { item, selected, onSelect, onRemove, onNote } = props
   // saved as you type, like the brief; kept here so typing never waits on the main process
   const [note, setNote] = useState(item.note)
   return (
@@ -84,6 +86,7 @@ function ReferenceRow(props: {
         value={note}
         onChange={(e) => {
           setNote(e.target.value)
+          onNote(e.target.value)
           window.api.setReferenceNote(item.id, e.target.value)
         }}
         maxLength={300}
@@ -106,9 +109,12 @@ export function ReferenceTab(props: Props): React.JSX.Element {
     setCopying(true)
     job.then(onChange).finally(() => setCopying(false))
   }
+  // one add at a time, a link download included, so two adds never both fit under the limit
+  const busy = copying || download.percent !== null
   const onDrop = (e: React.DragEvent): void => {
     e.preventDefault()
     setOver(false)
+    if (busy) return
     const paths = Array.from(e.dataTransfer.files)
       .map((f) => window.api.pathForFile(f))
       .filter(Boolean)
@@ -152,7 +158,7 @@ export function ReferenceTab(props: Props): React.JSX.Element {
           variant="outline"
           size="sm"
           className="min-w-0 flex-1"
-          disabled={full || copying}
+          disabled={full || busy}
           title={
             full
               ? `A reel holds ${REFERENCE_LIMIT} reference videos: remove one to add another`
@@ -198,6 +204,13 @@ export function ReferenceTab(props: Props): React.JSX.Element {
               selected={r.id === selectedId}
               onSelect={() => onSelect(r.id)}
               onRemove={() => window.api.removeReference(r.id).then(onChange)}
+              onNote={(note) =>
+                workspace &&
+                onChange({
+                  ...workspace,
+                  reference: items.map((x) => (x.id === r.id ? { ...x, note } : x))
+                })
+              }
             />
           ))}
         </ul>
