@@ -18,6 +18,8 @@ type Api = {
   deleteReel: () => void
   /** read it again from disk, for when the agent has written new clips */
   reload: () => void
+  /** show a workspace the main process returned */
+  apply: (w: Workspace) => void
   /** import files dropped from Finder */
   importPaths: (paths: string[]) => void
   /** open the file picker */
@@ -29,7 +31,8 @@ type Api = {
   /** files are being copied into the reel */
   copying: boolean
   /** fetch a video from a web link and import it */
-  addLink: (link: string) => void
+  /** download a link into the footage, or as a reference video */
+  addLink: (link: string, into?: 'media' | 'reference') => void
   cancelLink: () => void
 }
 
@@ -76,8 +79,8 @@ export function useWorkspace(): Api {
   const deleteReel = useCallback(() => {
     window.api.deleteReel().then(show)
   }, [show])
-  const addLink = useCallback((link: string) => {
-    window.api.downloadLink(link)
+  const addLink = useCallback((link: string, into: 'media' | 'reference' = 'media') => {
+    window.api.downloadLink(link, into)
   }, [])
   const cancelLink = useCallback(() => {
     window.api.stopDownload()
@@ -115,6 +118,7 @@ export function useWorkspace(): Api {
     cleanup,
     deleteReel,
     reload,
+    apply: setWorkspace,
     importPaths,
     pick,
     remove,

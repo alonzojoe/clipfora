@@ -79,7 +79,9 @@ const api = {
   /** open the macOS file picker, then import what was chosen */
   pickFiles: (): Promise<Workspace> => ipcRenderer.invoke('workspace:pick'),
   /** fetch a video from a web link (yt-dlp), then import it; progress arrives through onDownload */
-  downloadLink: (link: string): Promise<void> => ipcRenderer.invoke('download:start', link),
+  /** download a video link into the reel's footage, or as a reference video */
+  downloadLink: (link: string, into: 'media' | 'reference' = 'media'): Promise<void> =>
+    ipcRenderer.invoke('download:start', link, into),
   stopDownload: (): Promise<void> => ipcRenderer.invoke('download:stop'),
   onDownload: (cb: (e: DownloadEvent) => void): (() => void) => {
     const fn = (_: unknown, e: DownloadEvent): void => cb(e)
@@ -87,6 +89,16 @@ const api = {
     return () => ipcRenderer.removeListener('download:event', fn)
   },
   removeResource: (id: string): Promise<Workspace> => ipcRenderer.invoke('workspace:remove', id),
+  /** delete a reference video after a confirm */
+  removeReference: (id: string): Promise<Workspace> => ipcRenderer.invoke('reference:remove', id),
+  /** save what to copy from a reference video */
+  setReferenceNote: (id: string, note: string): Promise<void> =>
+    ipcRenderer.invoke('reference:note', id, note),
+  /** copy dropped videos in as reference videos, up to the limit */
+  addReferences: (paths: string[]): Promise<Workspace> =>
+    ipcRenderer.invoke('reference:add', paths),
+  /** pick reference videos in a file dialog, several at once */
+  pickReferences: (): Promise<Workspace> => ipcRenderer.invoke('reference:pick'),
   setInfo: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setInfo', text),
   setPrompt: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setPrompt', text),
   /** transcribe an imported file with whisper.cpp; progress arrives through onTranscribe */

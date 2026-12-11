@@ -74,3 +74,21 @@ test('exports list newest first and only resolve inside the output folder', asyn
   expect(exportPath(list[0].id)).toBe(join(out, 'c-final-edit.mp4'))
   expect(exportPath(Buffer.from('/etc/hosts').toString('base64url'))).toBeNull()
 })
+
+test('reference videos list only videos in the reference folder, and only those resolve', async () => {
+  const { listReferences, referencePath } = await import('./clips')
+  const { openReel, reelDir } = await import('./reels')
+  const dir = join(reelDir('styled'), 'reference')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'b-style.mp4'), 'x')
+  writeFileSync(join(dir, 'a-style.mov'), 'x')
+  writeFileSync(join(dir, 'notes.txt'), 'x')
+  writeFileSync(join(dir, '.c-style.mp4'), 'x') // a copy still coming in
+  const list = listReferences('styled')
+  expect(list.map((r) => r.name)).toEqual(['a-style.mov', 'b-style.mp4'])
+  expect(list[0].url).toMatch(/^clip:\/\/reference\//)
+  expect(openReel('styled')).toBe(true)
+  expect(referencePath(list[1].id)).toBe(join(dir, 'b-style.mp4'))
+  expect(referencePath(Buffer.from(join(dir, 'notes.txt')).toString('base64url'))).toBeNull()
+  expect(referencePath(Buffer.from('/etc/hosts').toString('base64url'))).toBeNull()
+})

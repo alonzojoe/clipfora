@@ -31,6 +31,8 @@ const STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]
 type Props = {
   /** the open video or audio file, or null */
   resource: Resource | null
+  /** what the open file is, named on its track: a reference video is not footage to clip */
+  trackName?: string
   /** the playhead: only <Playhead> subscribes, so the ruler does not re-render while playing */
   clock: Clock
   duration: number
@@ -47,7 +49,8 @@ type Props = {
   onTranscribe: () => void
   onStopTranscribe: () => void
   /** hand a marked range to the clipping prompt */
-  onUseRange: (r: Range) => void
+  /** hand a marked range to the prompt; left out for a reference video, which is never cut */
+  onUseRange?: (r: Range) => void
 }
 
 /** A stretch of the open file marked on the clips track: a new clip, or a new length for the clip `clipId`. */
@@ -171,7 +174,7 @@ function TrackHeader({ name, dot }: { name: string; dot: string }): React.JSX.El
 
 /** Bottom panel: the open file on a time ruler. Click or drag the ruler to scrub. Zoom is in pixels per second, as in vfx Studio. */
 export const Timeline = memo(function Timeline(props: Props): React.JSX.Element {
-  const { resource, clock, duration, onSeek, clips, onOpenClip, captions } = props
+  const { resource, clock, duration, onSeek, clips, onOpenClip, captions, trackName } = props
   const { canTranscribe, transcribing, onTranscribe, onStopTranscribe, onUseRange } = props
   const [zoom, setZoom] = useState(ZOOM.start)
   const [range, setRange] = useState<Range | null>(null)
@@ -301,7 +304,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </span>
         )}
         <div className="flex-1" />
-        {range && (
+        {range && onUseRange && (
           <span className="flex items-center gap-1.5 text-xs">
             <span className="tabular font-mono">
               {fmtTime(range.start)} → {fmtTime(range.end)}
@@ -386,7 +389,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
           </div>
 
           <div className="flex h-11 border-subtle border-b">
-            <TrackHeader name="Source" dot="bg-brand-blue" />
+            <TrackHeader name={trackName ?? 'Source'} dot="bg-brand-blue" />
             <div className="relative" style={{ width }} onPointerDown={scrub}>
               {resource && duration > 0 ? (
                 <div

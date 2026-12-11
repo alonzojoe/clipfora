@@ -4,18 +4,32 @@ import { useState } from 'react'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import type { Download } from '@renderer/hooks/useWorkspace'
+import { cn } from '@renderer/lib/utils'
 
-type Props = { download: Download; onAdd: (link: string) => void; onCancel: () => void }
+type Props = {
+  download: Download
+  onAdd: (link: string) => void
+  onCancel: () => void
+  placeholder?: string
+  /** the line under the field */
+  hint?: string
+  className?: string
+}
 
 /** Paste a video link: the app downloads it into ~/Movies/Clipfora/downloads and imports the file. */
-export function LinkImport({ download, onAdd, onCancel }: Props): React.JSX.Element {
+export function LinkImport(props: Props): React.JSX.Element {
+  const { download, onAdd, onCancel, className } = props
+  const placeholder = props.placeholder ?? 'Or paste a Google Drive or video link'
+  const hint =
+    props.hint ??
+    'Google Drive files and folders must be shared as Anyone with the link. Only use videos you own or are allowed to clip.'
   const [link, setLink] = useState('')
   const busy = download.percent !== null
 
   if (busy) {
     const percent = Math.round(download.percent ?? 0)
     return (
-      <div className="mx-2.5 mb-2.5 flex items-center gap-2">
+      <div className={cn('mx-2.5 mb-2.5 flex items-center gap-2', className)}>
         <div
           role="progressbar"
           aria-label="Downloading the video"
@@ -45,7 +59,7 @@ export function LinkImport({ download, onAdd, onCancel }: Props): React.JSX.Elem
 
   return (
     <form
-      className="mx-2.5 mb-2.5 flex flex-col gap-1.5"
+      className={cn('mx-2.5 mb-2.5 flex flex-col gap-1.5', className)}
       onSubmit={(e) => {
         e.preventDefault()
         if (!link.trim()) return
@@ -61,7 +75,7 @@ export function LinkImport({ download, onAdd, onCancel }: Props): React.JSX.Elem
             value={link}
             onChange={(e) => setLink(e.target.value)}
             aria-label="Video link"
-            placeholder="Or paste a Google Drive or video link"
+            placeholder={placeholder}
             className="bg-surface pl-8"
           />
         </div>
@@ -74,10 +88,7 @@ export function LinkImport({ download, onAdd, onCancel }: Props): React.JSX.Elem
           {download.error}
         </p>
       ) : (
-        <p className="text-muted-foreground text-xs leading-snug">
-          Google Drive files and folders must be shared as Anyone with the link. Only use videos you
-          own or are allowed to clip.
-        </p>
+        <p className="text-muted-foreground text-xs leading-snug">{hint}</p>
       )}
     </form>
   )

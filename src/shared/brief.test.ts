@@ -65,7 +65,7 @@ test('finished clips are listed so the agent knows what exists', () => {
 })
 
 test('reference videos are listed as a style to copy', () => {
-  expect(buildBrief('', [], 'Clip it', [], ['/reel/reference/style.mp4'])).toContain(
+  expect(buildBrief('', [], 'Clip it', [], [{ path: '/reel/reference/style.mp4' }])).toContain(
     'Reference videos (copy their editing style, never their footage):\n- /reel/reference/style.mp4'
   )
 })
@@ -73,5 +73,21 @@ test('reference videos are listed as a style to copy', () => {
 test('the clip count tells the agent how many clips to make', () => {
   expect(buildBrief('', [], 'Best moments', [], [], 3)).toContain(
     'Clips to make: 3. A request for a remake, a join or its own number of clips comes first.\n\nWhat to make:\nBest moments'
+  )
+})
+
+test('each reference video is listed with its note', () => {
+  const brief = buildBrief(
+    '',
+    [],
+    'Clip it',
+    [],
+    [
+      { path: '/reel/reference/look.mp4', note: '' },
+      { path: '/reel/reference/pacing.mp4', note: 'captions only' }
+    ]
+  )
+  expect(brief).toContain(
+    '- /reel/reference/look.mp4\n- /reel/reference/pacing.mp4 (copy: captions only)'
   )
 })

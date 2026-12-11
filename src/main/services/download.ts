@@ -1,21 +1,22 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
-import type { DownloadEvent } from '../../shared/types'
+import { type DownloadEvent, REFERENCE_LIMIT } from '../../shared/types'
 import { googleDocId } from './gdoc'
 import { downloadError, progressOf, videoLink } from './link'
 import { loginShell, q, stopGroup } from './shell'
 import { currentReel, reelDir } from './reels'
-import { importFiles } from './workspace'
+import { listReferences } from './clips'
+import { getWorkspace, importFiles } from './workspace'
 
 let child: ChildProcess | null = null
 
 /**
- * Fetch a video from a link with yt-dlp, then import the file like a dropped one.
+ * Fetch a video from a link with yt-dlp, then import the file like a dropped one, or keep it as a reference video.
  * Up to 1080p, H.264 + AAC in an mp4, so the preview and ffmpeg both read it. One download at a time.
  */
-export function downloadLink(win: BrowserWindow, link: unknown): void {
+export function downloadLink(win: BrowserWindow, link: unknown, into: unknown = 'media'): void {
   const send = (e: DownloadEvent): void => {
     if (!win.isDestroyed()) win.webContents.send('download:event', e)
   }
@@ -34,15 +35,29 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
 
   // the reel the download started in, even if another reel is open by the time it finishes
   const reel = currentReel()
-  const dir = join(reelDir(reel), 'media')
+  const reference = into === 'reference'
+  // a reference download takes only what fits: a folder or playlist link stops once the reel is full
+  const room = reference ? REFERENCE_LIMIT - listReferences(reel).length : Infinity
+  if (room <= 0)
+    return send({
+      type: 'error',
+      text: `A reel holds ${REFERENCE_LIMIT} reference videos. Remove one to add another.`
+    })
+  const dir = join(reelDir(reel), reference ? 'reference' : 'media')
+  const partsDir = join(reelDir(reel), 'work', '.reference-download')
   mkdirSync(dir, { recursive: true })
   const args = [
     '--no-playlist',
+    ...(reference ? ['--max-downloads', String(room)] : []),
     '--newline',
     '--progress',
     ...['-S', 'res:1080,vcodec:h264,acodec:m4a'],
     ...['--merge-output-format', 'mp4'],
-    ...['-o', join(dir, '%(title).80B [%(id)s].%(ext)s')],
+    // a reference download writes its parts in a hidden folder and only moves the finished video in, so a stopped
+    // one never leaves a half video that would count as a reference
+    ...(reference
+      ? ['-P', `home:${dir}`, '-P', `temp:${partsDir}`, '-o', '%(title).80B [%(id)s].%(ext)s']
+      : ['-o', join(dir, '%(title).80B [%(id)s].%(ext)s')]),
     ...['--print', 'after_move:filepath'],
     '--',
     url
@@ -74,6 +89,7 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
   })
   proc.on('exit', (code, signal) => {
     if (child === proc) child = null
+    if (reference) rmSync(partsDir, { recursive: true, force: true })
     if (signal) return send({ type: 'cancelled' })
     if (code === 127)
       return send({
@@ -84,6 +100,7 @@ export function downloadLink(win: BrowserWindow, link: unknown): void {
     const got = files.filter((f) => existsSync(f))
     if (got.length === 0)
       return send({ type: 'error', text: downloadError(url, err) || 'The download failed.' })
+    if (reference) return send({ type: 'done', workspace: getWorkspace() })
     importFiles(got, reel)
       .then((workspace) => send({ type: 'done', workspace }))
       .catch((e: Error) => send({ type: 'error', text: e.message }))

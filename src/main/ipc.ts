@@ -1,13 +1,13 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
 import { chatting, sendChat, stopChat } from './services/agent'
-import { clipPath, exportPath } from './services/clips'
+import { clipPath, exportPath, referencePath } from './services/clips'
 import { downloading, downloadLink, stopDownload } from './services/download'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import type { CleanupResult, Workspace } from '../shared/types'
+import { type CleanupResult, REFERENCE_LIMIT, type Workspace } from '../shared/types'
 import { cleanReel, planCleanup, sizeText } from './services/cleanup'
 import { exporting, exportItem, stopExport } from './services/export'
-import { EXTENSIONS } from './services/media'
+import { EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
 import { createReel, currentReel, deleteReel, listReels, openReel, reelDir } from './services/reels'
@@ -21,6 +21,9 @@ import {
   importFiles,
   forgetMedia,
   importing,
+  addReferences,
+  removeReference,
+  setReferenceNote,
   removeResource,
   resourcePath,
   setText
@@ -107,9 +110,41 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     })
     return r.canceled ? getWorkspace() : importOrSay(r.filePaths)
   })
-  ipcMain.handle('download:start', (_e, link: unknown) => {
+  // reference videos, dropped or picked: a full reel says which ones it left out
+  const addReferencesOrSay = async (paths: unknown): Promise<Workspace> => {
     const w = getWin()
-    if (w) downloadLink(w, link)
+    let added: Awaited<ReturnType<typeof addReferences>>
+    try {
+      added = await addReferences(paths)
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : String(e)
+      if (w) await dialog.showMessageBox(w, { type: 'warning', message: 'Could not add', detail })
+      return getWorkspace() // what was copied before the failure shows
+    }
+    const { workspace, refused } = added
+    if (w && refused.length > 0)
+      await dialog.showMessageBox(w, {
+        type: 'info',
+        message: `A reel holds ${REFERENCE_LIMIT} reference videos`,
+        detail: `Not added: ${refused.join(', ')}. Remove one to make room.`
+      })
+    return workspace
+  }
+  ipcMain.handle('reference:note', (_e, id: unknown, note: unknown) => setReferenceNote(id, note))
+  ipcMain.handle('reference:add', (_e, paths: unknown) => addReferencesOrSay(paths))
+  ipcMain.handle('reference:pick', async () => {
+    const w = getWin()
+    if (!w) return getWorkspace()
+    const r = await dialog.showOpenDialog(w, {
+      title: 'Add reference videos',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Videos', extensions: VIDEO_EXTENSIONS }]
+    })
+    return r.canceled ? getWorkspace() : addReferencesOrSay(r.filePaths)
+  })
+  ipcMain.handle('download:start', (_e, link: unknown, into: unknown) => {
+    const w = getWin()
+    if (w) downloadLink(w, link, into)
   })
   ipcMain.handle('download:stop', () => stopDownload())
   ipcMain.handle('transcribe:start', (_e, id: unknown) => {
@@ -134,6 +169,21 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     })
     return response === 0 ? removeResource(id) : getWorkspace()
   })
+  ipcMain.handle('reference:remove', async (_e, id: unknown) => {
+    const w = getWin()
+    const path = referencePath(id)
+    if (!w || !path) return getWorkspace()
+    const { response } = await dialog.showMessageBox(w, {
+      type: 'warning',
+      buttons: ['Delete', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Delete the reference video ${basename(path)}?`,
+      detail:
+        "Its copy in the reel's reference folder is deleted, and the agent stops copying its style."
+    })
+    return response === 0 ? removeReference(id) : getWorkspace()
+  })
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
   // the reel's reference folder in Finder, where the user pastes videos whose editing style the agent copies
@@ -141,7 +191,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     shell.openPath(join(reelDir(currentReel()), 'reference')).then(() => undefined)
   )
   ipcMain.handle('resource:reveal', (_e, id: unknown) => {
-    const path = resourcePath(id) ?? clipPath(id) ?? exportPath(id)
+    const path = resourcePath(id) ?? clipPath(id) ?? exportPath(id) ?? referencePath(id)
     if (path) shell.showItemInFolder(path)
   })
   ipcMain.handle('chat:send', (_e, message: unknown, openPath: unknown, fresh: unknown) => {

@@ -13,8 +13,8 @@ import {
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
-import type { Resource, Workspace } from '../../shared/types'
-import { listClips, listExports } from './clips'
+import { REFERENCE_LIMIT, type Resource, type Workspace } from '../../shared/types'
+import { listClips, listExports, listReferences, referencePath } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
 import {
@@ -29,11 +29,18 @@ import {
 import { getReel, setReel } from './settings'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
-type Stored = { resources: StoredFile[]; info: string; prompt: string }
+/** `notes` are the reference notes, by reference video file name. */
+type Stored = {
+  resources: StoredFile[]
+  info: string
+  prompt: string
+  notes: Record<string, string>
+}
 /** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
 type StoredFile = { id: string; path: string; from?: string }
 
 const MAX_TEXT = 100_000
+const MAX_NOTE = 300
 
 /** A reel's reel.json. */
 const file = (reel: string): string => join(reelDir(reel), 'reel.json')
@@ -46,10 +53,13 @@ function read(reel: string): Stored {
         ? s.resources.filter((r) => typeof r?.id === 'string' && typeof r?.path === 'string')
         : [],
       info: typeof s.info === 'string' ? s.info : '',
-      prompt: typeof s.prompt === 'string' ? s.prompt : ''
+      prompt: typeof s.prompt === 'string' ? s.prompt : '',
+      notes: Object.fromEntries(
+        Object.entries(s.notes ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string')
+      )
     }
   } catch {
-    return { resources: [], info: '', prompt: '' }
+    return { resources: [], info: '', prompt: '', notes: {} }
   }
 }
 
@@ -82,16 +92,6 @@ function toResource(reel: string, { id, path }: StoredFile): Resource | null {
   }
 }
 
-/** Videos the user pasted into the reel's reference folder, made first in reels from before it existed. */
-function referenceFiles(reel: string): string[] {
-  const dir = join(reelDir(reel), 'reference')
-  mkdirSync(dir, { recursive: true })
-  return readdirSync(dir)
-    .filter((f) => !f.startsWith('.') && kindOf(f) === 'video')
-    .sort()
-    .map((f) => join(dir, f))
-}
-
 export function getWorkspace(): Workspace {
   const reel = currentReel()
   const s = read(reel)
@@ -100,7 +100,10 @@ export function getWorkspace(): Workspace {
     resources: s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null),
     clips: listClips(),
     exports: listExports(reel),
-    reference: referenceFiles(reel),
+    // reels from before the reference folder existed get it here
+    reference:
+      (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }),
+      listReferences(reel).map((r) => ({ ...r, note: s.notes[r.name] ?? '' }))),
     info: s.info,
     prompt: s.prompt
   }
@@ -128,6 +131,17 @@ const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} GB`
  * already in that folder (a finished link download) is remembered where it is, and a file imported before is
  * skipped. Copies that would not fit on the disk with 1 GB to spare are refused before anything is copied.
  */
+/** Refuse, before anything is copied, copies that would leave less than 1 GB free on the disk of `dir`. */
+function ensureRoom(paths: string[], dir: string): void {
+  const need = paths.reduce((n, p) => n + statSync(p).size, 0)
+  const { bavail, bsize } = statfsSync(dir)
+  if (need > bavail * bsize - SPARE) {
+    throw new Error(
+      `Not enough free space: the copy needs ${gb(need)}, and ${gb(bavail * bsize)} is free.`
+    )
+  }
+}
+
 async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
   const media = join(reelDir(reel), 'media')
   mkdirSync(media, { recursive: true })
@@ -136,13 +150,10 @@ async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
     (p): p is string => typeof p === 'string' && !known.has(p) && importable(p) && isFile(p)
   )
   const files = [...new Set(list)]
-  const need = files.filter((p) => dirname(p) !== media).reduce((n, p) => n + statSync(p).size, 0)
-  const { bavail, bsize } = statfsSync(media)
-  if (need > bavail * bsize - SPARE) {
-    throw new Error(
-      `Not enough free space: the copy needs ${gb(need)}, and ${gb(bavail * bsize)} is free.`
-    )
-  }
+  ensureRoom(
+    files.filter((p) => dirname(p) !== media),
+    media
+  )
   const added: StoredFile[] = []
   for (const p of files) {
     if (dirname(p) === media) {
@@ -246,4 +257,77 @@ export function nameAfterTopic(reel: string): string {
   }
   if (getReel() === reel) setReel(name)
   return name
+}
+
+/** Delete a reference video from the open reel. */
+export function removeReference(id: unknown): Workspace {
+  const path = referencePath(id)
+  if (path) {
+    rmSync(path, { force: true })
+    const reel = currentReel()
+    const s = read(reel)
+    const notes = { ...s.notes }
+    delete notes[basename(path)]
+    write(reel, { ...s, notes })
+  }
+  return getWorkspace()
+}
+
+/** Save what to copy from a reference video, such as "captions only"; an empty note is dropped. */
+export function setReferenceNote(id: unknown, note: unknown): void {
+  const path = referencePath(id)
+  if (!path || typeof note !== 'string') return
+  const reel = currentReel()
+  const s = read(reel)
+  const notes = { ...s.notes }
+  const text = note.slice(0, MAX_NOTE)
+  if (text.trim()) notes[basename(path)] = text
+  else delete notes[basename(path)]
+  write(reel, { ...s, notes })
+}
+
+// one add at a time: two overlapping drops would otherwise both see the same free room under the limit
+let referenceJobs: Promise<unknown> = Promise.resolve()
+
+/**
+ * Copy videos into the open reel's reference folder, up to REFERENCE_LIMIT in all. Other files are skipped and a
+ * clashing name gets a number. Returns the names refused because the reel was full.
+ */
+export function addReferences(
+  paths: unknown
+): Promise<{ workspace: Workspace; refused: string[] }> {
+  const job = referenceJobs.then(() => copyReferences(paths))
+  referenceJobs = job.catch(() => undefined)
+  return job
+}
+
+async function copyReferences(
+  paths: unknown
+): Promise<{ workspace: Workspace; refused: string[] }> {
+  const dir = join(reelDir(currentReel()), 'reference')
+  mkdirSync(dir, { recursive: true })
+  const videos = [...new Set(Array.isArray(paths) ? paths : [])].filter(
+    (p): p is string => typeof p === 'string' && kindOf(p) === 'video' && isFile(p)
+  )
+  ensureRoom(videos.slice(0, Math.max(0, REFERENCE_LIMIT - listReferences().length)), dir)
+  const refused: string[] = []
+  for (const p of videos) {
+    // counted again for each file: a link download may have landed one meanwhile
+    if (listReferences().length >= REFERENCE_LIMIT) {
+      refused.push(basename(p))
+      continue
+    }
+    for (;;) {
+      const target = join(dir, freeName(basename(p), readdirSync(dir)))
+      try {
+        await copyFile(p, target, constants.COPYFILE_EXCL)
+        break
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'EEXIST') continue // another file took the name meanwhile
+        rmSync(target, { force: true }) // never leave half a copy behind
+        throw e
+      }
+    }
+  }
+  return { workspace: getWorkspace(), refused }
 }
