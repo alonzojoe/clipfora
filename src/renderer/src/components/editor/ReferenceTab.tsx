@@ -1,6 +1,7 @@
-import { FolderOpen, X } from 'lucide-react'
+import { FolderOpen, Loader2, Upload, X } from 'lucide-react'
 import type * as React from 'react'
-import type { Clip, Workspace } from '../../../../shared/types'
+import { useState } from 'react'
+import { type Clip, REFERENCE_LIMIT, type Workspace } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { fmtSize } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
@@ -81,15 +82,85 @@ export function ReferenceTab({
   onChange
 }: Props): React.JSX.Element {
   const items = workspace?.reference ?? []
+  const full = items.length >= REFERENCE_LIMIT
+  const [over, setOver] = useState(false)
+  const [copying, setCopying] = useState(false)
+  const add = (job: Promise<Workspace>): void => {
+    setCopying(true)
+    job.then(onChange).finally(() => setCopying(false))
+  }
+  const onDrop = (e: React.DragEvent): void => {
+    e.preventDefault()
+    setOver(false)
+    const paths = Array.from(e.dataTransfer.files)
+      .map((f) => window.api.pathForFile(f))
+      .filter(Boolean)
+    if (paths.length > 0) add(window.api.addReferences(paths))
+  }
   return (
-    <div className="flex flex-col gap-2">
+    // biome-ignore lint/a11y/noStaticElementInteractions: a drop target; the Browse button does the same by keyboard
+    <div
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          setOver(true)
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false)
+      }}
+      onDrop={onDrop}
+      className={cn(
+        'flex min-h-full flex-col gap-2 rounded-lg',
+        over && 'bg-primary/5 ring-1 ring-primary'
+      )}
+    >
       <div className="flex items-center justify-between gap-2 px-1">
         <h3 className="font-medium text-xs">Reference videos</h3>
-        <span className="tabular shrink-0 text-muted-foreground text-xs">{items.length} of 5</span>
+        <span
+          className={cn(
+            'tabular shrink-0 text-xs',
+            full ? 'text-primary' : 'text-muted-foreground'
+          )}
+        >
+          {items.length} of {REFERENCE_LIMIT}
+        </span>
       </div>
       <p className="px-1 text-muted-foreground text-xs leading-snug">
         The agent copies how these are edited: captions, framing, hook title and effects. Their
         footage and sound never go in a clip.
+      </p>
+      <div className="flex items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-w-0 flex-1"
+          disabled={full || copying}
+          title={
+            full
+              ? `A reel holds ${REFERENCE_LIMIT} reference videos: remove one to add another`
+              : 'Pick one or more videos'
+          }
+          onClick={() => add(window.api.pickReferences())}
+        >
+          {copying ? <Loader2 className="animate-spin" /> : <Upload />}
+          <span className="truncate">{copying ? 'Copying…' : 'Add videos'}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-muted-foreground"
+          title="Open this reel's reference folder in Finder"
+          onClick={() => window.api.openReference()}
+        >
+          <FolderOpen />
+          Folder
+        </Button>
+      </div>
+      <p className="px-1 text-muted-foreground text-xs leading-snug">
+        {full
+          ? 'Full. Remove a video to add another.'
+          : 'Or drop videos anywhere on this tab, several at once.'}
       </p>
       {items.length > 0 ? (
         <ul className="flex flex-col gap-1">
@@ -108,16 +179,6 @@ export function ReferenceTab({
           No reference videos yet. Add a reel or short whose editing you want copied.
         </p>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="w-full justify-start text-muted-foreground"
-        title="Open this reel's reference folder in Finder"
-        onClick={() => window.api.openReference()}
-      >
-        <FolderOpen />
-        Open folder
-      </Button>
     </div>
   )
 }
