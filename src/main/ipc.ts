@@ -4,10 +4,10 @@ import { clipPath, exportPath, referencePath } from './services/clips'
 import { downloading, downloadLink, stopDownload } from './services/download'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import type { CleanupResult, Workspace } from '../shared/types'
+import { type CleanupResult, REFERENCE_LIMIT, type Workspace } from '../shared/types'
 import { cleanReel, planCleanup, sizeText } from './services/cleanup'
 import { exporting, exportItem, stopExport } from './services/export'
-import { EXTENSIONS } from './services/media'
+import { EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
 import { createReel, currentReel, deleteReel, listReels, openReel, reelDir } from './services/reels'
@@ -21,6 +21,7 @@ import {
   importFiles,
   forgetMedia,
   importing,
+  addReferences,
   removeReference,
   removeResource,
   resourcePath,
@@ -107,6 +108,29 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
       filters: [{ name: 'Video, audio and images', extensions: EXTENSIONS }]
     })
     return r.canceled ? getWorkspace() : importOrSay(r.filePaths)
+  })
+  // reference videos, dropped or picked: a full reel says which ones it left out
+  const addReferencesOrSay = async (paths: unknown): Promise<Workspace> => {
+    const { workspace, refused } = await addReferences(paths)
+    const w = getWin()
+    if (w && refused.length > 0)
+      await dialog.showMessageBox(w, {
+        type: 'info',
+        message: `A reel holds ${REFERENCE_LIMIT} reference videos`,
+        detail: `Not added: ${refused.join(', ')}. Remove one to make room.`
+      })
+    return workspace
+  }
+  ipcMain.handle('reference:add', (_e, paths: unknown) => addReferencesOrSay(paths))
+  ipcMain.handle('reference:pick', async () => {
+    const w = getWin()
+    if (!w) return getWorkspace()
+    const r = await dialog.showOpenDialog(w, {
+      title: 'Add reference videos',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Videos', extensions: VIDEO_EXTENSIONS }]
+    })
+    return r.canceled ? getWorkspace() : addReferencesOrSay(r.filePaths)
   })
   ipcMain.handle('download:start', (_e, link: unknown) => {
     const w = getWin()

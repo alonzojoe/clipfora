@@ -89,6 +89,11 @@ const api = {
   removeResource: (id: string): Promise<Workspace> => ipcRenderer.invoke('workspace:remove', id),
   /** delete a reference video after a confirm */
   removeReference: (id: string): Promise<Workspace> => ipcRenderer.invoke('reference:remove', id),
+  /** copy dropped videos in as reference videos, up to the limit */
+  addReferences: (paths: string[]): Promise<Workspace> =>
+    ipcRenderer.invoke('reference:add', paths),
+  /** pick reference videos in a file dialog, several at once */
+  pickReferences: (): Promise<Workspace> => ipcRenderer.invoke('reference:pick'),
   setInfo: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setInfo', text),
   setPrompt: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setPrompt', text),
   /** transcribe an imported file with whisper.cpp; progress arrives through onTranscribe */

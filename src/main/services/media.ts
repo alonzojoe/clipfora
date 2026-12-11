@@ -26,6 +26,7 @@ export const mimeOf = (file: string): string => typeOf(file)?.mime ?? 'applicati
 
 /** Extensions for the open dialog, without the dot. */
 export const EXTENSIONS = Object.keys(TYPES).map((e) => e.slice(1))
+export const VIDEO_EXTENSIONS = EXTENSIONS.filter((e) => TYPES[`.${e}`].kind === 'video')
 
 /** A path the app will import: absolute, a known media type, and not inside a hidden folder. */
 export const importable = (file: string): boolean =>
