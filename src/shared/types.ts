@@ -44,7 +44,7 @@ export type Workspace = {
   /** the reel's exports, newest first, shaped like clips so they open in the preview */
   exports: Clip[]
   /** videos in the reel's reference folder: editing styles for the agent to copy */
-  reference: string[]
+  reference: Clip[]
   info: string
   prompt: string
 }

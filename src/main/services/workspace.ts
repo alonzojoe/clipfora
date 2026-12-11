@@ -14,7 +14,7 @@ import {
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
 import type { Resource, Workspace } from '../../shared/types'
-import { listClips, listExports } from './clips'
+import { listClips, listExports, listReferences } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
 import {
@@ -82,16 +82,6 @@ function toResource(reel: string, { id, path }: StoredFile): Resource | null {
   }
 }
 
-/** Videos the user pasted into the reel's reference folder, made first in reels from before it existed. */
-function referenceFiles(reel: string): string[] {
-  const dir = join(reelDir(reel), 'reference')
-  mkdirSync(dir, { recursive: true })
-  return readdirSync(dir)
-    .filter((f) => !f.startsWith('.') && kindOf(f) === 'video')
-    .sort()
-    .map((f) => join(dir, f))
-}
-
 export function getWorkspace(): Workspace {
   const reel = currentReel()
   const s = read(reel)
@@ -100,7 +90,9 @@ export function getWorkspace(): Workspace {
     resources: s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null),
     clips: listClips(),
     exports: listExports(reel),
-    reference: referenceFiles(reel),
+    // reels from before the reference folder existed get it here
+    reference:
+      (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }), listReferences(reel)),
     info: s.info,
     prompt: s.prompt
   }

@@ -65,7 +65,7 @@ test('finished clips are listed so the agent knows what exists', () => {
 })
 
 test('reference videos are listed as a style to copy', () => {
-  expect(buildBrief('', [], 'Clip it', [], ['/reel/reference/style.mp4'])).toContain(
+  expect(buildBrief('', [], 'Clip it', [], [{ path: '/reel/reference/style.mp4' }])).toContain(
     'Reference videos (copy their editing style, never their footage):\n- /reel/reference/style.mp4'
   )
 })
