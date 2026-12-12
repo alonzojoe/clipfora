@@ -2,7 +2,7 @@
 
 **Reel**: one campaign's workspace, holding its footage, brief, clips, exports and reference videos.
 
-**Resource**: a file imported into a reel as footage. Clips are cut from resources.
+**Resource**: a file imported into a reel: the footage clips are cut from, or a song or image they use.
 _Avoid_: source file, media (when meaning the user's footage).
 
 **Clip**: a finished vertical video made from a reel's resources.
@@ -10,6 +10,9 @@ _Avoid_: preview, short.
 
 **Clip set**: the clips made from the same resource, watched and compared together.
 _Avoid_: batch, group.
+
+**Music layer**: the one song a reel lays under its clips, added when they are exported. The clips themselves stay without it.
+_Avoid_: soundtrack, audio track, background music.
 
 **Export**: a clip or resource rendered for posting.
 _Avoid_: output, final.
