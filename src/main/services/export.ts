@@ -20,7 +20,8 @@ import { currentReel, reelDir } from './reels'
 import { getClipCount, getFps } from './settings'
 import { notifyExport } from './notify'
 import { stopGroup } from './shell'
-import { resourcePath } from './workspace'
+import { musicFilter, songInput } from './musicPlan'
+import { getMusic, resourcePath } from './workspace'
 
 let child: ChildProcess | null = null
 let stopped = false
@@ -46,7 +47,7 @@ const lastLine = (text: string): string =>
 
 /**
  * Export the open item (an imported video or a finished clip, by id) into the reel's output folder at the chosen
- * frame rate: 1080 × 1920, filled or fitted like the preview, sound balanced to -14 LUFS. A long video with clips
+ * frame rate: 1080 × 1920, filled or fitted like the preview, the reel's music layer mixed in, sound balanced to -14 LUFS. A long video with clips
  * cut from it exports its newest clips instead, as many as the Clips switch says, one after another. Each file is
  * written to a hidden part file and renamed when complete, so output/ never holds half a video. One export at a time.
  */
@@ -115,9 +116,16 @@ async function render(
   })
   if (stopped) return fail({ type: 'cancelled' })
   if (!info) return fail({ type: 'error', text: `Could not read ${basename(path)}.` })
+  const layer = getMusic(reel)
+  const mix = layer &&
+    info.duration > 0 && {
+      song: songInput(layer.song, layer.music),
+      filter: musicFilter(layer.music, { seconds: info.duration, audio: info.audio }, true)
+    }
+  const audio = info.audio || !!mix
   let loudness: Loudness | null = null
-  if (info.audio) {
-    const m = await run(command(ffmpegBin(), measureArgs(path)))
+  if (audio) {
+    const m = await run(command(ffmpegBin(), measureArgs(path, mix || undefined)))
     if (stopped || m.signal) return fail({ type: 'cancelled' })
     loudness = parseLoudness(m.stderr)
   }
@@ -132,8 +140,9 @@ async function render(
         output: part,
         fill: fill !== false,
         fps,
-        audio: info.audio,
-        loudness
+        audio,
+        loudness,
+        mix: mix || undefined
       })
     ),
     (text) => {

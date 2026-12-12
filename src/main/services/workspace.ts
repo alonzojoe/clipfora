@@ -121,10 +121,7 @@ export function getWorkspace(): Workspace {
     reference:
       (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }),
       listReferences(reel).map((r) => ({ ...r, note: s.notes[r.name] ?? '' }))),
-    // only while its song is still in the reel
-    music: resources.some((r) => r.id === s.music?.id && r.kind === 'audio' && !r.missing)
-      ? s.music
-      : null,
+    music: getMusic(reel)?.music ?? null,
     info: s.info,
     prompt: s.prompt
   }
@@ -226,6 +223,13 @@ export function removeResource(id: unknown): Workspace {
 export function setText(key: 'info' | 'prompt', text: unknown): void {
   const reel = currentReel()
   if (typeof text === 'string') write(reel, { ...read(reel), [key]: text.slice(0, MAX_TEXT) })
+}
+
+/** The reel's music layer and the path of its song, or null without one or once the song is gone from the reel. */
+export function getMusic(reel = currentReel()): { music: Music; song: string } | null {
+  const { music, resources } = read(reel)
+  const song = resources.find((r) => r.id === music?.id)?.path
+  return music && song && kindOf(song) === 'audio' && isFile(song) ? { music, song } : null
 }
 
 /** Save the reel's music layer, or null for none. */
