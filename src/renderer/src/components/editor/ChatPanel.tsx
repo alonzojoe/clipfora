@@ -131,7 +131,8 @@ export const ChatPanel = memo(function ChatPanel({
       prompt,
       workspace?.clips,
       workspace?.reference,
-      clipCount
+      clipCount,
+      workspace?.music?.id
     )
     window.api.copyText(brief).then(() => setCopied(true))
   }

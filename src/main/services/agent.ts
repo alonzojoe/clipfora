@@ -96,7 +96,7 @@ export function sendChat(
     send({ id, type: 'done', ok: false })
     return id
   }
-  const { reel, info, resources, clips, reference } = getWorkspace()
+  const { reel, info, resources, clips, reference, music } = getWorkspace()
   // the reel's clips before the run, by their place in the reel and size: a new file, or a remake that changed one,
   // is what the run made. Places, not paths, since the reel may be renamed after its topic when the run ends.
   const clipsBefore = new Map(listClips(reel).map((c) => [relative(reelDir(reel), c.path), c.size]))
@@ -105,7 +105,7 @@ export function sendChat(
   const open =
     typeof openPath === 'string' && openPath ? `\n\nOpen in the preview right now: ${openPath}` : ''
   // the agent runs in ~/Movies/Clipfora, where its guide and skills are; this is where it writes
-  const prompt = `Reel folder: reels/${reel}\n\n${buildBrief(info, resources, message, clips, reference, getClipCount())}${open}`
+  const prompt = `Reel folder: reels/${reel}\n\n${buildBrief(info, resources, message, clips, reference, getClipCount(), music?.id)}${open}`
   const args = [
     'claude -p',
     q(prompt),
