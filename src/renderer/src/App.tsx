@@ -20,12 +20,12 @@ import { useWorkspace } from '@renderer/hooks/useWorkspace'
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
   const { fps, setFps } = useFps()
-  const { count: clipCount, setCount: setClipCount } = useClipCount()
   const [fill, setFill] = useState(true)
   // what the last Clean up reel freed, shown on the export's done line until it closes
   const [freed, setFreed] = useState<number | null>(null)
   const resources = ws.workspace?.resources ?? []
   const reel = ws.workspace?.reel ?? ''
+  const { count: clipCount, setCount: setClipCount } = useClipCount(reel)
   // the open item is saved per reel, so the preview comes back after the app closes or crashes
   const [picked, setPicked] = useState<{ reel: string; id: string | null }>({ reel: '', id: null })
   const selectedId =
