@@ -65,6 +65,11 @@ export default function App(): React.JSX.Element {
   // a reference video is a style to copy, never footage: it gets no range to cut and is not the agent's open video
   const isReference = ws.workspace?.reference.some((r) => r.id === selectedId) ?? false
 
+  // open the clip before or after the open one; from the long video, the last or the first
+  const at = set.findIndex((c) => c.id === selected?.id)
+  const prevId = (at === -1 ? set.at(-1) : set[at - 1])?.id
+  const nextId = set[at + 1]?.id
+
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
   const transcript = useTranscript(playable, ws.reload)
   const exporter = useExport(ws.reload)
@@ -96,10 +101,18 @@ export default function App(): React.JSX.Element {
     [setSelectedId]
   )
 
-  // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), unless typing
+  // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), [ / ] = previous / next clip,
+  // unless typing
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target
+      const typing = t instanceof Element && t.closest('input, textarea, select, [contenteditable]')
+      // before the button check below: a clip just clicked in the rail keeps the focus
+      if ((e.key === '[' || e.key === ']') && !typing && !e.metaKey && !e.ctrlKey) {
+        const id = e.key === '[' ? prevId : nextId
+        if (id) setSelectedId(id)
+        return
+      }
       if (
         t instanceof Element &&
         t.closest('input, textarea, select, button, [contenteditable], [role=slider]')
@@ -118,7 +131,7 @@ export default function App(): React.JSX.Element {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [clock, duration, seek, toggle, fps])
+  }, [clock, duration, seek, toggle, fps, prevId, nextId, setSelectedId])
 
   return (
     <TooltipProvider delayDuration={300}>
