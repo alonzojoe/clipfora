@@ -13,12 +13,13 @@ import {
   parseLoudness,
   progressPercent
 } from './exportPlan'
+import { command, probe, type Run, runCommand } from './ffmpeg'
 import { ffmpegBin } from './home'
 import { kindOf } from './media'
 import { currentReel, reelDir } from './reels'
 import { getClipCount, getFps } from './settings'
 import { notifyExport } from './notify'
-import { loginShell, q, stopGroup } from './shell'
+import { stopGroup } from './shell'
 import { resourcePath } from './workspace'
 
 let child: ChildProcess | null = null
@@ -26,29 +27,15 @@ let stopped = false
 /** an export run, across all its outputs: child is null between them */
 let running = false
 
-type Run = { code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }
-
-/** Run one command in its own process group, so Stop ends it whole. `onOut` sees stdout as it arrives. */
-function run(cmd: string, onOut?: (chunk: string) => void): Promise<Run> {
-  return new Promise((resolve) => {
-    const p = loginShell(cmd, { detached: true })
-    child = p
-    let stdout = ''
-    let stderr = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      const text = b.toString()
-      stdout = (stdout + text).slice(-20_000)
-      onOut?.(text)
-    })
-    p.stderr?.on('data', (b: Buffer) => {
-      stderr = (stderr + b.toString()).slice(-20_000)
-    })
-    p.on('error', (e) => resolve({ code: 1, signal: null, stdout, stderr: e.message }))
-    p.on('exit', (code, signal) => resolve({ code, signal, stdout, stderr }))
-  })
-}
-
-const command = (bin: string, args: string[]): string => [bin, ...args].map(q).join(' ')
+/** Run one command as the export's current job, so Stop ends it. */
+const run = (cmd: string, onOut?: (chunk: string) => void): Promise<Run> =>
+  runCommand(
+    cmd,
+    (p) => {
+      child = p
+    },
+    onOut
+  )
 
 const lastLine = (text: string): string =>
   text
@@ -56,33 +43,6 @@ const lastLine = (text: string): string =>
     .map((l) => l.trim())
     .filter(Boolean)
     .at(-1) ?? ''
-
-/** The file's length in seconds and whether it has sound. */
-async function probe(path: string): Promise<{ duration: number; audio: boolean } | null> {
-  const r = await run(
-    command('ffprobe', [
-      '-v',
-      'error',
-      '-show_entries',
-      'format=duration:stream=codec_type',
-      '-of',
-      'json',
-      path
-    ])
-  )
-  try {
-    const j = JSON.parse(r.stdout) as {
-      format?: { duration?: string }
-      streams?: { codec_type?: string }[]
-    }
-    return {
-      duration: Number(j.format?.duration) || 0,
-      audio: (j.streams ?? []).some((s) => s.codec_type === 'audio')
-    }
-  } catch {
-    return null
-  }
-}
 
 /**
  * Export the open item (an imported video or a finished clip, by id) into the reel's output folder at the chosen
@@ -150,7 +110,9 @@ async function render(
   }
 
   send({ type: 'progress', stage: 'loudness', percent: 0, item, items })
-  const info = await probe(path)
+  const info = await probe(path, (p) => {
+    child = p
+  })
   if (stopped) return fail({ type: 'cancelled' })
   if (!info) return fail({ type: 'error', text: `Could not read ${basename(path)}.` })
   let loudness: Loudness | null = null
