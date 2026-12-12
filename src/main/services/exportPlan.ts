@@ -15,15 +15,24 @@ export const videoFilter = (fill: boolean, fps: Fps): string =>
       : 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black'
   },fps=${fps},setsar=1`
 
-/** The first pass: measure the audio's loudness. ffmpeg prints a JSON block on stderr. */
-export const measureArgs = (input: string): string[] => [
+/** A music layer to mix in: the song's input arguments, and the filter graph ending in [out]. */
+export type Mix = { song: string[]; filter: string }
+
+/** The first pass: measure the loudness of what will be heard. ffmpeg prints a JSON block on stderr. */
+export const measureArgs = (input: string, mix?: Mix): string[] => [
   '-hide_banner',
   '-nostats',
   '-i',
   input,
-  '-vn',
-  '-af',
-  `loudnorm=${TARGET}:print_format=json`,
+  ...(mix
+    ? [
+        ...mix.song,
+        '-filter_complex',
+        `${mix.filter};[out]loudnorm=${TARGET}:print_format=json[a]`,
+        '-map',
+        '[a]'
+      ]
+    : ['-vn', '-af', `loudnorm=${TARGET}:print_format=json`]),
   '-f',
   'null',
   '-'
@@ -57,19 +66,30 @@ type Encode = {
   fps: Fps
   audio: boolean
   loudness: Loudness | null
+  mix?: Mix
 }
 
 /** The second pass: the finished 9:16 file, H.264 CRF 20, stripped of metadata, with progress lines on stdout. */
-export function encodeArgs({ input, output, fill, fps, audio, loudness }: Encode): string[] {
+export function encodeArgs(encode: Encode): string[] {
+  const { input, output, fill, fps, audio, loudness, mix } = encode
+  const balance = loudness
+    ? `loudnorm=${TARGET}:measured_I=${loudness.i}:measured_TP=${loudness.tp}:measured_LRA=${loudness.lra}:measured_thresh=${loudness.thresh}:offset=${loudness.offset}:linear=true`
+    : null
   const sound = !audio
     ? ['-an']
     : [
-        ...(loudness
+        ...(mix
           ? [
-              '-af',
-              `loudnorm=${TARGET}:measured_I=${loudness.i}:measured_TP=${loudness.tp}:measured_LRA=${loudness.lra}:measured_thresh=${loudness.thresh}:offset=${loudness.offset}:linear=true`
+              '-filter_complex',
+              `${mix.filter};[out]${balance ?? 'anull'}[a]`,
+              '-map',
+              '0:v:0',
+              '-map',
+              '[a]'
             ]
-          : []),
+          : balance
+            ? ['-af', balance]
+            : []),
         '-c:a',
         'aac',
         '-b:a',
@@ -81,6 +101,7 @@ export function encodeArgs({ input, output, fill, fps, audio, loudness }: Encode
     '-y',
     '-i',
     input,
+    ...(mix?.song ?? []),
     '-vf',
     videoFilter(fill, fps),
     '-c:v',
