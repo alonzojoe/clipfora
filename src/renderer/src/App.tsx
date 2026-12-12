@@ -4,6 +4,7 @@ import type { Clip, Resource } from '../../shared/types'
 import { useCallback, useEffect, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { ClipRail } from '@renderer/components/editor/ClipRail'
+import { MusicRow } from '@renderer/components/editor/MusicRow'
 import { Preview } from '@renderer/components/editor/Preview'
 import { ResourceBin } from '@renderer/components/editor/ResourceBin'
 import { type Range, Timeline } from '@renderer/components/editor/Timeline'
@@ -13,6 +14,7 @@ import { ExportBar } from '@renderer/components/editor/ExportBar'
 import { useExport } from '@renderer/hooks/useExport'
 import { useFps } from '@renderer/hooks/useFps'
 import { useClipCount } from '@renderer/hooks/useClipCount'
+import { useMusic } from '@renderer/hooks/useMusic'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
@@ -76,6 +78,12 @@ export default function App(): React.JSX.Element {
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
   const transcript = useTranscript(playable, ws.reload)
   const exporter = useExport(ws.reload)
+
+  // the music layer is heard on what Export would add it to: a clip, or a video with no clips cut from it yet
+  const isExport = ws.workspace?.exports.some((e) => e.id === selectedId) ?? false
+  const scored = playable?.kind === 'video' && !isExport && !isReference && cuts.length === 0
+  const music = ws.workspace?.music ?? null
+  const musicState = useMusic(video, scored ? playable : null, music)
 
   const playingAll = playAllId !== null && playAllId === selected?.id
   const playClip = (id: string): void => {
@@ -253,6 +261,13 @@ export default function App(): React.JSX.Element {
           onTranscribe={transcript.start}
           onStopTranscribe={transcript.stop}
           onUseRange={isReference ? undefined : rangeToPrompt}
+        />
+        <MusicRow
+          music={music}
+          songs={resources.filter((r) => r.kind === 'audio' && !r.missing)}
+          state={musicState}
+          onChange={ws.setMusic}
+          onAdd={ws.pickSong}
         />
       </div>
     </TooltipProvider>
