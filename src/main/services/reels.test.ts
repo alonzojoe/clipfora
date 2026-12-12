@@ -68,3 +68,11 @@ test('deleting a reel removes its folder and the next newest opens', async () =>
   expect(existsSync(reelDir(keep))).toBe(true)
   expect(currentReel()).not.toBe(gone)
 })
+
+test('a new reel starts with one clip to make', async () => {
+  const { createReel } = await import('./reels')
+  const { getClipCount, setClipCount } = await import('./settings')
+  setClipCount(4)
+  createReel()
+  expect(getClipCount()).toBe(1)
+})

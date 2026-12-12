@@ -1,7 +1,9 @@
 import type * as React from 'react'
+import { clipSet } from '../../shared/clipSet'
 import type { Clip, Resource } from '../../shared/types'
 import { useCallback, useEffect, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
+import { ClipRail } from '@renderer/components/editor/ClipRail'
 import { Preview } from '@renderer/components/editor/Preview'
 import { ResourceBin } from '@renderer/components/editor/ResourceBin'
 import { type Range, Timeline } from '@renderer/components/editor/Timeline'
@@ -18,18 +20,21 @@ import { useWorkspace } from '@renderer/hooks/useWorkspace'
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
   const { fps, setFps } = useFps()
-  const { count: clipCount, setCount: setClipCount } = useClipCount()
   const [fill, setFill] = useState(true)
   // what the last Clean up reel freed, shown on the export's done line until it closes
   const [freed, setFreed] = useState<number | null>(null)
   const resources = ws.workspace?.resources ?? []
   const reel = ws.workspace?.reel ?? ''
+  const { count: clipCount, setCount: setClipCount } = useClipCount(reel)
   // the open item is saved per reel, so the preview comes back after the app closes or crashes
   const [picked, setPicked] = useState<{ reel: string; id: string | null }>({ reel: '', id: null })
   const selectedId =
     picked.reel === reel ? picked.id : reel ? localStorage.getItem(`clipfora:open:${reel}`) : null
+  // Play all: the clip it has reached. Opening anything else ends it.
+  const [playAllId, setPlayAllId] = useState<string | null>(null)
   const setSelectedId = useCallback(
     (id: string | null): void => {
+      setPlayAllId(null)
       setPicked({ reel, id })
       if (reel && id) localStorage.setItem(`clipfora:open:${reel}`, id)
     },
@@ -57,13 +62,44 @@ export default function App(): React.JSX.Element {
   const selected = asResource ?? resources.find((r) => r.id === selectedId) ?? resources[0] ?? null
   // on the timeline of a source: the clips that were cut from it
   const cuts = clip || !selected ? [] : clips.filter((c) => c.source === selected.path)
+  // the clips to watch together with the open video, in the rail beside the preview
+  const set = clipSet(selected?.path ?? null, clips, ws.workspace?.exports ?? [])
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
   // a reference video is a style to copy, never footage: it gets no range to cut and is not the agent's open video
   const isReference = ws.workspace?.reference.some((r) => r.id === selectedId) ?? false
 
+  // open the clip before or after the open one; from the long video, the last or the first
+  const at = set.findIndex((c) => c.id === selected?.id)
+  const prevId = (at === -1 ? set.at(-1) : set[at - 1])?.id
+  const nextId = set[at + 1]?.id
+
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
   const transcript = useTranscript(playable, ws.reload)
   const exporter = useExport(ws.reload)
+
+  const playingAll = playAllId !== null && playAllId === selected?.id
+  const playClip = (id: string): void => {
+    setSelectedId(id)
+    setPlayAllId(id)
+  }
+  const onPlayAll = (): void => {
+    if (playingAll) {
+      setPlayAllId(null)
+      if (playing) toggle()
+      return
+    }
+    playClip(set[0].id)
+    // already open, so it does not load again and start by itself
+    if (at === 0) {
+      seek(0)
+      if (!playing) toggle()
+    }
+  }
+  const onEnded = (): void => {
+    if (!playingAll) return
+    if (nextId) playClip(nextId)
+    else setPlayAllId(null)
+  }
 
   // a range marked on the timeline becomes an instruction in the prompt box, for the user to check and send
   const rangeToPrompt = (r: Range): void => {
@@ -92,10 +128,18 @@ export default function App(): React.JSX.Element {
     [setSelectedId]
   )
 
-  // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), unless typing
+  // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), [ / ] = previous / next clip,
+  // unless typing
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target
+      const typing = t instanceof Element && t.closest('input, textarea, select, [contenteditable]')
+      // before the button check below: a clip just clicked in the rail keeps the focus
+      if ((e.key === '[' || e.key === ']') && !typing && !e.metaKey && !e.ctrlKey) {
+        const id = e.key === '[' ? prevId : nextId
+        if (id) setSelectedId(id)
+        return
+      }
       if (
         t instanceof Element &&
         t.closest('input, textarea, select, button, [contenteditable], [role=slider]')
@@ -114,7 +158,7 @@ export default function App(): React.JSX.Element {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [clock, duration, seek, toggle, fps])
+  }, [clock, duration, seek, toggle, fps, prevId, nextId, setSelectedId])
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -173,9 +217,20 @@ export default function App(): React.JSX.Element {
             duration={duration}
             onSeek={seek}
             onToggle={toggle}
+            autoPlay={playingAll}
+            onEnded={onEnded}
             fill={fill}
             onFill={setFill}
           />
+          {set.length > 1 && (
+            <ClipRail
+              clips={set}
+              openId={selected?.id ?? null}
+              onOpen={setSelectedId}
+              playingAll={playingAll}
+              onPlayAll={onPlayAll}
+            />
+          )}
           <ChatPanel
             workspace={ws.workspace}
             openPath={isReference ? null : (selected?.path ?? null)}

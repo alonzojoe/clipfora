@@ -68,7 +68,7 @@ export function TitleBar(props: Props): React.JSX.Element {
         title="Delete every video in this reel to free space: sources, AI clips, exports and references. The brief stays. Asks first."
       >
         <Eraser />
-        Clean up
+        <span className="sr-only xl:not-sr-only">Clean up</span>
       </Button>
       <Button
         variant="ghost"
@@ -78,10 +78,10 @@ export function TitleBar(props: Props): React.JSX.Element {
         title="Delete this reel's whole folder: its videos, brief and prompt. Asks first."
       >
         <Trash2 />
-        Delete reel
+        <span className="sr-only xl:not-sr-only">Delete reel</span>
       </Button>
       <div className="flex-1" />
-      <span className="rounded-full border border-input px-2 py-0.5 text-muted-foreground text-xs">
+      <span className="hidden shrink-0 rounded-full border border-input px-2 py-0.5 text-muted-foreground text-xs xl:inline">
         9:16 · 1080 × 1920
       </span>
       <ThemeSwitch />
