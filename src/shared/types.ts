@@ -59,6 +59,8 @@ export type Workspace = {
   exports: Clip[]
   /** videos in the reel's reference folder: editing styles for the agent to copy */
   reference: Reference[]
+  /** the song under the reel's clips, or null */
+  music: Music | null
   info: string
   prompt: string
 }
