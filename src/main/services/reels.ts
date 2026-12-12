@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } f
 import { join } from 'node:path'
 import type { ReelSummary } from '../../shared/types'
 import { clipforaDir } from './home'
-import { getReel, setReel } from './settings'
+import { getReel, setClipCount, setReel } from './settings'
 
 /** The folders every reel has. */
 export const REEL_FOLDERS = [
@@ -77,7 +77,7 @@ export function listReels(): ReelSummary[] {
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
-/** Make the next new-reel folder with its sub-folders and an empty reel.json, and open it. */
+/** Make the next new-reel folder with its sub-folders and an empty reel.json, and open it with one clip to make. */
 export function createReel(): string {
   const name = nextReelName(names())
   for (const sub of REEL_FOLDERS) mkdirSync(join(reelDir(name), sub), { recursive: true })
@@ -86,6 +86,7 @@ export function createReel(): string {
     `${JSON.stringify({ resources: [], info: '', prompt: '' }, null, 2)}\n`
   )
   setReel(name)
+  setClipCount(1)
   return name
 }
 
