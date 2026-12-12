@@ -1,7 +1,9 @@
 import type * as React from 'react'
+import { clipSet } from '../../shared/clipSet'
 import type { Clip, Resource } from '../../shared/types'
 import { useCallback, useEffect, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
+import { ClipRail } from '@renderer/components/editor/ClipRail'
 import { Preview } from '@renderer/components/editor/Preview'
 import { ResourceBin } from '@renderer/components/editor/ResourceBin'
 import { type Range, Timeline } from '@renderer/components/editor/Timeline'
@@ -57,6 +59,8 @@ export default function App(): React.JSX.Element {
   const selected = asResource ?? resources.find((r) => r.id === selectedId) ?? resources[0] ?? null
   // on the timeline of a source: the clips that were cut from it
   const cuts = clip || !selected ? [] : clips.filter((c) => c.source === selected.path)
+  // the clips to watch together with the open video, in the rail beside the preview
+  const set = clipSet(selected?.path ?? null, clips, ws.workspace?.exports ?? [])
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
   // a reference video is a style to copy, never footage: it gets no range to cut and is not the agent's open video
   const isReference = ws.workspace?.reference.some((r) => r.id === selectedId) ?? false
@@ -176,6 +180,9 @@ export default function App(): React.JSX.Element {
             fill={fill}
             onFill={setFill}
           />
+          {set.length > 1 && (
+            <ClipRail clips={set} openId={selected?.id ?? null} onOpen={setSelectedId} />
+          )}
           <ChatPanel
             workspace={ws.workspace}
             openPath={isReference ? null : (selected?.path ?? null)}
