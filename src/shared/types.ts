@@ -36,6 +36,20 @@ export type Clip = {
   url: string
 }
 
+/** The reel's music layer: one imported song under its clips, heard in the preview and mixed in by Export. */
+export type Music = {
+  /** the song, an imported audio file */
+  id: string
+  /** 0 to 1 */
+  volume: number
+  /** where in the song the clip starts, in seconds */
+  start: number
+  /** turn the song down while the clip has sound */
+  duck: boolean
+  /** fade the song out at the end of the clip */
+  fade: boolean
+}
+
 /** Everything the editor shows for the open reel: its name, imported files, finished clips, campaign info and prompt draft. */
 export type Workspace = {
   reel: string
