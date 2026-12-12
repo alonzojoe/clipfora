@@ -1,6 +1,6 @@
 # 0005 · Preview a clip set
 
-Status: planned · 2026-12-12
+Status: built · 2026-12-12
 
 The Clips switch makes up to five clips from one long video, but they can only be opened one at a time from the Clips tab. A **clip rail** beside the preview shows the whole clip set, so the clips can be watched in turn and compared before exporting.
 
@@ -15,6 +15,7 @@ The Clips switch makes up to five clips from one long video, but they can only b
 | R5  | `[` and `]` open the previous and next clip, unless the user is typing.                                                                                              |
 | R6  | With no clip set, and for reference videos, images and audio, the rail is hidden.                                                                                    |
 | R7  | The preview frame keeps its 9:16 shape and shrinks to fit beside the rail on a narrow window.                                                                        |
+| R8  | A new reel starts with the Clips switch at 1.                                                                                                                        |
 
 ## Decisions
 
