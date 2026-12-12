@@ -50,6 +50,9 @@ export type Music = {
   fade: boolean
 }
 
+/** How a song starts out: quiet, under the voice. */
+export const DEFAULT_MUSIC: Omit<Music, 'id'> = { volume: 0.3, start: 0, duck: true, fade: true }
+
 /** Everything the editor shows for the open reel: its name, imported files, finished clips, campaign info and prompt draft. */
 export type Workspace = {
   reel: string

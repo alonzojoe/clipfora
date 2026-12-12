@@ -225,6 +225,10 @@ export function setText(key: 'info' | 'prompt', text: unknown): void {
   if (typeof text === 'string') write(reel, { ...read(reel), [key]: text.slice(0, MAX_TEXT) })
 }
 
+/** The id of the imported file that came from `path` on the user's disk, or is at it, or null. */
+export const importedId = (path: string): string | null =>
+  read(currentReel()).resources.find((r) => r.from === path || r.path === path)?.id ?? null
+
 /** The reel's music layer and the path of its song, or null without one or once the song is gone from the reel. */
 export function getMusic(reel = currentReel()): { music: Music; song: string } | null {
   const { music, resources } = read(reel)

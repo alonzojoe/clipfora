@@ -4,10 +4,11 @@ import { clipPath, exportPath, referencePath } from './services/clips'
 import { downloading, downloadLink, stopDownload } from './services/download'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { type CleanupResult, REFERENCE_LIMIT, type Workspace } from '../shared/types'
+import { type CleanupResult, DEFAULT_MUSIC, REFERENCE_LIMIT, type Workspace } from '../shared/types'
 import { cleanReel, planCleanup, sizeText } from './services/cleanup'
 import { exporting, exportItem, stopExport } from './services/export'
-import { EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
+import { AUDIO_EXTENSIONS, EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
+import { previewMusic } from './services/music'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
 import { createReel, currentReel, deleteReel, listReels, openReel, reelDir } from './services/reels'
@@ -24,6 +25,8 @@ import {
   addReferences,
   removeReference,
   setReferenceNote,
+  setMusic,
+  importedId,
   removeResource,
   resourcePath,
   setText
@@ -183,6 +186,26 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
         "Its copy in the reel's reference folder is deleted, and the agent stops copying its style."
     })
     return response === 0 ? removeReference(id) : getWorkspace()
+  })
+  // the reel's music layer: the window shows its own change at once, this saves it
+  ipcMain.handle('music:set', (_e, music: unknown) => setMusic(music))
+  ipcMain.handle('music:preview', (_e, id: unknown) => previewMusic(id))
+  // pick a song in a file dialog, import it like any other file, and lay it under the reel's clips
+  ipcMain.handle('music:pick', async () => {
+    const w = getWin()
+    if (!w) return getWorkspace()
+    const r = await dialog.showOpenDialog(w, {
+      title: 'Add a song',
+      properties: ['openFile'],
+      filters: [{ name: 'Audio', extensions: AUDIO_EXTENSIONS }]
+    })
+    if (r.canceled) return getWorkspace()
+    const before = getWorkspace()
+    const after = await importOrSay(r.filePaths)
+    if (after.reel !== before.reel) return after
+    const id = importedId(r.filePaths[0])
+    if (id) setMusic({ ...(before.music ?? DEFAULT_MUSIC), id, start: 0 })
+    return getWorkspace()
   })
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
