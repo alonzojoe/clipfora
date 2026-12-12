@@ -12,6 +12,7 @@ import type {
   ThemeSource,
   ThemeState,
   TranscribeEvent,
+  Music,
   Workspace
 } from '../shared/types'
 
@@ -99,6 +100,12 @@ const api = {
     ipcRenderer.invoke('reference:add', paths),
   /** pick reference videos in a file dialog, several at once */
   pickReferences: (): Promise<Workspace> => ipcRenderer.invoke('reference:pick'),
+  /** save the reel's music layer, or null for none */
+  setMusic: (music: Music | null): Promise<void> => ipcRenderer.invoke('music:set', music),
+  /** pick a song in a file dialog and make it the music layer */
+  pickSong: (): Promise<Workspace> => ipcRenderer.invoke('music:pick'),
+  /** the music layer rendered for one clip or video, as a link to play beside it; null when there is none */
+  previewMusic: (id: string): Promise<string | null> => ipcRenderer.invoke('music:preview', id),
   setInfo: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setInfo', text),
   setPrompt: (text: string): Promise<void> => ipcRenderer.invoke('workspace:setPrompt', text),
   /** transcribe an imported file with whisper.cpp; progress arrives through onTranscribe */

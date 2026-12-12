@@ -13,42 +13,30 @@ import {
   parseLoudness,
   progressPercent
 } from './exportPlan'
+import { command, probe, type Run, runCommand } from './ffmpeg'
 import { ffmpegBin } from './home'
 import { kindOf } from './media'
 import { currentReel, reelDir } from './reels'
 import { getClipCount, getFps } from './settings'
 import { notifyExport } from './notify'
-import { loginShell, q, stopGroup } from './shell'
-import { resourcePath } from './workspace'
+import { stopGroup } from './shell'
+import { musicFilter, songInput } from './musicPlan'
+import { getMusic, resourcePath } from './workspace'
 
 let child: ChildProcess | null = null
 let stopped = false
 /** an export run, across all its outputs: child is null between them */
 let running = false
 
-type Run = { code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }
-
-/** Run one command in its own process group, so Stop ends it whole. `onOut` sees stdout as it arrives. */
-function run(cmd: string, onOut?: (chunk: string) => void): Promise<Run> {
-  return new Promise((resolve) => {
-    const p = loginShell(cmd, { detached: true })
-    child = p
-    let stdout = ''
-    let stderr = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      const text = b.toString()
-      stdout = (stdout + text).slice(-20_000)
-      onOut?.(text)
-    })
-    p.stderr?.on('data', (b: Buffer) => {
-      stderr = (stderr + b.toString()).slice(-20_000)
-    })
-    p.on('error', (e) => resolve({ code: 1, signal: null, stdout, stderr: e.message }))
-    p.on('exit', (code, signal) => resolve({ code, signal, stdout, stderr }))
-  })
-}
-
-const command = (bin: string, args: string[]): string => [bin, ...args].map(q).join(' ')
+/** Run one command as the export's current job, so Stop ends it. */
+const run = (cmd: string, onOut?: (chunk: string) => void): Promise<Run> =>
+  runCommand(
+    cmd,
+    (p) => {
+      child = p
+    },
+    onOut
+  )
 
 const lastLine = (text: string): string =>
   text
@@ -57,36 +45,9 @@ const lastLine = (text: string): string =>
     .filter(Boolean)
     .at(-1) ?? ''
 
-/** The file's length in seconds and whether it has sound. */
-async function probe(path: string): Promise<{ duration: number; audio: boolean } | null> {
-  const r = await run(
-    command('ffprobe', [
-      '-v',
-      'error',
-      '-show_entries',
-      'format=duration:stream=codec_type',
-      '-of',
-      'json',
-      path
-    ])
-  )
-  try {
-    const j = JSON.parse(r.stdout) as {
-      format?: { duration?: string }
-      streams?: { codec_type?: string }[]
-    }
-    return {
-      duration: Number(j.format?.duration) || 0,
-      audio: (j.streams ?? []).some((s) => s.codec_type === 'audio')
-    }
-  } catch {
-    return null
-  }
-}
-
 /**
  * Export the open item (an imported video or a finished clip, by id) into the reel's output folder at the chosen
- * frame rate: 1080 × 1920, filled or fitted like the preview, sound balanced to -14 LUFS. A long video with clips
+ * frame rate: 1080 × 1920, filled or fitted like the preview, the reel's music layer mixed in, sound balanced to -14 LUFS. A long video with clips
  * cut from it exports its newest clips instead, as many as the Clips switch says, one after another. Each file is
  * written to a hidden part file and renamed when complete, so output/ never holds half a video. One export at a time.
  */
@@ -150,12 +111,21 @@ async function render(
   }
 
   send({ type: 'progress', stage: 'loudness', percent: 0, item, items })
-  const info = await probe(path)
+  const info = await probe(path, (p) => {
+    child = p
+  })
   if (stopped) return fail({ type: 'cancelled' })
   if (!info) return fail({ type: 'error', text: `Could not read ${basename(path)}.` })
+  const layer = getMusic(reel)
+  const mix = layer &&
+    info.duration > 0 && {
+      song: songInput(layer.song, layer.music),
+      filter: musicFilter(layer.music, { seconds: info.duration, audio: info.audio }, true)
+    }
+  const audio = info.audio || !!mix
   let loudness: Loudness | null = null
-  if (info.audio) {
-    const m = await run(command(ffmpegBin(), measureArgs(path)))
+  if (audio) {
+    const m = await run(command(ffmpegBin(), measureArgs(path, mix || undefined)))
     if (stopped || m.signal) return fail({ type: 'cancelled' })
     loudness = parseLoudness(m.stderr)
   }
@@ -170,8 +140,9 @@ async function render(
         output: part,
         fill: fill !== false,
         fps,
-        audio: info.audio,
-        loudness
+        audio,
+        loudness,
+        mix: mix || undefined
       })
     ),
     (text) => {

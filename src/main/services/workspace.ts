@@ -13,7 +13,7 @@ import {
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
-import { REFERENCE_LIMIT, type Resource, type Workspace } from '../../shared/types'
+import { type Music, REFERENCE_LIMIT, type Resource, type Workspace } from '../../shared/types'
 import { listClips, listExports, listReferences, referencePath } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
@@ -35,6 +35,7 @@ type Stored = {
   info: string
   prompt: string
   notes: Record<string, string>
+  music: Music | null
 }
 /** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
 type StoredFile = { id: string; path: string; from?: string }
@@ -44,6 +45,20 @@ const MAX_NOTE = 300
 
 /** A reel's reel.json. */
 const file = (reel: string): string => join(reelDir(reel), 'reel.json')
+
+/** A music layer from reel.json or the window, with its numbers in range, or null when it is not one. */
+function toMusic(value: unknown): Music | null {
+  const m = (value ?? {}) as Partial<Music>
+  if (typeof m.id !== 'string' || !Number.isFinite(m.volume) || !Number.isFinite(m.start))
+    return null
+  return {
+    id: m.id,
+    volume: Math.min(1, Math.max(0, Number(m.volume))),
+    start: Math.max(0, Number(m.start)),
+    duck: m.duck === true,
+    fade: m.fade === true
+  }
+}
 
 function read(reel: string): Stored {
   try {
@@ -56,10 +71,11 @@ function read(reel: string): Stored {
       prompt: typeof s.prompt === 'string' ? s.prompt : '',
       notes: Object.fromEntries(
         Object.entries(s.notes ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string')
-      )
+      ),
+      music: toMusic(s.music)
     }
   } catch {
-    return { resources: [], info: '', prompt: '', notes: {} }
+    return { resources: [], info: '', prompt: '', notes: {}, music: null }
   }
 }
 
@@ -95,15 +111,17 @@ function toResource(reel: string, { id, path }: StoredFile): Resource | null {
 export function getWorkspace(): Workspace {
   const reel = currentReel()
   const s = read(reel)
+  const resources = s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null)
   return {
     reel,
-    resources: s.resources.map((r) => toResource(reel, r)).filter((r) => r !== null),
+    resources,
     clips: listClips(),
     exports: listExports(reel),
     // reels from before the reference folder existed get it here
     reference:
       (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }),
       listReferences(reel).map((r) => ({ ...r, note: s.notes[r.name] ?? '' }))),
+    music: getMusic(reel)?.music ?? null,
     info: s.info,
     prompt: s.prompt
   }
@@ -205,6 +223,23 @@ export function removeResource(id: unknown): Workspace {
 export function setText(key: 'info' | 'prompt', text: unknown): void {
   const reel = currentReel()
   if (typeof text === 'string') write(reel, { ...read(reel), [key]: text.slice(0, MAX_TEXT) })
+}
+
+/** The id of the imported file that came from `path` on the user's disk, or is at it, or null. */
+export const importedId = (path: string): string | null =>
+  read(currentReel()).resources.find((r) => r.from === path || r.path === path)?.id ?? null
+
+/** The reel's music layer and the path of its song, or null without one or once the song is gone from the reel. */
+export function getMusic(reel = currentReel()): { music: Music; song: string } | null {
+  const { music, resources } = read(reel)
+  const song = resources.find((r) => r.id === music?.id)?.path
+  return music && song && kindOf(song) === 'audio' && isFile(song) ? { music, song } : null
+}
+
+/** Save the reel's music layer, or null for none. */
+export function setMusic(music: unknown): void {
+  const reel = currentReel()
+  write(reel, { ...read(reel), music: toMusic(music) })
 }
 
 /** The path behind clip://media/<id>: only files the user imported can be read by the window. */

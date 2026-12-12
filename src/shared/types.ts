@@ -36,6 +36,23 @@ export type Clip = {
   url: string
 }
 
+/** The reel's music layer: one imported song under its clips, heard in the preview and mixed in by Export. */
+export type Music = {
+  /** the song, an imported audio file */
+  id: string
+  /** 0 to 1 */
+  volume: number
+  /** where in the song the clip starts, in seconds */
+  start: number
+  /** turn the song down while the clip has sound */
+  duck: boolean
+  /** fade the song out at the end of the clip */
+  fade: boolean
+}
+
+/** How a song starts out: quiet, under the voice. */
+export const DEFAULT_MUSIC: Omit<Music, 'id'> = { volume: 0.3, start: 0, duck: true, fade: true }
+
 /** Everything the editor shows for the open reel: its name, imported files, finished clips, campaign info and prompt draft. */
 export type Workspace = {
   reel: string
@@ -45,6 +62,8 @@ export type Workspace = {
   exports: Clip[]
   /** videos in the reel's reference folder: editing styles for the agent to copy */
   reference: Reference[]
+  /** the song under the reel's clips, or null */
+  music: Music | null
   info: string
   prompt: string
 }

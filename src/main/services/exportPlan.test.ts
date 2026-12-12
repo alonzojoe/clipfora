@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import {
   encodeArgs,
   exportsFor,
+  measureArgs,
   outputName,
   parseLoudness,
   progressPercent,
@@ -125,4 +126,25 @@ test('export renders the open clip, the newest clips of the open video, or the v
   ])
   expect(exportsFor('/media/long.mp4', clips, 1)).toEqual(['/clips/04.mp4'])
   expect(exportsFor('/media/fresh.mp4', clips, 5)).toEqual(['/media/fresh.mp4'])
+})
+
+test('a music layer is measured and balanced together with the clip', () => {
+  const mix = { song: ['-ss', '3', '-i', '/song.mp3'], filter: '[0:a][1:a]amix[out]' }
+  const measure = measureArgs('/in.mp4', mix).join(' ')
+  expect(measure).toContain('-i /in.mp4 -ss 3 -i /song.mp3')
+  expect(measure).toContain('amix[out];[out]loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json[a]')
+  const loudness = { i: '-19', tp: '-2', lra: '1', thresh: '-29', offset: '0.9' }
+  const encode = encodeArgs({
+    input: '/in.mp4',
+    output: '/out.mp4',
+    fill: true,
+    fps: 30,
+    audio: true,
+    loudness,
+    mix
+  }).join(' ')
+  expect(encode).toContain('-i /in.mp4 -ss 3 -i /song.mp3')
+  expect(encode).toContain('amix[out];[out]loudnorm=I=-14')
+  expect(encode).toContain('-map 0:v:0 -map [a]')
+  expect(encode).not.toContain('-af')
 })

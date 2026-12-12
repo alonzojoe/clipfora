@@ -91,3 +91,16 @@ test('each reference video is listed with its note', () => {
     '- /reel/reference/look.mp4\n- /reel/reference/pacing.mp4 (copy: captions only)'
   )
 })
+
+test('songs and images are not footage, and the music layer is left to the app', () => {
+  const song: Resource = { ...file('/Movies/song.mp3'), kind: 'audio' }
+  const logo: Resource = { ...file('/Movies/logo.png'), kind: 'image' }
+  const brief = buildBrief('', [file('/Movies/a.mp4'), song, logo], '', [], [], 1, song.id)
+  expect(brief).toContain('Source files (the footage to clip):\n- /Movies/a.mp4\n\n')
+  expect(brief).toContain(
+    'Other files (not footage, use one only when asked):\n- /Movies/logo.png\n\n'
+  )
+  expect(brief).toContain(
+    'Music layer (the app adds it on export, never put it in a clip):\n- /Movies/song.mp3'
+  )
+})

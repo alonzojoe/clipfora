@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { ReelSummary, Workspace } from '../../../shared/types'
+import type { Music, ReelSummary, Workspace } from '../../../shared/types'
 
 /** A video being fetched from a link: its progress, or why it failed. */
 export type Download = { percent: number | null; error: string | null }
@@ -25,6 +25,9 @@ type Api = {
   /** open the file picker */
   pick: () => void
   remove: (id: string) => void
+  /** the song under the reel's clips, or null for none */
+  setMusic: (music: Music | null) => void
+  pickSong: () => void
   setInfo: (text: string) => void
   setPrompt: (text: string) => void
   download: Download
@@ -106,6 +109,11 @@ export function useWorkspace(): Api {
     setWorkspace((w) => w && { ...w, info })
     window.api.setInfo(info)
   }, [])
+  const setMusic = useCallback((music: Music | null) => {
+    setWorkspace((w) => w && { ...w, music })
+    window.api.setMusic(music)
+  }, [])
+  const pickSong = useCallback(() => copyIn(window.api.pickSong()), [copyIn])
   const setPrompt = useCallback((prompt: string) => {
     setWorkspace((w) => w && { ...w, prompt })
     window.api.setPrompt(prompt)
@@ -122,6 +130,8 @@ export function useWorkspace(): Api {
     importPaths,
     pick,
     remove,
+    setMusic,
+    pickSong,
     setInfo,
     setPrompt,
     download,
