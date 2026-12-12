@@ -17,3 +17,22 @@ A song could be imported, but only the agent could mix it in, with no control ov
 | R7  | The preview has music exactly when Export would add it: on clips, and on a long video with no clips yet. Exports already have it, and reference videos never do. |
 | R8  | Removing the song from the reel, or cleaning the reel up, removes the music layer.                                                                               |
 | R9  | The agent is told that songs and images are not footage, and to leave the music layer out of its clips.                                                          |
+
+## Decisions
+
+| Question                           | Decision                                                                                                                                        |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Per clip or per reel               | Per reel. A campaign usually names one sound, and every clip of the set then matches.                                                           |
+| In the clip or on export           | On export. The song or its volume can change without another agent run, and the clip keeps its clean sound for a remake.                        |
+| How the preview matches the export | Both use the same ffmpeg filter. The app renders the music alone for the open clip and plays it beside the video, with the volume applied live. |
+| Who may use which song             | The user. Many briefs ban outside music and some require a track, so nothing is added by default.                                               |
+
+## Build plan
+
+1. Write the mix filter in one place, with tests.
+2. Save the music layer in `reel.json`.
+3. Mix it into Export.
+4. Render the music alone for the preview and serve it to the window.
+5. Play it in step with the video, and add the Music row.
+6. Tell the agent what songs are for.
+7. Update the README.
