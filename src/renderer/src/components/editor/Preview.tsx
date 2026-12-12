@@ -22,6 +22,9 @@ type Props = {
   duration: number
   onSeek: (t: number) => void
   onToggle: () => void
+  /** start the next video by itself: the clip set is playing through */
+  autoPlay: boolean
+  onEnded: () => void
   /** fill the 9:16 frame (crop) or fit inside it (black bars); Export follows the same choice */
   fill: boolean
   onFill: (fill: boolean) => void
@@ -39,6 +42,7 @@ function TimeReadout({ clock, duration }: { clock: Clock; duration: number }): R
 /** Center panel: the open resource inside a 9:16 frame, the shape every clip is exported in. */
 export const Preview = memo(function Preview(props: Props): React.JSX.Element {
   const { resource, video, clock, playing, duration, onSeek, onToggle, fill, onFill } = props
+  const { autoPlay, onEnded } = props
   const box = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.25)
   const [safe, setSafe] = useState(true)
@@ -94,6 +98,8 @@ export const Preview = memo(function Preview(props: Props): React.JSX.Element {
               <video
                 ref={video}
                 src={resource.url}
+                autoPlay={autoPlay}
+                onEnded={onEnded}
                 playsInline
                 className={cn('h-full w-full', fit)}
               />

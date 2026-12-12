@@ -1,6 +1,8 @@
+import { Play, Square } from 'lucide-react'
 import type * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { Clip } from '../../../../shared/types'
+import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/utils'
 
 function Card(props: {
@@ -60,10 +62,14 @@ type Props = {
   clips: Clip[]
   openId: string | null
   onOpen: (id: string) => void
+  /** the set is playing through, clip after clip */
+  playingAll: boolean
+  onPlayAll: () => void
 }
 
 /** Beside the preview: the whole clip set of the open video, to watch the clips in turn and compare them. */
-export function ClipRail({ clips, openId, onOpen }: Props): React.JSX.Element {
+export function ClipRail(props: Props): React.JSX.Element {
+  const { clips, openId, onOpen, playingAll, onPlayAll } = props
   const at = clips.findIndex((c) => c.id === openId)
   return (
     <nav
@@ -73,6 +79,16 @@ export function ClipRail({ clips, openId, onOpen }: Props): React.JSX.Element {
       <div className="tabular flex h-10 shrink-0 items-center justify-center border-subtle border-b text-muted-foreground text-xs">
         {at === -1 ? `${clips.length} clips` : `${at + 1} of ${clips.length}`}
       </div>
+      <Button
+        variant="outline"
+        size="sm"
+        className="mx-2.5 mt-2.5 shrink-0"
+        title={playingAll ? 'Stop playing the clips' : 'Play every clip, first to last'}
+        onClick={onPlayAll}
+      >
+        {playingAll ? <Square /> : <Play />}
+        {playingAll ? 'Stop' : 'Play all'}
+      </Button>
       <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5">
         {clips.map((c, i) => (
           <Card

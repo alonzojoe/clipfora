@@ -30,8 +30,11 @@ export default function App(): React.JSX.Element {
   const [picked, setPicked] = useState<{ reel: string; id: string | null }>({ reel: '', id: null })
   const selectedId =
     picked.reel === reel ? picked.id : reel ? localStorage.getItem(`clipfora:open:${reel}`) : null
+  // Play all: the clip it has reached. Opening anything else ends it.
+  const [playAllId, setPlayAllId] = useState<string | null>(null)
   const setSelectedId = useCallback(
     (id: string | null): void => {
+      setPlayAllId(null)
       setPicked({ reel, id })
       if (reel && id) localStorage.setItem(`clipfora:open:${reel}`, id)
     },
@@ -73,6 +76,30 @@ export default function App(): React.JSX.Element {
   const { video, clock, playing, duration, seek, toggle } = usePlayer(playable?.url ?? null)
   const transcript = useTranscript(playable, ws.reload)
   const exporter = useExport(ws.reload)
+
+  const playingAll = playAllId !== null && playAllId === selected?.id
+  const playClip = (id: string): void => {
+    setSelectedId(id)
+    setPlayAllId(id)
+  }
+  const onPlayAll = (): void => {
+    if (playingAll) {
+      setPlayAllId(null)
+      if (playing) toggle()
+      return
+    }
+    playClip(set[0].id)
+    // already open, so it does not load again and start by itself
+    if (at === 0) {
+      seek(0)
+      if (!playing) toggle()
+    }
+  }
+  const onEnded = (): void => {
+    if (!playingAll) return
+    if (nextId) playClip(nextId)
+    else setPlayAllId(null)
+  }
 
   // a range marked on the timeline becomes an instruction in the prompt box, for the user to check and send
   const rangeToPrompt = (r: Range): void => {
@@ -190,11 +217,19 @@ export default function App(): React.JSX.Element {
             duration={duration}
             onSeek={seek}
             onToggle={toggle}
+            autoPlay={playingAll}
+            onEnded={onEnded}
             fill={fill}
             onFill={setFill}
           />
           {set.length > 1 && (
-            <ClipRail clips={set} openId={selected?.id ?? null} onOpen={setSelectedId} />
+            <ClipRail
+              clips={set}
+              openId={selected?.id ?? null}
+              onOpen={setSelectedId}
+              playingAll={playingAll}
+              onPlayAll={onPlayAll}
+            />
           )}
           <ChatPanel
             workspace={ws.workspace}
