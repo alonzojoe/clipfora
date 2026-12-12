@@ -4,6 +4,7 @@ import { Readable } from 'node:stream'
 import { clipPath, exportPath, referencePath } from './clips'
 import { mimeOf } from './media'
 import { byteRange } from './range'
+import { musicPath } from './music'
 import { resourcePath } from './workspace'
 
 /** Must run before app 'ready'. */
@@ -20,7 +21,8 @@ const stream = (path: string, span?: { start: number; end: number }): ReadableSt
   Readable.toWeb(createReadStream(path, span)) as unknown as ReadableStream
 
 /**
- * clip://media/<id> serves an imported file, clip://clip/<id> a finished clip and clip://output/<id> an export, read-only, with Range support
+ * clip://media/<id> serves an imported file, clip://clip/<id> a finished clip, clip://output/<id> an export and
+ * clip://music/<key> the music rendered for the preview, read-only, with Range support
  * so video and audio can seek. The id must resolve to an imported file or to a video inside the clips folder,
  * so the window can never read an arbitrary path.
  */
@@ -37,7 +39,9 @@ export function handleClipProtocol(): void {
             ? exportPath(id)
             : url.hostname === 'reference'
               ? referencePath(id)
-              : null
+              : url.hostname === 'music'
+                ? musicPath(id)
+                : null
     if (!path) return new Response('not found', { status: 404 })
     let size: number
     try {
