@@ -8,8 +8,7 @@ import {
   renameSync,
   rmSync,
   statfsSync,
-  statSync,
-  writeFileSync
+  statSync
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
@@ -26,6 +25,7 @@ import {
   topicName,
   transcriptPath
 } from './reels'
+import { saveJson } from './save'
 import { getReel, setReel } from './settings'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
@@ -80,8 +80,7 @@ function read(reel: string): Stored {
 }
 
 function write(reel: string, s: Stored): void {
-  mkdirSync(dirname(file(reel)), { recursive: true })
-  writeFileSync(file(reel), JSON.stringify(s, null, 2))
+  saveJson(file(reel), s)
 }
 
 const isFile = (path: string): boolean => {
@@ -284,8 +283,7 @@ export function nameAfterTopic(reel: string): string {
     const manifest = join(clips, d, 'clips.json')
     try {
       const m = JSON.parse(readFileSync(manifest, 'utf8')) as { source?: unknown }
-      if (typeof m.source === 'string')
-        writeFileSync(manifest, JSON.stringify({ ...m, source: moved(m.source) }, null, 2))
+      if (typeof m.source === 'string') saveJson(manifest, { ...m, source: moved(m.source) })
     } catch {
       // no manifest in this folder
     }
