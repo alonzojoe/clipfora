@@ -33,6 +33,18 @@ function createWindow(): BrowserWindow {
     }
   })
   win.on('ready-to-show', () => win.show())
+  // closed while a job runs, the window only hides: its progress, Stop button and chat are back with a click on the Dock
+  win.on('close', (e) => {
+    if (quitting || runningJobs().length === 0) return
+    e.preventDefault()
+    void win.webContents.executeJavaScript(
+      "document.querySelectorAll('video').forEach((v) => v.pause())"
+    )
+    if (!win.isFullScreen()) return win.hide()
+    // hiding a full screen window leaves a black screen behind
+    win.once('leave-full-screen', () => win.hide())
+    win.setFullScreen(false)
+  })
   // links open in the browser (https only); the window itself never navigates away from the app
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) shell.openExternal(url)
@@ -57,7 +69,8 @@ app.whenReady().then(() => {
   let win: BrowserWindow | null = createWindow()
   registerIpc(() => win) // once: handlers always talk to the current window
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) win = createWindow()
+    if (!win || win.isDestroyed()) win = createWindow()
+    else win.show()
   })
 })
 
