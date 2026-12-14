@@ -60,6 +60,8 @@ export const ChatPanel = memo(function ChatPanel({
   const input = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const done = useRef(onDone)
+  // the run this chat waits for: what an earlier one still says after New chat is not part of it
+  const run = useRef<string | null>(null)
   useEffect(() => {
     done.current = onDone
   })
@@ -67,10 +69,8 @@ export const ChatPanel = memo(function ChatPanel({
   useEffect(
     () =>
       window.api.onChat((e: ChatEvent) => {
-        if (e.type === 'done') {
-          setBusy(false)
-          done.current()
-        }
+        // a stopped run may have left clips too
+        if (e.type === 'done') done.current()
         if (e.type === 'clips') return // App opens the newest in the preview
         if (e.type === 'usage') {
           // it arrives after done, maybe after the next message: attach it to its own run
@@ -78,6 +78,8 @@ export const ChatPanel = memo(function ChatPanel({
           setMsgs((ms) => ms.map((m) => (m.role === 'agent' && m.id === e.id ? { ...m, used } : m)))
           return
         }
+        if (e.id !== run.current) return
+        if (e.type === 'done') setBusy(false)
         setMsgs((ms) => {
           const last = ms[ms.length - 1]
           const cur: Msg =
@@ -114,13 +116,16 @@ export const ChatPanel = memo(function ChatPanel({
     onPrompt('')
     setBusy(true)
     setMsgs((ms) => [...ms, { role: 'user', parts: [{ kind: 'text', text: m }] }])
-    window.api.chat(m, openPath, msgs.length === 0)
+    window.api.chat(m, openPath, msgs.length === 0).then((id) => {
+      run.current = id
+    })
   }
   const stop = (): void => {
     window.api.stopChat()
   }
   const newChat = (): void => {
     window.api.stopChat()
+    run.current = null
     setMsgs([])
     setBusy(false)
   }

@@ -1,8 +1,9 @@
 import { app } from 'electron'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import type { ClaudeUsage, RunCost } from '../../shared/types'
+import { saveJson } from './save'
 import { loginShell } from './shell'
 import { claudeFromEvent, fresh, type RateLimitEvent } from './usage'
 
@@ -30,8 +31,7 @@ export function getUsage(): ClaudeUsage | null {
 function save(u: ClaudeUsage): void {
   state = u
   try {
-    mkdirSync(dirname(file()), { recursive: true })
-    writeFileSync(file(), JSON.stringify(u, null, 2))
+    saveJson(file(), u)
   } catch {
     // not fatal: the meter still updates for this session
   }
@@ -64,8 +64,8 @@ export function pingClaude(): Promise<ClaudeUsage | null> {
       { cwd: tmpdir() }
     )
     let buf = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      buf += b.toString()
+    p.stdout?.on('data', (b: string) => {
+      buf += b
       const lines = buf.split('\n')
       buf = lines.pop() ?? ''
       for (const line of lines) {
@@ -107,8 +107,7 @@ export function getRunCosts(): RunCost[] {
 export function recordRun(cost: RunCost): void {
   runs = [...getRunCosts(), cost].slice(-20)
   try {
-    mkdirSync(dirname(runsFile()), { recursive: true })
-    writeFileSync(runsFile(), JSON.stringify(runs, null, 2))
+    saveJson(runsFile(), runs)
   } catch {
     // not fatal: the estimate still updates for this session
   }

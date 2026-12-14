@@ -1,7 +1,7 @@
 import type * as React from 'react'
 import { clipSet } from '../../shared/clipSet'
-import type { Clip, Resource } from '../../shared/types'
-import { useCallback, useEffect, useState } from 'react'
+import { type Clip, MUSIC_PREVIEW_MAX, type Resource } from '../../shared/types'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { ClipRail } from '@renderer/components/editor/ClipRail'
 import { MusicRow } from '@renderer/components/editor/MusicRow'
@@ -18,6 +18,8 @@ import { useMusic } from '@renderer/hooks/useMusic'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
+
+const NO_CLIPS: Clip[] = []
 
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
@@ -42,28 +44,34 @@ export default function App(): React.JSX.Element {
     },
     [reel]
   )
-  const clips = ws.workspace?.clips ?? []
+  const clips = ws.workspace?.clips ?? NO_CLIPS
   // a finished clip, or an export, opens in the preview like any other video
   const clip =
     clips.find((c) => c.id === selectedId) ??
     ws.workspace?.exports.find((c) => c.id === selectedId) ??
     ws.workspace?.reference.find((c) => c.id === selectedId)
-  const asResource: Resource | null = clip
-    ? {
-        id: clip.id,
-        path: clip.path,
-        name: clip.name,
-        kind: 'video',
-        size: clip.size,
-        url: clip.url,
-        missing: false,
-        transcript: null
-      }
-    : null
+  // kept between renders, like the other values the preview and the timeline get: typing a prompt must not redraw them
+  const asResource = useMemo<Resource | null>(
+    () =>
+      clip
+        ? {
+            id: clip.id,
+            path: clip.path,
+            name: clip.name,
+            kind: 'video',
+            size: clip.size,
+            url: clip.url,
+            missing: false,
+            transcript: null
+          }
+        : null,
+    [clip]
+  )
   // nothing picked yet (or the picked file was removed): show the first one
   const selected = asResource ?? resources.find((r) => r.id === selectedId) ?? resources[0] ?? null
   // on the timeline of a source: the clips that were cut from it
-  const cuts = clip || !selected ? [] : clips.filter((c) => c.source === selected.path)
+  const sourcePath = clip ? undefined : selected?.path
+  const cuts = useMemo(() => clips.filter((c) => c.source === sourcePath), [clips, sourcePath])
   // the clips to watch together with the open video, in the rail beside the preview
   const set = clipSet(selected?.path ?? null, clips, ws.workspace?.exports ?? [])
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
@@ -83,7 +91,9 @@ export default function App(): React.JSX.Element {
   const isExport = ws.workspace?.exports.some((e) => e.id === selectedId) ?? false
   const scored = playable?.kind === 'video' && !isExport && !isReference && cuts.length === 0
   const music = ws.workspace?.music ?? null
-  const musicState = useMusic(video, scored ? playable : null, music)
+  const tooLong = scored && duration > MUSIC_PREVIEW_MAX
+  const previewed = useMusic(video, scored && duration > 0 && !tooLong ? playable : null, music)
+  const musicState = tooLong ? 'long' : previewed
 
   const playingAll = playAllId !== null && playAllId === selected?.id
   const playClip = (id: string): void => {
@@ -103,22 +113,26 @@ export default function App(): React.JSX.Element {
       if (!playing) toggle()
     }
   }
-  const onEnded = (): void => {
+  const onEnded = useCallback((): void => {
     if (!playingAll) return
-    if (nextId) playClip(nextId)
-    else setPlayAllId(null)
-  }
+    if (nextId) setSelectedId(nextId)
+    setPlayAllId(nextId ?? null)
+  }, [playingAll, nextId, setSelectedId])
 
   // a range marked on the timeline becomes an instruction in the prompt box, for the user to check and send
-  const rangeToPrompt = (r: Range): void => {
-    const span = `start ${r.start.toFixed(2)} s and end ${r.end.toFixed(2)} s`
-    const trimmed = clips.find((c) => c.id === r.clipId)
-    ws.setPrompt(
-      trimmed
-        ? `Remake ${trimmed.name} with ${span} in its source. Keep its captions, hook title and style.`
-        : `Cut one clip from the open video with ${span}. Add word captions.`
-    )
-  }
+  const { setPrompt } = ws
+  const rangeToPrompt = useCallback(
+    (r: Range): void => {
+      const span = `start ${r.start.toFixed(2)} s and end ${r.end.toFixed(2)} s`
+      const trimmed = clips.find((c) => c.id === r.clipId)
+      setPrompt(
+        trimmed
+          ? `Remake ${trimmed.name} with ${span} in its source. Keep its captions, hook title and style.`
+          : `Cut one clip from the open video with ${span}. Add word captions.`
+      )
+    },
+    [clips, setPrompt]
+  )
 
   // clips ticked in the Clips tab become a join instruction in the prompt box, in the order they were ticked
   const joinToPrompt = (picked: Clip[]): void =>
@@ -131,9 +145,13 @@ export default function App(): React.JSX.Element {
     () =>
       window.api.onChat((e) => {
         const newest = e.type === 'clips' ? e.ids.at(-1) : undefined
-        if (newest) setSelectedId(newest)
+        if (e.type !== 'clips' || !newest) return
+        // under the reel's name after the run: it may just have been renamed, or another reel may be open by now
+        localStorage.setItem(`clipfora:open:${e.reel}`, newest)
+        setPlayAllId(null)
+        setPicked({ reel: e.reel, id: newest })
       }),
-    [setSelectedId]
+    []
   )
 
   // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), [ / ] = previous / next clip,

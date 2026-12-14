@@ -17,6 +17,7 @@ import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
 import type { Transcribing } from '@renderer/hooks/useTranscript'
 import { clamp, fmtTime } from '@renderer/lib/format'
+import { inView } from '@renderer/lib/inView'
 import { snap } from '@renderer/lib/snap'
 import { cn } from '@renderer/lib/utils'
 import { ZOOM, zoomRange } from '@renderer/lib/zoom'
@@ -179,6 +180,8 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   const [zoom, setZoom] = useState(ZOOM.start)
   const [range, setRange] = useState<Range | null>(null)
   const [viewW, setViewW] = useState(0)
+  // how far it is scrolled, in whole screens: only the screens around it are drawn
+  const [screen, setScreen] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
   const keepInView = useCallback((x: number): void => {
     const el = scroller.current
@@ -200,13 +203,22 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   const pps = duration > 0 ? clamp(zoom, minPps, maxPps) : 0
   const width = Math.max(lane, duration * pps + PAD)
 
+  // a long video has thousands of ruler marks and captions, and drawing them all made zooming slow
+  const from = pps > 0 ? ((screen - 0.5) * viewW) / pps : 0
+  const to = pps > 0 ? ((screen + 2.5) * viewW) / pps : 0
   const ticks = useMemo(() => {
     if (pps <= 0) return []
     const step = STEPS.find((s) => s * pps >= 64) ?? STEPS[STEPS.length - 1]
     const out: number[] = []
-    for (let s = 0; s <= duration + 0.001; s += step) out.push(Math.round(s * 100) / 100)
+    const end = Math.min(duration, to) + 0.001
+    for (let s = Math.max(0, Math.floor(from / step) * step); s <= end; s += step)
+      out.push(Math.round(s * 100) / 100)
     return out
-  }, [pps, duration])
+  }, [pps, duration, from, to])
+  const shown = useMemo(
+    () => (pps > 0 ? inView(captions, from, to, 3 / pps) : []),
+    [captions, pps, from, to]
+  )
 
   const timeAt = (clientX: number): number => {
     const el = scroller.current
@@ -365,7 +377,11 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
         </Button>
       </div>
 
-      <div ref={scroller} className="relative min-h-0 flex-1 overflow-auto">
+      <div
+        ref={scroller}
+        onScroll={(e) => setScreen(Math.floor(e.currentTarget.scrollLeft / Math.max(1, viewW)))}
+        className="relative min-h-0 flex-1 overflow-auto"
+      >
         <div className="relative h-full" style={{ width: width + HEADER }}>
           <div
             className="sticky top-0 z-20 flex border-subtle border-b bg-panel"
@@ -418,7 +434,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                 </span>
               )}
               {duration > 0 &&
-                captions.map((c) => (
+                shown.map((c) => (
                   <button
                     key={`${c.start}-${c.end}`}
                     type="button"

@@ -50,6 +50,9 @@ export type Music = {
   fade: boolean
 }
 
+/** The longest video the preview plays the music layer under, in seconds: rendering it for hours of video is slow and large. */
+export const MUSIC_PREVIEW_MAX = 600
+
 /** How a song starts out: quiet, under the voice. */
 export const DEFAULT_MUSIC: Omit<Music, 'id'> = { volume: 0.3, start: 0, duck: true, fade: true }
 
@@ -83,8 +86,8 @@ export type ChatEvent =
   | { id: string; type: 'done'; ok: boolean }
   /** what the run used of the plan, sent shortly after done */
   | { id: string; type: 'usage'; session: number | null; week: number | null }
-  /** the clips the run made or remade, so the window can open the newest */
-  | { id: string; type: 'clips'; ids: string[] }
+  /** the clips the run made or remade, so the window can open the newest, and their reel, which may have a new name */
+  | { id: string; type: 'clips'; reel: string; ids: string[] }
 
 /** Progress of the app transcribing an imported file. `done` carries the workspace with the transcript in it. */
 export type TranscribeEvent =

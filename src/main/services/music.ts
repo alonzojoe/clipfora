@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { clipPath } from './clips'
 import { command, probe, runCommand } from './ffmpeg'
@@ -20,11 +20,14 @@ export function musicPath(key: unknown): string | null {
   return existsSync(path) ? path : null
 }
 
+const hash = (of: unknown[]): string =>
+  createHash('sha1').update(JSON.stringify(of)).digest('hex').slice(0, 20)
+
 let child: ChildProcess | null = null
 
 /**
  * The music layer alone for one clip or video, as a clip:// link the preview plays beside it: cut, looped, lowered
- * under the voice and faded like the export, but at full volume. Rendered once for each clip and setting. Asking for
+ * under the voice and faded like the export, but at full volume. The last render of each clip is kept. Asking for
  * another stops the one still rendering, which then answers null, as does a reel with no music layer.
  */
 export async function previewMusic(id: unknown): Promise<string | null> {
@@ -34,19 +37,11 @@ export async function previewMusic(id: unknown): Promise<string | null> {
   const clip = clipPath(id) ?? resourcePath(id)
   if (!layer || !clip || !existsSync(clip)) return null
   const { start, duck, fade } = layer.music
-  const key = createHash('sha1')
-    .update(
-      JSON.stringify([
-        clip,
-        statSync(clip).mtimeMs,
-        layer.song,
-        statSync(layer.song).mtimeMs,
-        start,
-        duck,
-        fade
-      ])
-    )
-    .digest('hex')
+  // the clip, then the rest, so a new render of the same clip can replace the old one
+  const ofClip = hash([clip])
+  const key =
+    ofClip +
+    hash([statSync(clip).mtimeMs, layer.song, statSync(layer.song).mtimeMs, start, duck, fade])
   const url = `clip://music/${key}`
   if (musicPath(key)) return url
 
@@ -87,5 +82,7 @@ export async function previewMusic(id: unknown): Promise<string | null> {
     throw new Error('Could not prepare the music.')
   }
   renameSync(part, join(dir, `${key}.m4a`))
+  for (const f of readdirSync(dir))
+    if (f.startsWith(ofClip) && f !== `${key}.m4a`) rmSync(join(dir, f), { force: true })
   return url
 }

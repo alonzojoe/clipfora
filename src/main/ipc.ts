@@ -1,12 +1,13 @@
 import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
-import { chatting, sendChat, stopChat } from './services/agent'
+import { sendChat, stopChat } from './services/agent'
 import { clipPath, exportPath, referencePath } from './services/clips'
-import { downloading, downloadLink, stopDownload } from './services/download'
+import { downloadLink, stopDownload } from './services/download'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { type CleanupResult, DEFAULT_MUSIC, REFERENCE_LIMIT, type Workspace } from '../shared/types'
 import { cleanReel, planCleanup, sizeText } from './services/cleanup'
-import { exporting, exportItem, stopExport } from './services/export'
+import { exportItem, stopExport } from './services/export'
+import { runningJobs } from './services/jobs'
 import { AUDIO_EXTENSIONS, EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
 import { previewMusic } from './services/music'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
@@ -15,13 +16,12 @@ import { createReel, currentReel, deleteReel, listReels, openReel, reelDir } fro
 import { getClipCount, getFps, getTheme, setClipCount, setFps, setTheme } from './services/settings'
 import { runsLeft } from './services/usage'
 import { themeState, windowBackground } from './services/theme'
-import { getTranscript, stopTranscribe, transcribe, transcribing } from './services/transcribe'
+import { getTranscript, stopTranscribe, transcribe } from './services/transcribe'
 import { getRunCosts, getUsage, onUsage, pingClaude } from './services/usageStore'
 import {
   getWorkspace,
   importFiles,
   forgetMedia,
-  importing,
   addReferences,
   removeReference,
   setReferenceNote,
@@ -35,13 +35,7 @@ import {
 /** Every handler the window can call. Arguments come from the renderer, so each service checks its own input. */
 /** A running job may be reading or writing the reel's folders: say which and stop there. */
 async function stillRunning(w: BrowserWindow, what: string): Promise<boolean> {
-  const running = [
-    exporting() && 'the export',
-    transcribing() && 'the transcription',
-    downloading() && 'the download',
-    importing() && 'the copy',
-    chatting() && 'the clipping agent'
-  ].filter(Boolean)
+  const running = runningJobs()
   if (running.length === 0) return false
   await dialog.showMessageBox(w, {
     type: 'info',

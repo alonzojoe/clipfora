@@ -1,6 +1,6 @@
 import { app } from 'electron'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   CLIP_COUNTS,
   type ClipCount,
@@ -8,6 +8,7 @@ import {
   type Fps,
   type ThemeSource
 } from '../../shared/types'
+import { saveJson } from './save'
 
 type Settings = { theme?: ThemeSource; reel?: string; fps?: Fps; clips?: ClipCount }
 
@@ -22,8 +23,7 @@ function read(): Settings {
 }
 
 function write(patch: Settings): void {
-  mkdirSync(dirname(file()), { recursive: true })
-  writeFileSync(file(), JSON.stringify({ ...read(), ...patch }, null, 2))
+  saveJson(file(), { ...read(), ...patch })
 }
 
 const THEMES: ThemeSource[] = ['system', 'light', 'dark']

@@ -8,8 +8,7 @@ import {
   renameSync,
   rmSync,
   statfsSync,
-  statSync,
-  writeFileSync
+  statSync
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
@@ -26,6 +25,7 @@ import {
   topicName,
   transcriptPath
 } from './reels'
+import { saveJson } from './save'
 import { getReel, setReel } from './settings'
 
 /** What a reel's reel.json holds: the path of each imported file, the brief and the prompt draft. Size and "missing" are read fresh every time. */
@@ -80,8 +80,7 @@ function read(reel: string): Stored {
 }
 
 function write(reel: string, s: Stored): void {
-  mkdirSync(dirname(file(reel)), { recursive: true })
-  writeFileSync(file(reel), JSON.stringify(s, null, 2))
+  saveJson(file(reel), s)
 }
 
 const isFile = (path: string): boolean => {
@@ -173,34 +172,38 @@ async function copyIn(paths: unknown, reel: string): Promise<Workspace> {
     media
   )
   const added: StoredFile[] = []
-  for (const p of files) {
-    if (dirname(p) === media) {
-      added.push({ id: randomUUID(), path: kindOf(p) === 'video' ? await toMp4(p) : p })
-      continue
-    }
-    let target: string
-    for (;;) {
-      target = join(media, freeName(basename(p), readdirSync(media)))
-      try {
-        await copyFile(p, target, constants.COPYFILE_EXCL)
-        break
-      } catch (e) {
-        // another file took the name meanwhile: that file is not ours to delete, so pick a new name
-        if ((e as NodeJS.ErrnoException).code === 'EEXIST') continue
-        rmSync(target, { force: true }) // never leave half a copy behind
-        throw e
+  try {
+    for (const p of files) {
+      if (dirname(p) === media) {
+        added.push({ id: randomUUID(), path: kindOf(p) === 'video' ? await toMp4(p) : p })
+        continue
       }
+      let target: string
+      for (;;) {
+        target = join(media, freeName(basename(p), readdirSync(media)))
+        try {
+          await copyFile(p, target, constants.COPYFILE_EXCL)
+          break
+        } catch (e) {
+          // another file took the name meanwhile: that file is not ours to delete, so pick a new name
+          if ((e as NodeJS.ErrnoException).code === 'EEXIST') continue
+          rmSync(target, { force: true }) // never leave half a copy behind
+          throw e
+        }
+      }
+      // every video in a reel is an optimized mp4, so the preview, the agent and Export all read the same thing
+      added.push({
+        id: randomUUID(),
+        path: kindOf(target) === 'video' ? await toMp4(target) : target,
+        from: p
+      })
     }
-    // every video in a reel is an optimized mp4, so the preview, the agent and Export all read the same thing
-    added.push({
-      id: randomUUID(),
-      path: kindOf(target) === 'video' ? await toMp4(target) : target,
-      from: p
-    })
+  } finally {
+    // what was copied stays listed even when a later file fails
+    // read again: the brief or prompt may have changed while a large file was copying
+    const now = read(reel)
+    write(reel, { ...now, resources: [...now.resources, ...added] })
   }
-  // read again: the brief or prompt may have changed while a large file was copying
-  const now = read(reel)
-  write(reel, { ...now, resources: [...now.resources, ...added] })
   return getWorkspace()
 }
 
@@ -284,8 +287,7 @@ export function nameAfterTopic(reel: string): string {
     const manifest = join(clips, d, 'clips.json')
     try {
       const m = JSON.parse(readFileSync(manifest, 'utf8')) as { source?: unknown }
-      if (typeof m.source === 'string')
-        writeFileSync(manifest, JSON.stringify({ ...m, source: moved(m.source) }, null, 2))
+      if (typeof m.source === 'string') saveJson(manifest, { ...m, source: moved(m.source) })
     } catch {
       // no manifest in this folder
     }
