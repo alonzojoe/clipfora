@@ -131,9 +131,13 @@ export default function App(): React.JSX.Element {
     () =>
       window.api.onChat((e) => {
         const newest = e.type === 'clips' ? e.ids.at(-1) : undefined
-        if (newest) setSelectedId(newest)
+        if (e.type !== 'clips' || !newest) return
+        // under the reel's name after the run: it may just have been renamed, or another reel may be open by now
+        localStorage.setItem(`clipfora:open:${e.reel}`, newest)
+        setPlayAllId(null)
+        setPicked({ reel: e.reel, id: newest })
       }),
-    [setSelectedId]
+    []
   )
 
   // Space = play or pause, Home / End = start / end, ← / → = one frame (⇧ = one second), [ / ] = previous / next clip,
