@@ -5,6 +5,9 @@ import type { Resource } from '../../../shared/types'
 /** The open file's transcription: running (percent), or why it failed. */
 export type Transcribing = { percent: number | null; error: string | null }
 
+/** one list, so a file without captions does not look changed on every render */
+const NONE: Caption[] = []
+
 type Api = {
   /** the open file's captions, empty until it is transcribed */
   captions: Caption[]
@@ -57,5 +60,5 @@ export function useTranscript(resource: Resource | null, onDone: () => void): Ap
     window.api.stopTranscribe()
   }, [])
 
-  return { captions: loaded.key === key ? loaded.captions : [], transcribing, start, stop }
+  return { captions: loaded.key === key ? loaded.captions : NONE, transcribing, start, stop }
 }
