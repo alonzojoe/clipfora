@@ -14,7 +14,7 @@ A song could be imported, but only the agent could mix it in, with no control ov
 | R4  | **Export** mixes the music layer into every output, then balances the whole mix to -14 LUFS.                                                                     |
 | R5  | **Lower under voice** turns the song down while the clip has sound, and back up in the gaps.                                                                     |
 | R6  | A song shorter than the clip starts again from its beginning. One that is longer is cut, with a 2 second fade when **Fade out** is on.                           |
-| R7  | The preview has music exactly when Export would add it: on clips, and on a long video with no clips yet. Exports already have it, and reference videos never do. |
+| R7  | The preview has music exactly when Export would add it: on clips, and on a long video with no clips yet. Exports already have it, and reference videos never do. Videos over 10 minutes are exported with it but play without it, see [0007](0007-speed-and-bug-fixes.md). |
 | R8  | Removing the song from the reel, or cleaning the reel up, removes the music layer.                                                                               |
 | R9  | The agent is told that songs and images are not footage, and to leave the music layer out of its clips.                                                          |
 

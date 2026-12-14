@@ -1,6 +1,6 @@
 # 0007 · Speed and bug fixes
 
-Status: planned · 2026-12-14
+Status: built · 2026-12-14
 
 An audit of the whole app. Everything below was reproduced or measured first, in a separate copy of the app with a stand-in for `claude`, so no Claude plan was used. The test reel has a 2 hour video, 3,000 captions and 30 clips, next to 40 other reels.
 
@@ -42,6 +42,24 @@ Reading a reel takes about 1 ms and listing 41 reels about 3 ms, so those stay a
 9. Draw only the captions and ruler marks in view. (P1)
 10. Play the music layer in the preview for videos up to 10 minutes, and keep one render per clip. Export still adds it to any length. (P2)
 11. Stop drawing the timeline and the preview again when nothing in them changed. (P3)
-12. Minify the window code and bundle only the Latin fonts. (P4)
+12. Minify the window code and bundle only the Latin fonts, if it makes the app start faster. (P4)
 
 Each fix gets a test where it has logic to test, and the measurements are taken again at the end.
+
+## Results
+
+| Action | Before | After |
+| --- | --- | --- |
+| Zoom the timeline one step | 77 ms | 5 ms |
+| Elements on the page with a 2 hour video | 10,127 | 631 |
+| Type a letter in the prompt | 7.5 ms | 3.1 ms |
+| Drag a range, one move | 6.7 ms | 3.1 ms |
+| Music on a 2 hour video | 93 s and 139 MB for each change | nothing is rendered |
+
+B1 to B9 were tried again in the running app or in a test, and none of them came back.
+
+Looked at and left alone:
+
+- P4: minifying cut the window code from 1 MB to 0.4 MB, but the app started no faster, about 145 ms to the first paint both ways, and Electron alone is 288 MB. It was not kept.
+- Playback uses about 15% of a core, and only about 3% is the app's own code. The rest is Chromium drawing the video.
+- Two clips with the same file name from two different long videos still export to the same name, so the second replaces the first. The agent gives clips names of their own, so this needs a rename by hand to happen.
