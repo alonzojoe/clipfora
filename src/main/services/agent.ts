@@ -123,6 +123,8 @@ export function sendChat(
   let buf = ''
   let before: ClaudeUsage | null = null
   let errText = ''
+  /** claude reported how the run ended, so its exit code has nothing to add */
+  let ended = false
   proc.stdout?.on('data', (b: string) => {
     buf += b
     const lines = buf.split('\n')
@@ -145,6 +147,7 @@ export function sendChat(
             send({ id, type: 'tool', name: part.name, detail: brief(part.input) })
         }
       } else if (m.type === 'result') {
+        ended = true
         if (m.is_error)
           send({ id, type: 'error', text: String(m.result ?? m.subtype ?? 'Claude Code stopped') })
         // a run that made clips gives an auto-named reel its topic's name, unless another job is using its files
@@ -152,7 +155,7 @@ export function sendChat(
         const name = !m.is_error && !busy && madeIn(reel).length > 0 ? nameAfterTopic(reel) : reel
         send({ id, type: 'done', ok: !m.is_error })
         const made = madeIn(name)
-        if (made.length > 0) send({ id, type: 'clips', ids: made.map((c) => c.id) })
+        if (made.length > 0) send({ id, type: 'clips', reel: name, ids: made.map((c) => c.id) })
         notifyClips(
           win,
           name,
@@ -174,8 +177,11 @@ export function sendChat(
     errText += b
   })
   proc.on('exit', (code, signal) => {
+    // Stop lets go of the process before it ends, and claude then exits with 143
+    const stopped = child !== proc || signal !== null
     if (child === proc) child = null
-    if (signal) return send({ id, type: 'done', ok: false }) // stopped by the user
+    if (ended) return
+    if (stopped) return send({ id, type: 'done', ok: false })
     if (code !== 0) {
       const missing =
         code === 127
