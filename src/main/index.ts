@@ -1,14 +1,19 @@
-import { app, BrowserWindow, nativeImage, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, nativeImage, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import { is, optimizer } from '@electron-toolkit/utils'
 import devIcon from '../../build/icon.png?asset'
 import { registerIpc } from './ipc'
 import { handleClipProtocol, registerClipScheme } from './services/protocol'
+import { runningJobs } from './services/jobs'
 import { getTheme } from './services/settings'
+import { stopAll } from './services/shell'
 import { windowBackground } from './services/theme'
 
 registerClipScheme()
 app.setName('Clipfora')
+
+/** the user agreed to quit with jobs running */
+let quitting = false
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -55,6 +60,30 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) win = createWindow()
   })
 })
+
+// the jobs are separate programs that would go on without the app, the agent still using the Claude plan: ask, then stop
+app.on('before-quit', (e) => {
+  const jobs = runningJobs()
+  if (quitting || jobs.length === 0) return
+  e.preventDefault()
+  void dialog
+    .showMessageBox({
+      type: 'warning',
+      buttons: ['Stop and quit', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: 'Quit Clipfora?',
+      detail: `This stops ${jobs.join(' and ')}. Work that is not finished is lost.`
+    })
+    .then(async ({ response }) => {
+      if (response !== 0) return
+      quitting = true
+      await stopAll()
+      app.quit()
+    })
+})
+// small ones nobody waits for, such as a usage reading or the preview's music
+app.on('will-quit', () => void stopAll())
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
