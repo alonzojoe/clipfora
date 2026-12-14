@@ -50,6 +50,9 @@ export type Music = {
   fade: boolean
 }
 
+/** The longest video the preview plays the music layer under, in seconds: rendering it for hours of video is slow and large. */
+export const MUSIC_PREVIEW_MAX = 600
+
 /** How a song starts out: quiet, under the voice. */
 export const DEFAULT_MUSIC: Omit<Music, 'id'> = { volume: 0.3, start: 0, duck: true, fade: true }
 

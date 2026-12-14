@@ -1,6 +1,6 @@
 import type * as React from 'react'
 import { clipSet } from '../../shared/clipSet'
-import type { Clip, Resource } from '../../shared/types'
+import { type Clip, MUSIC_PREVIEW_MAX, type Resource } from '../../shared/types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { ClipRail } from '@renderer/components/editor/ClipRail'
@@ -91,7 +91,9 @@ export default function App(): React.JSX.Element {
   const isExport = ws.workspace?.exports.some((e) => e.id === selectedId) ?? false
   const scored = playable?.kind === 'video' && !isExport && !isReference && cuts.length === 0
   const music = ws.workspace?.music ?? null
-  const musicState = useMusic(video, scored ? playable : null, music)
+  const tooLong = scored && duration > MUSIC_PREVIEW_MAX
+  const previewed = useMusic(video, scored && duration > 0 && !tooLong ? playable : null, music)
+  const musicState = tooLong ? 'long' : previewed
 
   const playingAll = playAllId !== null && playAllId === selected?.id
   const playClip = (id: string): void => {

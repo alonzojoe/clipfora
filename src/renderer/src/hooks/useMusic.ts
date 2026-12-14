@@ -1,7 +1,8 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import type { Music, Resource } from '../../../shared/types'
 
-export type MusicState = 'off' | 'preparing' | 'ready' | 'error'
+/** `long`: the open video is too long for the preview to play the music; Export still adds it. */
+export type MusicState = 'off' | 'preparing' | 'ready' | 'error' | 'long'
 
 /** How far the music may drift from the video before it is put back in step, in seconds. */
 const DRIFT = 0.12

@@ -146,6 +146,11 @@ export function MusicRow({ music, songs, state, onChange, onAdd }: Props): React
                 <span className="truncate">Preparing…</span>
               </>
             )}
+            {state === 'long' && (
+              <span className="truncate" title="Export still adds the music">
+                Too long to preview, open a clip to hear it
+              </span>
+            )}
             {state === 'error' && (
               <span role="alert" className="truncate text-destructive">
                 This song could not be played
