@@ -50,8 +50,8 @@ export function transcribe(win: BrowserWindow, id: unknown): void {
   send({ id: key, type: 'progress', percent: 0 })
 
   let err = ''
-  proc.stderr?.on('data', (b: Buffer) => {
-    const text = b.toString()
+  proc.stderr?.on('data', (b: string) => {
+    const text = b
     // -pp prints "whisper_print_progress_callback: progress =  45%"
     const m = /progress\s*=\s*(\d+)%/.exec(
       text.split('\n').findLast((l) => l.includes('progress =')) ?? ''

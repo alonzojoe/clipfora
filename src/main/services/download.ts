@@ -70,8 +70,8 @@ export function downloadLink(win: BrowserWindow, link: unknown, into: unknown = 
   const files: string[] = []
   let out = ''
   let err = ''
-  proc.stdout?.on('data', (b: Buffer) => {
-    out += b.toString()
+  proc.stdout?.on('data', (b: string) => {
+    out += b
     const lines = out.split('\n')
     out = lines.pop() ?? ''
     for (const line of lines) {
@@ -80,8 +80,8 @@ export function downloadLink(win: BrowserWindow, link: unknown, into: unknown = 
       else if (isAbsolute(line.trim())) files.push(line.trim()) // --print after_move:filepath
     }
   })
-  proc.stderr?.on('data', (b: Buffer) => {
-    err += b.toString()
+  proc.stderr?.on('data', (b: string) => {
+    err += b
   })
   proc.on('error', (e) => {
     if (child === proc) child = null

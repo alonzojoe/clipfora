@@ -9,10 +9,14 @@ export const q = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`
  */
 export function loginShell(cmd: string, opts: SpawnOptions = {}): ChildProcess {
   const sh = process.env.SHELL || '/bin/zsh'
-  return spawn(sh, ['-l', '-c', cmd], {
+  const p = spawn(sh, ['-l', '-c', cmd], {
     ...opts,
     env: { ...process.env, FORCE_COLOR: '0', ...opts.env }
   })
+  // as text, so an emoji or accent cut between two pieces of output arrives whole
+  p.stdout?.setEncoding('utf8')
+  p.stderr?.setEncoding('utf8')
+  return p
 }
 
 /** A job run in its own process group (spawned with `detached: true`), so stopping it ends every command in it. */

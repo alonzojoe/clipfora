@@ -64,8 +64,8 @@ export function pingClaude(): Promise<ClaudeUsage | null> {
       { cwd: tmpdir() }
     )
     let buf = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      buf += b.toString()
+    p.stdout?.on('data', (b: string) => {
+      buf += b
       const lines = buf.split('\n')
       buf = lines.pop() ?? ''
       for (const line of lines) {

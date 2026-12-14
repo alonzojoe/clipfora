@@ -9,8 +9,8 @@ function run(cmd: string): Promise<{ code: number | null; stdout: string }> {
   return new Promise((resolve) => {
     const p = loginShell(cmd)
     let stdout = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      stdout += b.toString()
+    p.stdout?.on('data', (b: string) => {
+      stdout += b
     })
     p.on('error', () => resolve({ code: 1, stdout }))
     p.on('exit', (code) => resolve({ code, stdout }))

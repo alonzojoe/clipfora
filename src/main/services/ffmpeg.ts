@@ -22,13 +22,13 @@ export function runCommand(
     onStart(p)
     let stdout = ''
     let stderr = ''
-    p.stdout?.on('data', (b: Buffer) => {
-      const text = b.toString()
+    p.stdout?.on('data', (b: string) => {
+      const text = b
       stdout = (stdout + text).slice(-20_000)
       onOut?.(text)
     })
-    p.stderr?.on('data', (b: Buffer) => {
-      stderr = (stderr + b.toString()).slice(-20_000)
+    p.stderr?.on('data', (b: string) => {
+      stderr = (stderr + b).slice(-20_000)
     })
     p.on('error', (e) => resolve({ code: 1, signal: null, stdout, stderr: e.message }))
     p.on('exit', (code, signal) => resolve({ code, signal, stdout, stderr }))

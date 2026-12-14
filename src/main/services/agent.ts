@@ -123,8 +123,8 @@ export function sendChat(
   let buf = ''
   let before: ClaudeUsage | null = null
   let errText = ''
-  proc.stdout?.on('data', (b: Buffer) => {
-    buf += b.toString()
+  proc.stdout?.on('data', (b: string) => {
+    buf += b
     const lines = buf.split('\n')
     buf = lines.pop() ?? ''
     for (const line of lines) {
@@ -170,8 +170,8 @@ export function sendChat(
       }
     }
   })
-  proc.stderr?.on('data', (b: Buffer) => {
-    errText += b.toString()
+  proc.stderr?.on('data', (b: string) => {
+    errText += b
   })
   proc.on('exit', (code, signal) => {
     if (child === proc) child = null
