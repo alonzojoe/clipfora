@@ -8,7 +8,7 @@ const home = mkdtempSync(join(tmpdir(), 'clipfora-safety-'))
 vi.mock('electron', () => ({ app: { getPath: () => home } }))
 
 const { createReel, reelDir } = await import('./reels')
-const { loginShell } = await import('./shell')
+const { loginShell, stopAll } = await import('./shell')
 const { getWorkspace, importFiles, setText } = await import('./workspace')
 
 test('a save swaps a whole new file in, so a crash never leaves half of one', () => {
@@ -39,4 +39,10 @@ test('a character cut between two pieces of output arrives whole', async () => {
   })
   await new Promise((r) => p.on('close', r))
   expect(out).toContain('😀')
+})
+
+test('quitting stops every command, the ones in their own group and the ones that are not', async () => {
+  const jobs = [loginShell('sleep 30 && true', { detached: true }), loginShell('sleep 30')]
+  await stopAll()
+  expect(jobs.map((p) => p.exitCode !== null || p.signalCode !== null)).toEqual([true, true])
 })
