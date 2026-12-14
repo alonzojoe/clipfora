@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { inView } from '../renderer/src/lib/inView'
+import { inView } from './inView'
 
 const captions = Array.from({ length: 3000 }, (_, i) => ({ start: i * 2, end: i * 2 + 2 }))
 
