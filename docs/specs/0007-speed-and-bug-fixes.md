@@ -17,3 +17,14 @@ An audit of the whole app. Everything below was reproduced or measured first, in
 | B7 | `reel.json` is written in place. A crash or a full disk in the middle of a save leaves half a file, and the next save replaces it with an empty reel. | The brief, the prompt and the file list are lost. |
 | B8 | When one file of a drop cannot be copied, the files copied before it stay in `media` but are never listed. | They take up space and the user does not see them. |
 | B9 | Text from `claude`, `yt-dlp` and `ffmpeg` is read in pieces, and an emoji or accent cut between two pieces turns into � characters. | Broken replies, and a download with such a name is reported as failed. |
+
+## Slow parts found
+
+| # | Action | Before | Cause |
+| --- | --- | --- | --- |
+| P1 | Zoom the timeline one step | 77 ms of CPU, about 5 frames | Every caption and every ruler mark of the 2 hours is drawn, about 10,000 elements, while some 11 captions are on screen. |
+| P2 | Music on a 2 hour video | 93 s of work and a 139 MB file, for each change of start, ducking or fade | The preview renders music for the whole video, and old renders are kept. |
+| P3 | Type a letter in the prompt | 7.5 ms of CPU, 2.8 ms when idle | The timeline and the preview draw again on every letter, though nothing in them changed. |
+| P4 | App size | 1 MB of window code, 460 KB of Devanagari and old-format fonts | The code is not minified, and every Poppins alphabet is bundled. |
+
+Reading a reel takes about 1 ms and listing 41 reels about 3 ms, so those stay as they are.
