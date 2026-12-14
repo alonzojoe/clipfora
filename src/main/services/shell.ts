@@ -35,8 +35,13 @@ export function stopGroup(proc: ChildProcess | null): void {
   }
 }
 
-/** Stop every command the app started, and wait up to 3 seconds for them to end. */
+/**
+ * Stop every command the app started, and wait up to 3 seconds for them to end. Again and again, since a job with
+ * several steps may start its next one when the first is stopped.
+ */
 export async function stopAll(): Promise<void> {
-  for (const p of running) stopGroup(p)
-  for (let i = 0; i < 30 && running.size > 0; i++) await new Promise((r) => setTimeout(r, 100))
+  for (let i = 0; i < 30 && running.size > 0; i++) {
+    for (const p of running) stopGroup(p)
+    await new Promise((r) => setTimeout(r, 100))
+  }
 }

@@ -4,6 +4,7 @@ import { is, optimizer } from '@electron-toolkit/utils'
 import devIcon from '../../build/icon.png?asset'
 import { registerIpc } from './ipc'
 import { handleClipProtocol, registerClipScheme } from './services/protocol'
+import { stopExport } from './services/export'
 import { runningJobs } from './services/jobs'
 import { getTheme } from './services/settings'
 import { stopAll } from './services/shell'
@@ -91,6 +92,7 @@ app.on('before-quit', (e) => {
     .then(async ({ response }) => {
       if (response !== 0) return
       quitting = true
+      stopExport() // its half-written file goes too
       await stopAll()
       app.quit()
     })

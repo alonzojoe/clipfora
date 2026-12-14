@@ -43,6 +43,8 @@ test('a character cut between two pieces of output arrives whole', async () => {
 
 test('quitting stops every command, the ones in their own group and the ones that are not', async () => {
   const jobs = [loginShell('sleep 30 && true', { detached: true }), loginShell('sleep 30')]
+  // the next step of a job, started when the first one ends
+  jobs[0].on('exit', () => jobs.push(loginShell('sleep 30')))
   await stopAll()
-  expect(jobs.map((p) => p.exitCode !== null || p.signalCode !== null)).toEqual([true, true])
+  expect(jobs.map((p) => p.exitCode !== null || p.signalCode !== null)).toEqual([true, true, true])
 })
