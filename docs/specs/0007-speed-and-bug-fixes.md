@@ -28,3 +28,20 @@ An audit of the whole app. Everything below was reproduced or measured first, in
 | P4 | App size | 1 MB of window code, 460 KB of Devanagari and old-format fonts | The code is not minified, and every Poppins alphabet is bundled. |
 
 Reading a reel takes about 1 ms and listing 41 reels about 3 ms, so those stay as they are.
+
+## Plan
+
+1. Save every app file in one step: write a new file beside it, then swap it in. (B7)
+2. Read command output as whole characters, in the one place that starts commands. (B9)
+3. List the files that were copied even when a later one fails. (B8)
+4. Report each agent run once, and treat a stopped run as stopped. (B4, B5)
+5. Ignore what an old chat still says once **New chat** is pressed. (B3)
+6. Send the reel's name with the finished clips, so the newest one opens in a renamed reel. (B6)
+7. Ask before quitting while a job runs, then stop every job. (B1)
+8. Keep the window alive, only hidden, when it is closed while a job runs. (B2)
+9. Draw only the captions and ruler marks in view. (P1)
+10. Play the music layer in the preview for videos up to 10 minutes, and keep one render per clip. Export still adds it to any length. (P2)
+11. Stop drawing the timeline and the preview again when nothing in them changed. (P3)
+12. Minify the window code and bundle only the Latin fonts. (P4)
+
+Each fix gets a test where it has logic to test, and the measurements are taken again at the end.
