@@ -136,7 +136,6 @@ const api = {
   /** about how many more agent runs fit before each window resets, from what recent runs used (null: unknown yet) */
   getRunsLeft: (): Promise<{ session: number | null; week: number | null; runs: number }> =>
     ipcRenderer.invoke('usage:left'),
-  /** ask Claude Code for a fresh reading (one tiny Haiku turn) */
   /** speak a line with ElevenLabs at `start` seconds of a clip; rejects with the reason when nothing was made */
   makeVoiceover: (id: string, text: string, start: number): Promise<Workspace> =>
     ipcRenderer.invoke('voiceover:make', id, text, start),
@@ -153,6 +152,7 @@ const api = {
   },
   /** ElevenLabs credits left, read again from ElevenLabs */
   readCredits: (): Promise<Credits> => ipcRenderer.invoke('credits:read'),
+  /** ask Claude Code for a fresh reading (one tiny Haiku turn) */
   refreshUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:refresh'),
   onUsage: (cb: (u: ClaudeUsage | null) => void): (() => void) => {
     const fn = (_: unknown, u: ClaudeUsage | null): void => cb(u)
