@@ -21,7 +21,7 @@ import { inView } from '@renderer/lib/inView'
 import { snap } from '@renderer/lib/snap'
 import { cn } from '@renderer/lib/utils'
 import { ZOOM, zoomRange } from '@renderer/lib/zoom'
-import { UsageMeter } from './UsageMeter'
+import { CreditsMeter, UsageMeter } from './UsageMeter'
 
 const HEADER = 120
 const RULER = 24
@@ -344,6 +344,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
             <span className="mx-1 h-4 w-px bg-border" />
           </span>
         )}
+        <CreditsMeter />
         <UsageMeter />
         <span className="mx-1 h-4 w-px bg-border" />
         <span className="text-muted-foreground text-xs">Zoom</span>

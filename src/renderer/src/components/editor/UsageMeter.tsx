@@ -1,8 +1,9 @@
-import { type LucideIcon, Sparkle } from 'lucide-react'
+import { AudioLines, type LucideIcon, Sparkle } from 'lucide-react'
 import type * as React from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
+import { useCredits } from '@renderer/hooks/useCredits'
 import { useUsage } from '@renderer/hooks/useUsage'
-import { claudeMeter, type Meter, type Tone } from '@renderer/lib/usage'
+import { claudeMeter, creditsMeter, type Meter, type Tone } from '@renderer/lib/usage'
 import { cn } from '@renderer/lib/utils'
 
 /** Fill colour by what is left: plenty, under 25%, under 10%. */
@@ -96,6 +97,21 @@ export function UsageMeter(): React.JSX.Element {
       icon={Sparkle}
       iconClass="text-[#d97757]"
       meter={claudeMeter(usage, undefined, left)}
+      busy={busy}
+      onCheck={refresh}
+    />
+  )
+}
+
+/** How many ElevenLabs credits are left this month. */
+export function CreditsMeter(): React.JSX.Element {
+  const { credits, busy, refresh } = useCredits()
+  return (
+    <MeterBar
+      name="ElevenLabs credits"
+      icon={AudioLines}
+      iconClass="text-foreground"
+      meter={creditsMeter(credits)}
       busy={busy}
       onCheck={refresh}
     />
