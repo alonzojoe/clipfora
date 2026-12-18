@@ -4,6 +4,7 @@ import type {
   ChatEvent,
   CleanupResult,
   ClaudeUsage,
+  Credits,
   DownloadEvent,
   ExportEvent,
   ClipCount,
@@ -136,6 +137,8 @@ const api = {
   getRunsLeft: (): Promise<{ session: number | null; week: number | null; runs: number }> =>
     ipcRenderer.invoke('usage:left'),
   /** ask Claude Code for a fresh reading (one tiny Haiku turn) */
+  /** ElevenLabs credits left, read again from ElevenLabs */
+  readCredits: (): Promise<Credits> => ipcRenderer.invoke('credits:read'),
   refreshUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:refresh'),
   onUsage: (cb: (u: ClaudeUsage | null) => void): (() => void) => {
     const fn = (_: unknown, u: ClaudeUsage | null): void => cb(u)

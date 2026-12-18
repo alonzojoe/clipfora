@@ -2,6 +2,7 @@ import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell
 import { sendChat, stopChat } from './services/agent'
 import { clipPath, exportPath, referencePath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
+import { readCredits } from './services/elevenlabs'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { type CleanupResult, DEFAULT_MUSIC, REFERENCE_LIMIT, type Workspace } from '../shared/types'
@@ -219,6 +220,8 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   // the Claude usage meter: only the numbers cross IPC
   ipcMain.handle('usage:get', () => getUsage())
   ipcMain.handle('usage:refresh', () => pingClaude())
+  // ElevenLabs credits: only the numbers cross IPC, never the key
+  ipcMain.handle('credits:read', () => readCredits(net.fetch as typeof fetch))
   ipcMain.handle('usage:left', () => runsLeft(getUsage(), getRunCosts()))
   onUsage((u) => {
     const w = getWin()
