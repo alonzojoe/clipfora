@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
-import type { Music, Resource } from '../../../shared/types'
+import type { Music, Resource, Voiceover } from '../../../shared/types'
 
 /** `long`: the open video is too long for the preview to play the music; Export still adds it. */
 export type MusicState = 'off' | 'preparing' | 'ready' | 'error' | 'long'
@@ -15,12 +15,22 @@ const DRIFT = 0.12
 export function useMusic(
   video: RefObject<HTMLVideoElement | null>,
   item: Resource | null,
-  music: Music | null
+  music: Music | null,
+  /** the open clip's voiceovers: the music ducks under them too */
+  lines: Voiceover[]
 ): MusicState {
   // everything the rendered music depends on; the volume is not part of it
   const key =
     item && music
-      ? JSON.stringify([item.id, item.url, music.id, music.start, music.duck, music.fade])
+      ? JSON.stringify([
+          item.id,
+          item.url,
+          music.id,
+          music.start,
+          music.duck,
+          music.fade,
+          music.duck && lines.map((l) => [l.id, l.start])
+        ])
       : null
   const [bed, setBed] = useState<{ key: string; url: string | null } | null>(null)
   const audio = useRef<HTMLAudioElement | null>(null)

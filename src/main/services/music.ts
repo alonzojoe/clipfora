@@ -8,7 +8,7 @@ import { ffmpegBin } from './home'
 import { soundMix } from './musicPlan'
 import { currentReel, reelDir } from './reels'
 import { stopGroup } from './shell'
-import { getMusic, resourcePath } from './workspace'
+import { getMusic, resourcePath, voiceoverLines } from './workspace'
 
 /** The music rendered for the preview, kept in the reel's scratch folder so Clean up deletes it. */
 const partsDir = (): string => join(reelDir(currentReel()), 'work', '.music')
@@ -37,11 +37,21 @@ export async function previewMusic(id: unknown): Promise<string | null> {
   const clip = clipPath(id) ?? resourcePath(id)
   if (!layer || !clip || !existsSync(clip)) return null
   const { start, duck, fade } = layer.music
+  // the music ducks under the voiceovers too, so moving one renders it again
+  const lines = voiceoverLines(clip)
   // the clip, then the rest, so a new render of the same clip can replace the old one
   const ofClip = hash([clip])
   const key =
     ofClip +
-    hash([statSync(clip).mtimeMs, layer.song, statSync(layer.song).mtimeMs, start, duck, fade])
+    hash([
+      statSync(clip).mtimeMs,
+      layer.song,
+      statSync(layer.song).mtimeMs,
+      start,
+      duck,
+      fade,
+      lines
+    ])
   const url = `clip://music/${key}`
   if (musicPath(key)) return url
 
@@ -56,7 +66,7 @@ export async function previewMusic(id: unknown): Promise<string | null> {
   const info = await probe(clip, started)
   if (child !== mine) return null // another clip was asked for meanwhile
   if (!info || !(info.duration > 0)) throw new Error('Could not read the clip.')
-  const bed = soundMix({ seconds: info.duration, audio: info.audio }, layer, [], false)
+  const bed = soundMix({ seconds: info.duration, audio: info.audio }, layer, lines, false)
   const r = await runCommand(
     command(ffmpegBin(), [
       '-y',

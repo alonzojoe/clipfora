@@ -103,7 +103,12 @@ export default function App(): React.JSX.Element {
   const scored = playable?.kind === 'video' && !isExport && !isReference && cuts.length === 0
   const music = ws.workspace?.music ?? null
   const tooLong = scored && duration > MUSIC_PREVIEW_MAX
-  const previewed = useMusic(video, scored && duration > 0 && !tooLong ? playable : null, music)
+  const previewed = useMusic(
+    video,
+    scored && duration > 0 && !tooLong ? playable : null,
+    music,
+    voiceovers
+  )
   useVoiceovers(video, voiceovers)
   const musicState = tooLong ? 'long' : previewed
 
