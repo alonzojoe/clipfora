@@ -289,6 +289,17 @@ export function changeVoiceover(id: unknown, change: (l: StoredLine) => StoredLi
   write(reel, { ...s, voiceovers })
 }
 
+/** The voiceovers of the clip at `path`, as Export mixes them: each one's audio file and start. */
+export function voiceoverLines(
+  path: string,
+  reel = currentReel()
+): { file: string; start: number }[] {
+  return (voiceoversOf(reel, read(reel))[path] ?? []).map((l) => ({
+    file: voiceoverFile(reel, l.id),
+    start: l.start
+  }))
+}
+
 /** Save a voiceover of the clip at `path` in the open reel. */
 export function addVoiceover(path: string, line: StoredLine): void {
   const reel = currentReel()

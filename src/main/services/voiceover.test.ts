@@ -10,9 +10,8 @@ vi.mock('electron', () => ({ app: { getPath: () => home, getAppPath: () => home 
 const { listClips } = await import('./clips')
 const { cleanReel } = await import('./cleanup')
 const { createReel, reelDir } = await import('./reels')
-const { forgetMedia, getWorkspace, importFiles, nameAfterTopic, setText } = await import(
-  './workspace'
-)
+const { forgetMedia, getWorkspace, importFiles, nameAfterTopic, setText, voiceoverLines } =
+  await import('./workspace')
 const { deleteVoiceover, makeVoiceover, moveVoiceover } = await import('./voiceover')
 
 /** ElevenLabs as the tests need it: an MP3 for a line, or an error. */
@@ -133,4 +132,17 @@ test('after Clean up a voiceover whose audio is gone is dropped from the reel', 
   forgetMedia(reel)
   expect(getWorkspace().voiceovers).toEqual({})
   expect(JSON.parse(readFileSync(join(reelDir(reel), 'reel.json'), 'utf8')).voiceovers).toEqual({})
+})
+
+test('each clip exports with only its own voiceovers, from their audio files', async () => {
+  const { clip } = await reelWithClip()
+  const dir = reelDir(getWorkspace().reel)
+  writeFileSync(join(dir, 'clips', 'long', '02-b.mp4'), 'x')
+  const other = listClips().find((c) => c.name === '02-b.mp4')?.id ?? ''
+  const w = await makeVoiceover(clip, 'Mine', 2.5, speaks())
+  await makeVoiceover(other, 'Theirs', 1, speaks())
+  const id = Object.values(w.voiceovers)[0][0].id
+  expect(voiceoverLines(join(dir, 'clips', 'long', '01-a.mp4'))).toEqual([
+    { file: join(dir, 'assets', 'voiceover', `${id}.mp3`), start: 2.5 }
+  ])
 })
