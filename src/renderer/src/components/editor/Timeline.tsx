@@ -57,6 +57,8 @@ type Props = {
   voiceovers: Voiceover[]
   /** speak a line at `start` seconds; left out when the open file cannot get voiceovers */
   onMakeVoiceover?: (text: string, start: number) => Promise<void>
+  onMoveVoiceover: (id: string, start: number) => void
+  onDeleteVoiceover: (id: string) => void
 }
 
 /** A stretch of the open file marked on the clips track: a new clip, or a new length for the clip `clipId`. */
@@ -184,7 +186,8 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   const { canTranscribe, transcribing, onTranscribe, onStopTranscribe, onUseRange } = props
   const [zoom, setZoom] = useState(ZOOM.start)
   const [range, setRange] = useState<Range | null>(null)
-  const [lineOpen, setLineOpen] = useState(false)
+  // the line box's words while it is open, null while it is closed
+  const [lineText, setLineText] = useState<string | null>(null)
   const [viewW, setViewW] = useState(0)
   // how far it is scrolled, in whole screens: only the screens around it are drawn
   const [screen, setScreen] = useState(0)
@@ -291,8 +294,13 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
       aria-label="Timeline"
       className="relative flex h-[278px] shrink-0 flex-col border-t bg-panel"
     >
-      {lineOpen && props.onMakeVoiceover && (
-        <LineForm clock={clock} onMake={props.onMakeVoiceover} onClose={() => setLineOpen(false)} />
+      {lineText !== null && props.onMakeVoiceover && (
+        <LineForm
+          initial={lineText}
+          clock={clock}
+          onMake={props.onMakeVoiceover}
+          onClose={() => setLineText(null)}
+        />
       )}
       <div className="flex h-10 shrink-0 items-center gap-2 border-subtle border-b px-3">
         <span className="font-semibold text-xs">Timeline</span>
@@ -541,7 +549,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                   className="ml-auto h-6 w-6"
                   aria-label="New voiceover at the playhead"
                   title="New voiceover at the playhead"
-                  onClick={() => setLineOpen((o) => !o)}
+                  onClick={() => setLineText((t) => (t === null ? '' : null))}
                 >
                   <Plus />
                 </Button>
@@ -556,7 +564,20 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                 </span>
               )}
               {duration > 0 &&
-                props.voiceovers.map((l) => <VoiceBlock key={l.id} line={l} pps={pps} />)}
+                props.voiceovers.map((l) => (
+                  <VoiceBlock
+                    key={l.id}
+                    line={l}
+                    pps={pps}
+                    max={duration}
+                    onSeek={onSeek}
+                    onMove={(start) => props.onMoveVoiceover(l.id, start)}
+                    onDelete={() => {
+                      props.onDeleteVoiceover(l.id)
+                      setLineText(l.text)
+                    }}
+                  />
+                ))}
             </div>
           </div>
 

@@ -293,6 +293,8 @@ export default function App(): React.JSX.Element {
           onUseRange={isReference ? undefined : rangeToPrompt}
           voiceovers={voiceovers}
           onMakeVoiceover={canVoice ? makeVoiceover : undefined}
+          onMoveVoiceover={ws.moveVoiceover}
+          onDeleteVoiceover={ws.deleteVoiceover}
         />
         <MusicRow
           music={music}
