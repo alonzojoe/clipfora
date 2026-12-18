@@ -1,28 +1,68 @@
 import { Loader2, Mic } from 'lucide-react'
 import type * as React from 'react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Voiceover } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Textarea } from '@renderer/components/ui/textarea'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
 import { fmtTime } from '@renderer/lib/format'
+import { type Wave, waveOf } from '@renderer/lib/waveform'
 
-/** One voiceover on the Voice track: as wide as the line is long, labelled with its words. */
+/** Bars of 2 px with a 1 px gap, at most 90% of the height, as vfx Studio draws them. */
+function draw(
+  c: HTMLCanvasElement,
+  wave: Wave,
+  width: number,
+  height: number,
+  color: string
+): void {
+  const dpr = window.devicePixelRatio || 1
+  c.width = Math.max(1, Math.floor(width * dpr))
+  c.height = Math.floor(height * dpr)
+  const g = c.getContext('2d')
+  if (!g) return
+  g.fillStyle = color
+  const bars = Math.max(1, Math.floor(width / 3))
+  for (let i = 0; i < bars; i++) {
+    const a = Math.floor((i / bars) * wave.seconds * wave.rate)
+    const b = Math.max(a + 1, Math.floor(((i + 1) / bars) * wave.seconds * wave.rate))
+    let m = 0
+    for (let k = a; k < b && k < wave.peaks.length; k++) m = Math.max(m, wave.peaks[k])
+    const h = Math.max(1, Math.min(1, m * 1.4) * c.height * 0.9)
+    g.fillRect(i * 3 * dpr, (c.height - h) / 2, 2 * dpr, h)
+  }
+}
+
+/** One voiceover on the Voice track: as wide as the line is long, with its waveform and its words. */
 export function VoiceBlock({ line, pps }: { line: Voiceover; pps: number }): React.JSX.Element {
-  // its length is read from the audio itself
-  const [seconds, setSeconds] = useState(0)
+  // its length and shape are read from the audio itself
+  const [wave, setWave] = useState<Wave | null>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const width = Math.max(24, (wave?.seconds ?? 0) * pps)
+  useEffect(() => {
+    let live = true
+    waveOf(line.url).then((w) => live && setWave(w))
+    return () => {
+      live = false
+    }
+  }, [line.url])
+  useEffect(() => {
+    const c = canvas.current
+    if (c && wave) draw(c, wave, width, 34, getComputedStyle(c).color)
+  }, [wave, width])
   return (
     <div
       title={`“${line.text}” at ${fmtTime(line.start)}`}
       className="absolute top-1 flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md border border-track-voice/70 bg-track-voice/20 px-2 font-medium text-xs"
-      style={{ left: line.start * pps, width: Math.max(24, seconds * pps) }}
+      style={{ left: line.start * pps, width }}
     >
-      <span className="truncate">{line.text}</span>
-      <audio
-        src={line.url}
-        preload="metadata"
-        onLoadedMetadata={(e) => setSeconds(e.currentTarget.duration)}
+      <canvas
+        ref={canvas}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 text-track-voice/60"
+        style={{ width, height: 34 }}
       />
+      <span className="relative truncate">{line.text}</span>
     </div>
   )
 }
