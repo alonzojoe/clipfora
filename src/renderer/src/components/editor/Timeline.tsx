@@ -11,7 +11,7 @@ import {
   useState
 } from 'react'
 import type { Caption } from '../../../../shared/srt'
-import type { Clip, Resource } from '../../../../shared/types'
+import type { Clip, Resource, Voiceover } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Slider } from '@renderer/components/ui/slider'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
@@ -21,7 +21,8 @@ import { inView } from '@renderer/lib/inView'
 import { snap } from '@renderer/lib/snap'
 import { cn } from '@renderer/lib/utils'
 import { ZOOM, zoomRange } from '@renderer/lib/zoom'
-import { UsageMeter } from './UsageMeter'
+import { CreditsMeter, UsageMeter } from './UsageMeter'
+import { LineForm, VoiceBlock } from './Voice'
 
 const HEADER = 120
 const RULER = 24
@@ -52,6 +53,12 @@ type Props = {
   /** hand a marked range to the clipping prompt */
   /** hand a marked range to the prompt; left out for a reference video, which is never cut */
   onUseRange?: (r: Range) => void
+  /** the open clip's voiceovers, in the order they start */
+  voiceovers: Voiceover[]
+  /** speak a line at `start` seconds; left out when the open file cannot get voiceovers */
+  onMakeVoiceover?: (text: string, start: number) => Promise<void>
+  onMoveVoiceover: (id: string, start: number) => void
+  onDeleteVoiceover: (id: string) => void
 }
 
 /** A stretch of the open file marked on the clips track: a new clip, or a new length for the clip `clipId`. */
@@ -179,6 +186,8 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   const { canTranscribe, transcribing, onTranscribe, onStopTranscribe, onUseRange } = props
   const [zoom, setZoom] = useState(ZOOM.start)
   const [range, setRange] = useState<Range | null>(null)
+  // the line box's words while it is open, null while it is closed
+  const [lineText, setLineText] = useState<string | null>(null)
   const [viewW, setViewW] = useState(0)
   // how far it is scrolled, in whole screens: only the screens around it are drawn
   const [screen, setScreen] = useState(0)
@@ -281,7 +290,18 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
   }
 
   return (
-    <section aria-label="Timeline" className="flex h-[234px] shrink-0 flex-col border-t bg-panel">
+    <section
+      aria-label="Timeline"
+      className="relative flex h-[278px] shrink-0 flex-col border-t bg-panel"
+    >
+      {lineText !== null && props.onMakeVoiceover && (
+        <LineForm
+          initial={lineText}
+          clock={clock}
+          onMake={props.onMakeVoiceover}
+          onClose={() => setLineText(null)}
+        />
+      )}
       <div className="flex h-10 shrink-0 items-center gap-2 border-subtle border-b px-3">
         <span className="font-semibold text-xs">Timeline</span>
         {transcribing.percent !== null ? (
@@ -344,6 +364,7 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
             <span className="mx-1 h-4 w-px bg-border" />
           </span>
         )}
+        <CreditsMeter />
         <UsageMeter />
         <span className="mx-1 h-4 w-px bg-border" />
         <span className="text-muted-foreground text-xs">Zoom</span>
@@ -511,6 +532,52 @@ export const Timeline = memo(function Timeline(props: Props): React.JSX.Element 
                       />
                     </Fragment>
                   ))}
+            </div>
+          </div>
+
+          <div className="flex h-11 border-subtle border-b">
+            <div
+              className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-subtle border-r bg-panel pr-1 pl-3 font-medium"
+              style={{ width: HEADER }}
+            >
+              <span className="h-2 w-2 rounded-sm bg-track-voice" />
+              Voice
+              {props.onMakeVoiceover && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="ml-auto h-6 w-6"
+                  aria-label="New voiceover at the playhead"
+                  title="New voiceover at the playhead"
+                  onClick={() => setLineText((t) => (t === null ? '' : null))}
+                >
+                  <Plus />
+                </Button>
+              )}
+            </div>
+            <div className="relative" style={{ width }} onPointerDown={scrub}>
+              {props.voiceovers.length === 0 && (
+                <span className="pointer-events-none absolute inset-0 flex items-center px-3 text-muted-foreground text-xs">
+                  {props.onMakeVoiceover
+                    ? 'Press + to have an ElevenLabs voice say a line at the playhead'
+                    : 'Open a clip to add a voiceover'}
+                </span>
+              )}
+              {duration > 0 &&
+                props.voiceovers.map((l) => (
+                  <VoiceBlock
+                    key={l.id}
+                    line={l}
+                    pps={pps}
+                    max={duration}
+                    onSeek={onSeek}
+                    onMove={(start) => props.onMoveVoiceover(l.id, start)}
+                    onDelete={() => {
+                      props.onDeleteVoiceover(l.id)
+                      setLineText(l.text)
+                    }}
+                  />
+                ))}
             </div>
           </div>
 

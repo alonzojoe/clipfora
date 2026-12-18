@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { fmtSize, fmtTime } from '../renderer/src/lib/format'
-import { buildBrief } from './brief'
+import { buildBrief, voiceoverNote } from './brief'
 import type { Resource } from './types'
 
 const file = (path: string, missing = false): Resource => ({
@@ -102,5 +102,17 @@ test('songs and images are not footage, and the music layer is left to the app',
   )
   expect(brief).toContain(
     'Music layer (the app adds it on export, never put it in a clip):\n- /Movies/song.mp3'
+  )
+})
+
+test('the open clip lists its voiceovers, which the app adds on export', () => {
+  expect(voiceoverNote([])).toBe('')
+  expect(
+    voiceoverNote([
+      { id: 'a', text: 'Wait for it', start: 1.5, url: '' },
+      { id: 'b', text: 'Told you', start: 12, url: '' }
+    ])
+  ).toBe(
+    '\nIts voiceovers, which the app mixes in on export: “Wait for it” at 1.5 s, “Told you” at 12 s'
   )
 })

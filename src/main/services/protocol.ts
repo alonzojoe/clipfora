@@ -5,14 +5,20 @@ import { clipPath, exportPath, referencePath } from './clips'
 import { mimeOf } from './media'
 import { byteRange } from './range'
 import { musicPath } from './music'
-import { resourcePath } from './workspace'
+import { resourcePath, voiceoverPath } from './workspace'
 
 /** Must run before app 'ready'. */
 export function registerClipScheme(): void {
   protocol.registerSchemesAsPrivileged([
     {
       scheme: 'clip',
-      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+        stream: true
+      }
     }
   ])
 }
@@ -22,7 +28,7 @@ const stream = (path: string, span?: { start: number; end: number }): ReadableSt
 
 /**
  * clip://media/<id> serves an imported file, clip://clip/<id> a finished clip, clip://output/<id> an export and
- * clip://music/<key> the music rendered for the preview, read-only, with Range support
+ * clip://music/<key> the music rendered for the preview and clip://voiceover/<id> a voiceover, read-only, with Range support
  * so video and audio can seek. The id must resolve to an imported file or to a video inside the clips folder,
  * so the window can never read an arbitrary path.
  */
@@ -41,7 +47,9 @@ export function handleClipProtocol(): void {
               ? referencePath(id)
               : url.hostname === 'music'
                 ? musicPath(id)
-                : null
+                : url.hostname === 'voiceover'
+                  ? voiceoverPath(id)
+                  : null
     if (!path) return new Response('not found', { status: 404 })
     let size: number
     try {

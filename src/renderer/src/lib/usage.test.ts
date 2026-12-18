@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { claudeMeter, resetText, toneOf } from './usage'
+import { claudeMeter, creditsMeter, resetText, toneOf } from './usage'
 
 const now = Date.UTC(2026, 11, 1, 12)
 
@@ -52,4 +52,35 @@ test('the meter says about how many more agent requests fit, once runs have been
   expect(claudeMeter(u, now, { session: null, week: null, runs: 3 }).lines.at(-1)).toBe(
     'Agent requests so far used under 1% each'
   )
+})
+
+test('the credits meter shows what is left of the month, its plan and reset', () => {
+  const m = creditsMeter(
+    {
+      ok: true,
+      used: 7500,
+      limit: 10000,
+      resetsAt: now / 1000 + 9 * 86400,
+      plan: 'creator',
+      at: 0
+    },
+    now
+  )
+  expect(m.leftPct).toBe(25)
+  expect(m.tone).toBe('ok')
+  expect(m.lines).toEqual([
+    'ElevenLabs credits · creator plan',
+    '2,500 of 10,000 left (25%)',
+    'resets Dec 10 · about 2,500 characters of voiceover'
+  ])
+})
+
+test('the credits meter is empty with the reason when there is no reading, and never below zero', () => {
+  expect(creditsMeter(null).lines).toEqual(['ElevenLabs credits', 'Not checked yet'])
+  const off = creditsMeter({ ok: false, reason: 'Add ELEVENLABS_API_KEY to .env', at: 0 })
+  expect(off.leftPct).toBeNull()
+  expect(off.lines[1]).toBe('Add ELEVENLABS_API_KEY to .env')
+  expect(
+    creditsMeter({ ok: true, used: 12000, limit: 10000, resetsAt: null, plan: '', at: 0 }).tone
+  ).toBe('out')
 })

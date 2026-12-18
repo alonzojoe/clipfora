@@ -30,6 +30,7 @@
   --scroll-thumb: #c3ccd9;
   --scroll-thumb-hover: #94a3b8;
   --track-source: #cfe4ff;
+  --track-voice: #16a34a;
 }
 
 :root.dark {
@@ -54,6 +55,7 @@
   --scroll-thumb: #2a3547;
   --scroll-thumb-hover: #3b4a61;
   --track-source: #16335c;
+  --track-voice: #22c55e;
 }
 
 @theme inline {
@@ -79,6 +81,7 @@
   --color-brand-blue: var(--brand-blue);
   --color-brand-sky: var(--brand-sky);
   --color-track-source: var(--track-source);
+  --color-track-voice: var(--track-voice);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);

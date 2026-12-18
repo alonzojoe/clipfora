@@ -2,6 +2,7 @@ import { type BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, shell
 import { sendChat, stopChat } from './services/agent'
 import { clipPath, exportPath, referencePath } from './services/clips'
 import { downloadLink, stopDownload } from './services/download'
+import { readCredits } from './services/elevenlabs'
 import { existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { type CleanupResult, DEFAULT_MUSIC, REFERENCE_LIMIT, type Workspace } from '../shared/types'
@@ -10,6 +11,7 @@ import { exportItem, stopExport } from './services/export'
 import { runningJobs } from './services/jobs'
 import { AUDIO_EXTENSIONS, EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
 import { previewMusic } from './services/music'
+import { deleteVoiceover, makeVoiceover, moveVoiceover } from './services/voiceover'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
 import { createReel, currentReel, deleteReel, listReels, openReel, reelDir } from './services/reels'
@@ -201,6 +203,16 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     if (id) setMusic({ ...(before.music ?? DEFAULT_MUSIC), id, start: 0 })
     return getWorkspace()
   })
+  // a voiceover spends credits, so the meter reads them again once it is made or refused
+  ipcMain.handle('voiceover:make', async (_e, id: unknown, text: unknown, start: unknown) => {
+    try {
+      return await makeVoiceover(id, text, start, net.fetch as typeof fetch)
+    } finally {
+      getWin()?.webContents.send('credits:spent')
+    }
+  })
+  ipcMain.handle('voiceover:move', (_e, id: unknown, start: unknown) => moveVoiceover(id, start))
+  ipcMain.handle('voiceover:delete', (_e, id: unknown) => deleteVoiceover(id))
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
   // the reel's reference folder in Finder, where the user pastes videos whose editing style the agent copies
@@ -219,6 +231,8 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   // the Claude usage meter: only the numbers cross IPC
   ipcMain.handle('usage:get', () => getUsage())
   ipcMain.handle('usage:refresh', () => pingClaude())
+  // ElevenLabs credits: only the numbers cross IPC, never the key
+  ipcMain.handle('credits:read', () => readCredits(net.fetch as typeof fetch))
   ipcMain.handle('usage:left', () => runsLeft(getUsage(), getRunCosts()))
   onUsage((u) => {
     const w = getWin()

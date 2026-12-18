@@ -11,8 +11,14 @@ import {
   statSync
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
-import { basename, dirname, join, sep } from 'node:path'
-import { type Music, REFERENCE_LIMIT, type Resource, type Workspace } from '../../shared/types'
+import { basename, dirname, join, relative, sep } from 'node:path'
+import {
+  type Music,
+  REFERENCE_LIMIT,
+  type Resource,
+  type Voiceover,
+  type Workspace
+} from '../../shared/types'
 import { listClips, listExports, listReferences, referencePath } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
@@ -25,6 +31,7 @@ import {
   topicName,
   transcriptPath
 } from './reels'
+import type { Line } from './musicPlan'
 import { saveJson } from './save'
 import { getReel, setReel } from './settings'
 
@@ -36,7 +43,11 @@ type Stored = {
   prompt: string
   notes: Record<string, string>
   music: Music | null
+  /** by the clip's path inside the reel folder, so a reel renamed after its topic keeps them */
+  voiceovers: Record<string, StoredLine[]>
 }
+/** A voiceover as reel.json keeps it, with the voice that spoke it: its audio is assets/voiceover/<id>.mp3. */
+type StoredLine = { id: string; text: string; start: number; voice?: string }
 /** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
 type StoredFile = { id: string; path: string; from?: string }
 
@@ -72,10 +83,19 @@ function read(reel: string): Stored {
       notes: Object.fromEntries(
         Object.entries(s.notes ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string')
       ),
-      music: toMusic(s.music)
+      music: toMusic(s.music),
+      voiceovers: Object.fromEntries(
+        Object.entries(s.voiceovers ?? {}).map(([place, lines]) => [
+          place,
+          (Array.isArray(lines) ? lines : []).filter(
+            (l) =>
+              typeof l?.id === 'string' && typeof l.text === 'string' && Number.isFinite(l.start)
+          )
+        ])
+      )
     }
   } catch {
-    return { resources: [], info: '', prompt: '', notes: {}, music: null }
+    return { resources: [], info: '', prompt: '', notes: {}, music: null, voiceovers: {} }
   }
 }
 
@@ -121,6 +141,7 @@ export function getWorkspace(): Workspace {
       (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }),
       listReferences(reel).map((r) => ({ ...r, note: s.notes[r.name] ?? '' }))),
     music: getMusic(reel)?.music ?? null,
+    voiceovers: voiceoversOf(reel, s),
     info: s.info,
     prompt: s.prompt
   }
@@ -228,6 +249,66 @@ export function setText(key: 'info' | 'prompt', text: unknown): void {
   if (typeof text === 'string') write(reel, { ...read(reel), [key]: text.slice(0, MAX_TEXT) })
 }
 
+/** Where a voiceover's audio is kept in a reel. */
+export const voiceoverFile = (reel: string, id: string): string =>
+  join(reelDir(reel), 'assets', 'voiceover', `${id}.mp3`)
+
+/** Each clip's voiceovers whose audio is still there, by the clip's full path, in the order they start. */
+function voiceoversOf(reel: string, s: Stored): Record<string, Voiceover[]> {
+  const out: Record<string, Voiceover[]> = {}
+  for (const [place, lines] of Object.entries(s.voiceovers)) {
+    const kept = lines
+      .filter((l) => isFile(voiceoverFile(reel, l.id)))
+      .sort((a, b) => a.start - b.start)
+      .map((l) => ({ id: l.id, text: l.text, start: l.start, url: `clip://voiceover/${l.id}` }))
+    if (kept.length > 0) out[join(reelDir(reel), place)] = kept
+  }
+  return out
+}
+
+/** The audio behind clip://voiceover/<id>: only a voiceover of the open reel. */
+export function voiceoverPath(id: unknown): string | null {
+  const reel = currentReel()
+  const known = Object.values(read(reel).voiceovers).some((lines) => lines.some((l) => l.id === id))
+  return known && typeof id === 'string' && isFile(voiceoverFile(reel, id))
+    ? voiceoverFile(reel, id)
+    : null
+}
+
+/**
+ * Change the voiceover `id` of the open reel: `change` gives its new form, or null to take it out. Throws when the
+ * reel has no such voiceover.
+ */
+export function changeVoiceover(id: unknown, change: (l: StoredLine) => StoredLine | null): void {
+  const reel = currentReel()
+  const s = read(reel)
+  const place = Object.keys(s.voiceovers).find((p) => s.voiceovers[p].some((l) => l.id === id))
+  if (!place) throw new Error('That voiceover is gone')
+  const lines = s.voiceovers[place].flatMap((l) => (l.id === id ? (change(l) ?? []) : [l]))
+  const voiceovers = { ...s.voiceovers, [place]: lines }
+  if (lines.length === 0) delete voiceovers[place]
+  write(reel, { ...s, voiceovers })
+}
+
+/** The voiceovers of the clip at `path`, as Export mixes them: each one's audio file and start. */
+export function voiceoverLines(path: string, reel = currentReel()): Line[] {
+  return (voiceoversOf(reel, read(reel))[path] ?? []).map((l) => ({
+    file: voiceoverFile(reel, l.id),
+    start: l.start
+  }))
+}
+
+/** Save a voiceover of the clip at `path` in the open reel. */
+export function addVoiceover(path: string, line: StoredLine): void {
+  const reel = currentReel()
+  const s = read(reel)
+  const place = relative(reelDir(reel), path)
+  write(reel, {
+    ...s,
+    voiceovers: { ...s.voiceovers, [place]: [...(s.voiceovers[place] ?? []), line] }
+  })
+}
+
 /** The id of the imported file that came from `path` on the user's disk, or is at it, or null. */
 export const importedId = (path: string): string | null =>
   read(currentReel()).resources.find((r) => r.from === path || r.path === path)?.id ?? null
@@ -254,7 +335,16 @@ export function resourcePath(id: unknown, reel = currentReel()): string | null {
 export function forgetMedia(reel = currentReel()): void {
   const s = read(reel)
   const media = join(reelDir(reel), 'media')
-  write(reel, { ...s, resources: s.resources.filter((r) => dirname(r.path) !== media) })
+  const kept = Object.entries(s.voiceovers)
+    .map(
+      ([place, lines]) => [place, lines.filter((l) => isFile(voiceoverFile(reel, l.id)))] as const
+    )
+    .filter(([, lines]) => lines.length > 0)
+  write(reel, {
+    ...s,
+    resources: s.resources.filter((r) => dirname(r.path) !== media),
+    voiceovers: Object.fromEntries(kept)
+  })
 }
 
 /**

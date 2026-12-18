@@ -20,8 +20,8 @@ import { currentReel, reelDir } from './reels'
 import { getClipCount, getFps } from './settings'
 import { notifyExport } from './notify'
 import { stopGroup } from './shell'
-import { musicFilter, songInput } from './musicPlan'
-import { getMusic, resourcePath } from './workspace'
+import { soundMix } from './musicPlan'
+import { getMusic, resourcePath, voiceoverLines } from './workspace'
 
 let child: ChildProcess | null = null
 let stopped = false
@@ -117,11 +117,15 @@ async function render(
   if (stopped) return fail({ type: 'cancelled' })
   if (!info) return fail({ type: 'error', text: `Could not read ${basename(path)}.` })
   const layer = getMusic(reel)
-  const mix = layer &&
-    info.duration > 0 && {
-      song: songInput(layer.song, layer.music),
-      filter: musicFilter(layer.music, { seconds: info.duration, audio: info.audio }, true)
-    }
+  const mix =
+    info.duration > 0
+      ? soundMix(
+          { seconds: info.duration, audio: info.audio },
+          layer,
+          voiceoverLines(path, reel),
+          true
+        )
+      : null
   const audio = info.audio || !!mix
   let loudness: Loudness | null = null
   if (audio) {

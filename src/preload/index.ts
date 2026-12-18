@@ -4,6 +4,7 @@ import type {
   ChatEvent,
   CleanupResult,
   ClaudeUsage,
+  Credits,
   DownloadEvent,
   ExportEvent,
   ClipCount,
@@ -135,6 +136,22 @@ const api = {
   /** about how many more agent runs fit before each window resets, from what recent runs used (null: unknown yet) */
   getRunsLeft: (): Promise<{ session: number | null; week: number | null; runs: number }> =>
     ipcRenderer.invoke('usage:left'),
+  /** speak a line with ElevenLabs at `start` seconds of a clip; rejects with the reason when nothing was made */
+  makeVoiceover: (id: string, text: string, start: number): Promise<Workspace> =>
+    ipcRenderer.invoke('voiceover:make', id, text, start),
+  /** move a voiceover to `start` seconds into its clip */
+  moveVoiceover: (id: string, start: number): Promise<Workspace> =>
+    ipcRenderer.invoke('voiceover:move', id, start),
+  /** delete a voiceover and its audio */
+  deleteVoiceover: (id: string): Promise<Workspace> => ipcRenderer.invoke('voiceover:delete', id),
+  /** a voiceover was made or refused: the credits changed */
+  onCreditsSpent: (fn: () => void): (() => void) => {
+    const listener = (): void => fn()
+    ipcRenderer.on('credits:spent', listener)
+    return () => ipcRenderer.removeListener('credits:spent', listener)
+  },
+  /** ElevenLabs credits left, read again from ElevenLabs */
+  readCredits: (): Promise<Credits> => ipcRenderer.invoke('credits:read'),
   /** ask Claude Code for a fresh reading (one tiny Haiku turn) */
   refreshUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:refresh'),
   onUsage: (cb: (u: ClaudeUsage | null) => void): (() => void) => {

@@ -14,6 +14,12 @@ _Avoid_: batch, group.
 **Music layer**: the one song a reel lays under its clips, added when they are exported. The clips themselves stay without it.
 _Avoid_: soundtrack, audio track, background music.
 
+**Voiceover**: a line spoken by an ElevenLabs voice, placed at a moment of a clip and added when the clip is exported. The clip itself stays without it.
+_Avoid_: narration, TTS, voice track.
+
+**Credits**: what the ElevenLabs plan has left to speak with this month. Each voiceover spends about one credit per character.
+_Avoid_: tokens, characters, quota.
+
 **Export**: a clip or resource rendered for posting.
 _Avoid_: output, final.
 

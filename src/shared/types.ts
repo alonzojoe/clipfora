@@ -53,6 +53,18 @@ export type Music = {
 /** The longest video the preview plays the music layer under, in seconds: rendering it for hours of video is slow and large. */
 export const MUSIC_PREVIEW_MAX = 600
 
+/** The most letters one voiceover may have, so a paste by mistake cannot spend a month of credits. */
+export const VOICEOVER_MAX = 1000
+
+/** A line spoken by an ElevenLabs voice, at `start` seconds into its clip. */
+export type Voiceover = {
+  id: string
+  text: string
+  start: number
+  /** clip://voiceover/<id> */
+  url: string
+}
+
 /** How a song starts out: quiet, under the voice. */
 export const DEFAULT_MUSIC: Omit<Music, 'id'> = { volume: 0.3, start: 0, duck: true, fade: true }
 
@@ -67,6 +79,8 @@ export type Workspace = {
   reference: Reference[]
   /** the song under the reel's clips, or null */
   music: Music | null
+  /** each clip's voiceovers, by the clip's path, in the order they start */
+  voiceovers: Record<string, Voiceover[]>
   info: string
   prompt: string
 }
@@ -98,6 +112,11 @@ export type TranscribeEvent =
 
 /** One Claude plan window: how much is used (0 to 100) and when it resets (unix seconds). */
 export type UsageWindow = { usedPct: number; resetsAt: number | null }
+/** ElevenLabs credits this month, read in the main process: the key never reaches the window. */
+export type Credits =
+  | { ok: true; used: number; limit: number; resetsAt: number | null; plan: string; at: number }
+  | { ok: false; reason: string; at: number }
+
 /** Claude Code plan limits (5-hour session and weekly), read from the rate_limit events Claude Code prints. */
 export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
 

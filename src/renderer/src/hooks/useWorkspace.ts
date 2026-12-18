@@ -28,6 +28,10 @@ type Api = {
   /** the song under the reel's clips, or null for none */
   setMusic: (music: Music | null) => void
   pickSong: () => void
+  /** speak a line at `start` seconds of the item `id`; rejects with the reason when nothing was made */
+  makeVoiceover: (id: string, text: string, start: number) => Promise<void>
+  moveVoiceover: (id: string, start: number) => void
+  deleteVoiceover: (id: string) => void
   setInfo: (text: string) => void
   setPrompt: (text: string) => void
   download: Download
@@ -114,6 +118,19 @@ export function useWorkspace(): Api {
     window.api.setMusic(music)
   }, [])
   const pickSong = useCallback(() => copyIn(window.api.pickSong()), [copyIn])
+  const makeVoiceover = useCallback(
+    (id: string, text: string, start: number) =>
+      window.api.makeVoiceover(id, text, start).then(setWorkspace, (e: Error) => {
+        throw new Error(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+      }),
+    []
+  )
+  const moveVoiceover = useCallback((id: string, start: number) => {
+    window.api.moveVoiceover(id, start).then(setWorkspace, () => {})
+  }, [])
+  const deleteVoiceover = useCallback((id: string) => {
+    window.api.deleteVoiceover(id).then(setWorkspace, () => {})
+  }, [])
   const setPrompt = useCallback((prompt: string) => {
     setWorkspace((w) => w && { ...w, prompt })
     window.api.setPrompt(prompt)
@@ -132,6 +149,9 @@ export function useWorkspace(): Api {
     remove,
     setMusic,
     pickSong,
+    makeVoiceover,
+    moveVoiceover,
+    deleteVoiceover,
     setInfo,
     setPrompt,
     download,
