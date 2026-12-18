@@ -49,6 +49,9 @@ test('a line is spoken by ElevenLabs and saved with its clip at the playhead', a
   expect(
     existsSync(join(reelDir(w.reel), 'assets', 'voiceover', `${w.voiceovers[path][0].id}.mp3`))
   ).toBe(true)
+  // reel.json keeps which voice spoke it
+  const saved = JSON.parse(readFileSync(join(reelDir(w.reel), 'reel.json'), 'utf8'))
+  expect(saved.voiceovers['clips/long/01-a.mp4'][0].voice).toBe('TX3LPaxmHKxFdv7VOQHJ')
   // Liam on the multilingual model when .env names neither
   const [url, init] = vi.mocked(request).mock.calls[0]
   expect(url).toBe(

@@ -32,8 +32,8 @@ export async function makeVoiceover(
   const words = typeof text === 'string' ? text.trim().slice(0, MAX_LINE) : ''
   if (!words) throw new Error('Type the line to speak')
   const at = typeof start === 'number' && Number.isFinite(start) ? Math.max(0, start) : 0
-  const audio = await speak(words, request)
-  const line = { id: randomUUID(), text: words, start: Math.round(at * 100) / 100 }
+  const { audio, voice } = await speak(words, request)
+  const line = { id: randomUUID(), text: words, start: Math.round(at * 100) / 100, voice }
   const file = voiceoverFile(currentReel(), line.id)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, audio)

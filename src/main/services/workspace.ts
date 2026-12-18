@@ -45,8 +45,8 @@ type Stored = {
   /** by the clip's path inside the reel folder, so a reel renamed after its topic keeps them */
   voiceovers: Record<string, StoredLine[]>
 }
-/** A voiceover as reel.json keeps it: its audio is assets/voiceover/<id>.mp3. */
-type StoredLine = { id: string; text: string; start: number }
+/** A voiceover as reel.json keeps it, with the voice that spoke it: its audio is assets/voiceover/<id>.mp3. */
+type StoredLine = { id: string; text: string; start: number; voice?: string }
 /** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
 type StoredFile = { id: string; path: string; from?: string }
 
@@ -259,7 +259,7 @@ function voiceoversOf(reel: string, s: Stored): Record<string, Voiceover[]> {
     const kept = lines
       .filter((l) => isFile(voiceoverFile(reel, l.id)))
       .sort((a, b) => a.start - b.start)
-      .map((l) => ({ ...l, url: `clip://voiceover/${l.id}` }))
+      .map((l) => ({ id: l.id, text: l.text, start: l.start, url: `clip://voiceover/${l.id}` }))
     if (kept.length > 0) out[join(reelDir(reel), place)] = kept
   }
   return out

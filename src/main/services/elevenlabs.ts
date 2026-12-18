@@ -47,8 +47,11 @@ function refusal(
   return detail?.message || `ElevenLabs answered ${status}`
 }
 
-/** A line spoken by the voice and model in .env, as MP3. Throws with a reason the user can act on. */
-export async function speak(text: string, request: typeof fetch = fetch): Promise<Buffer> {
+/** A line spoken by the voice and model in .env, as MP3, and the voice's id. Throws with a reason the user can act on. */
+export async function speak(
+  text: string,
+  request: typeof fetch = fetch
+): Promise<{ audio: Buffer; voice: string }> {
   const key = setting('ELEVENLABS_API_KEY')
   if (!key) throw new Error('Add ELEVENLABS_API_KEY to .env')
   const voice = setting('ELEVENLABS_VOICE_ID') ?? DEFAULT_VOICE
@@ -72,7 +75,7 @@ export async function speak(text: string, request: typeof fetch = fetch): Promis
     }
     throw new Error(refusal(r.status, body.detail))
   }
-  return Buffer.from(await r.arrayBuffer())
+  return { audio: Buffer.from(await r.arrayBuffer()), voice }
 }
 
 /** The part of ElevenLabs' subscription answer the app reads. */
