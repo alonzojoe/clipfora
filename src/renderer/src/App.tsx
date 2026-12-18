@@ -15,6 +15,7 @@ import { useExport } from '@renderer/hooks/useExport'
 import { useFps } from '@renderer/hooks/useFps'
 import { useClipCount } from '@renderer/hooks/useClipCount'
 import { useMusic } from '@renderer/hooks/useMusic'
+import { useVoiceovers } from '@renderer/hooks/useVoiceovers'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
@@ -103,6 +104,7 @@ export default function App(): React.JSX.Element {
   const music = ws.workspace?.music ?? null
   const tooLong = scored && duration > MUSIC_PREVIEW_MAX
   const previewed = useMusic(video, scored && duration > 0 && !tooLong ? playable : null, music)
+  useVoiceovers(video, voiceovers)
   const musicState = tooLong ? 'long' : previewed
 
   const playingAll = playAllId !== null && playAllId === selected?.id
