@@ -11,7 +11,7 @@ import { exportItem, stopExport } from './services/export'
 import { runningJobs } from './services/jobs'
 import { AUDIO_EXTENSIONS, EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
 import { previewMusic } from './services/music'
-import { makeVoiceover } from './services/voiceover'
+import { deleteVoiceover, makeVoiceover, moveVoiceover } from './services/voiceover'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
 import { createReel, currentReel, deleteReel, listReels, openReel, reelDir } from './services/reels'
@@ -211,6 +211,8 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
       getWin()?.webContents.send('credits:spent')
     }
   })
+  ipcMain.handle('voiceover:move', (_e, id: unknown, start: unknown) => moveVoiceover(id, start))
+  ipcMain.handle('voiceover:delete', (_e, id: unknown) => deleteVoiceover(id))
   ipcMain.handle('workspace:setInfo', (_e, text: unknown) => setText('info', text))
   ipcMain.handle('workspace:setPrompt', (_e, text: unknown) => setText('prompt', text))
   // the reel's reference folder in Finder, where the user pastes videos whose editing style the agent copies

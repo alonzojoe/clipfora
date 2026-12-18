@@ -30,6 +30,8 @@ type Api = {
   pickSong: () => void
   /** speak a line at `start` seconds of the item `id`; rejects with the reason when nothing was made */
   makeVoiceover: (id: string, text: string, start: number) => Promise<void>
+  moveVoiceover: (id: string, start: number) => void
+  deleteVoiceover: (id: string) => void
   setInfo: (text: string) => void
   setPrompt: (text: string) => void
   download: Download
@@ -123,6 +125,12 @@ export function useWorkspace(): Api {
       }),
     []
   )
+  const moveVoiceover = useCallback((id: string, start: number) => {
+    window.api.moveVoiceover(id, start).then(setWorkspace, () => {})
+  }, [])
+  const deleteVoiceover = useCallback((id: string) => {
+    window.api.deleteVoiceover(id).then(setWorkspace, () => {})
+  }, [])
   const setPrompt = useCallback((prompt: string) => {
     setWorkspace((w) => w && { ...w, prompt })
     window.api.setPrompt(prompt)
@@ -142,6 +150,8 @@ export function useWorkspace(): Api {
     setMusic,
     pickSong,
     makeVoiceover,
+    moveVoiceover,
+    deleteVoiceover,
     setInfo,
     setPrompt,
     download,

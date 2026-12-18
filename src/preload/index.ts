@@ -140,6 +140,11 @@ const api = {
   /** speak a line with ElevenLabs at `start` seconds of a clip; rejects with the reason when nothing was made */
   makeVoiceover: (id: string, text: string, start: number): Promise<Workspace> =>
     ipcRenderer.invoke('voiceover:make', id, text, start),
+  /** move a voiceover to `start` seconds into its clip */
+  moveVoiceover: (id: string, start: number): Promise<Workspace> =>
+    ipcRenderer.invoke('voiceover:move', id, start),
+  /** delete a voiceover and its audio */
+  deleteVoiceover: (id: string): Promise<Workspace> => ipcRenderer.invoke('voiceover:delete', id),
   /** a voiceover was made or refused: the credits changed */
   onCreditsSpent: (fn: () => void): (() => void) => {
     const listener = (): void => fn()
