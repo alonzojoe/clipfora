@@ -2,7 +2,7 @@ import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { buildBrief } from '../../shared/brief'
+import { buildBrief, voiceoverNote } from '../../shared/brief'
 import type { ChatEvent, ClaudeUsage, Clip } from '../../shared/types'
 import guide from '../agent/guide.md?raw'
 
@@ -96,14 +96,16 @@ export function sendChat(
     send({ id, type: 'done', ok: false })
     return id
   }
-  const { reel, info, resources, clips, reference, music } = getWorkspace()
+  const { reel, info, resources, clips, reference, music, voiceovers } = getWorkspace()
   // the reel's clips before the run, by their place in the reel and size: a new file, or a remake that changed one,
   // is what the run made. Places, not paths, since the reel may be renamed after its topic when the run ends.
   const clipsBefore = new Map(listClips(reel).map((c) => [relative(reelDir(reel), c.path), c.size]))
   const madeIn = (r: string): Clip[] =>
     listClips(r).filter((c) => clipsBefore.get(relative(reelDir(r), c.path)) !== c.size)
   const open =
-    typeof openPath === 'string' && openPath ? `\n\nOpen in the preview right now: ${openPath}` : ''
+    typeof openPath === 'string' && openPath
+      ? `\n\nOpen in the preview right now: ${openPath}${voiceoverNote(voiceovers[openPath] ?? [])}`
+      : ''
   // the agent runs in ~/Movies/Clipfora, where its guide and skills are; this is where it writes
   const prompt = `Reel folder: reels/${reel}\n\n${buildBrief(info, resources, message, clips, reference, getClipCount(), music?.id)}${open}`
   const args = [

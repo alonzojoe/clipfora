@@ -1,4 +1,10 @@
-import type { Clip, Resource } from './types'
+import type { Clip, Resource, Voiceover } from './types'
+
+/** The open clip's voiceovers for the agent, so it knows that speech is coming and where. Empty without any. */
+export const voiceoverNote = (lines: Voiceover[]): string =>
+  lines.length === 0
+    ? ''
+    : `\nIts voiceovers, which the app mixes in on export: ${lines.map((l) => `“${l.text}” at ${l.start} s`).join(', ')}`
 
 /**
  * The clipping brief, from the editor's three tabs and the prompt: Info is the rules, the videos in Resources are
