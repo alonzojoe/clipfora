@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Music } from '../../shared/types'
-import { musicFilter, songInput } from './musicPlan'
+import { musicFilter, songInput, soundMix } from './musicPlan'
 
 const music: Music = { id: 's', volume: 0.3, start: 12, duck: true, fade: true }
 const clip = { seconds: 20, audio: true }
@@ -29,4 +29,21 @@ test('a silent clip gets the song with nothing to duck under', () => {
   expect(graph).not.toContain('[0:a]')
   expect(graph).not.toContain('sidechaincompress')
   expect(graph).toContain('afade=t=out:st=3:d=1')
+})
+
+test('with no voiceovers the sound mix is the music layer, as an export and as a preview', () => {
+  const layer = { song: '/song.mp3', music }
+  expect(soundMix(clip, layer, [], true)).toEqual({
+    inputs: ['-ss', '12', '-stream_loop', '-1', '-i', '/song.mp3'],
+    filter:
+      '[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=0:20,asplit[voice][key];' +
+      '[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:20,volume=0.3[song];' +
+      '[song][key]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=500[ducked];' +
+      '[ducked]afade=t=out:st=18:d=2[faded];[voice][faded]amix=inputs=2:duration=first:normalize=0[out]'
+  })
+  expect(soundMix(clip, layer, [], false)?.filter).not.toContain('volume=')
+})
+
+test('with nothing to add there is no sound mix', () => {
+  expect(soundMix(clip, null, [], true)).toBeNull()
 })

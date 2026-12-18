@@ -48,3 +48,20 @@ export function musicFilter(
   )
   return graph.join(';')
 }
+
+/** A voiceover in a clip's sound: its audio file, and where in the clip it starts, in seconds. */
+export type Line = { file: string; start: number }
+
+/**
+ * What one clip's sound gets on top of its own, as ffmpeg inputs after the clip and a filter graph ending in [out]:
+ * the music layer and the voiceover lines. `mix` as in musicFilter. Null when there is nothing to add.
+ */
+export function soundMix(
+  clip: { seconds: number; audio: boolean },
+  layer: { song: string; music: Music } | null,
+  _lines: Line[],
+  mix: boolean
+): { inputs: string[]; filter: string } | null {
+  if (!layer) return null
+  return { inputs: songInput(layer.song, layer.music), filter: musicFilter(layer.music, clip, mix) }
+}
