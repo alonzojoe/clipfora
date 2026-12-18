@@ -48,10 +48,13 @@ test('without a key it says where to put one, and asks nothing', async () => {
 
 test('a key without User Read, and no connection, each say so', async () => {
   env('ELEVENLABS_API_KEY=sk_test\n')
-  expect(await readCredits(answer(401, {}))).toMatchObject({
-    ok: false,
-    reason: 'Give the key User Read access on elevenlabs.io'
-  })
+  expect(
+    await readCredits(answer(401, { detail: { status: 'missing_permissions', message: 'x' } }))
+  ).toMatchObject({ ok: false, reason: 'Give the key User Read access on elevenlabs.io' })
+  expect(
+    await readCredits(answer(401, { detail: { status: 'invalid_api_key', message: 'x' } }))
+  ).toMatchObject({ ok: false, reason: 'The ElevenLabs key in .env is not valid' })
+  expect(await readCredits(answer(200, 'not json'))).toMatchObject({ ok: false })
   const offline = vi.fn(async () => {
     throw new TypeError('fetch failed')
   }) as unknown as typeof fetch

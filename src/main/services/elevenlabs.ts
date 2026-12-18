@@ -97,10 +97,17 @@ export async function readCredits(request: typeof fetch = fetch): Promise<Credit
   } catch {
     return { ok: false, reason: 'Could not reach ElevenLabs', at }
   }
-  if (r.status === 401)
-    return { ok: false, reason: 'Give the key User Read access on elevenlabs.io', at }
-  if (!r.ok) return { ok: false, reason: `ElevenLabs answered ${r.status}`, at }
-  const s = (await r.json()) as Subscription
+  const body = (await r.json().catch(() => null)) as
+    | (Subscription & { detail?: { status?: string; message?: string } })
+    | null
+  if (!r.ok) {
+    const reason =
+      body?.detail?.status === 'missing_permissions'
+        ? 'Give the key User Read access on elevenlabs.io'
+        : refusal(r.status, body?.detail)
+    return { ok: false, reason, at }
+  }
+  const s = body ?? {}
   if (typeof s.character_count !== 'number' || !(Number(s.character_limit) > 0))
     return { ok: false, reason: 'ElevenLabs sent no credit numbers', at }
   return {
