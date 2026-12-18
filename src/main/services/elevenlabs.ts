@@ -30,6 +30,51 @@ function setting(key: string): string | null {
 
 const API = 'https://api.elevenlabs.io/v1'
 
+/** Liam, one of ElevenLabs' default voices, which every plan can use. */
+const DEFAULT_VOICE = 'TX3LPaxmHKxFdv7VOQHJ'
+const DEFAULT_MODEL = 'eleven_multilingual_v2'
+
+/** Why ElevenLabs refused a line, for the user. */
+function refusal(
+  status: number,
+  detail: { status?: string; message?: string } | undefined
+): string {
+  if (detail?.status === 'quota_exceeded') return 'Not enough ElevenLabs credits left for this line'
+  if (detail?.status === 'invalid_api_key' || (status === 401 && !detail?.status))
+    return 'The ElevenLabs key in .env is not valid'
+  if (detail?.status === 'missing_permissions')
+    return 'Give the key Text to Speech access on elevenlabs.io'
+  return detail?.message || `ElevenLabs answered ${status}`
+}
+
+/** A line spoken by the voice and model in .env, as MP3. Throws with a reason the user can act on. */
+export async function speak(text: string, request: typeof fetch = fetch): Promise<Buffer> {
+  const key = setting('ELEVENLABS_API_KEY')
+  if (!key) throw new Error('Add ELEVENLABS_API_KEY to .env')
+  const voice = setting('ELEVENLABS_VOICE_ID') ?? DEFAULT_VOICE
+  let r: Response
+  try {
+    r = await request(
+      `${API}/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`,
+      {
+        method: 'POST',
+        headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, model_id: setting('ELEVENLABS_MODEL_ID') ?? DEFAULT_MODEL }),
+        signal: AbortSignal.timeout(60_000)
+      }
+    )
+  } catch {
+    throw new Error('Could not reach ElevenLabs')
+  }
+  if (!r.ok) {
+    const body = (await r.json().catch(() => ({}))) as {
+      detail?: { status?: string; message?: string }
+    }
+    throw new Error(refusal(r.status, body.detail))
+  }
+  return Buffer.from(await r.arrayBuffer())
+}
+
 /** The part of ElevenLabs' subscription answer the app reads. */
 type Subscription = {
   character_count?: number
