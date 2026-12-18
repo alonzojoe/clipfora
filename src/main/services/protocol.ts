@@ -12,7 +12,13 @@ export function registerClipScheme(): void {
   protocol.registerSchemesAsPrivileged([
     {
       scheme: 'clip',
-      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+        stream: true
+      }
     }
   ])
 }
