@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { clipPath } from './clips'
 import { command, probe, runCommand } from './ffmpeg'
 import { ffmpegBin } from './home'
-import { musicFilter, songInput } from './musicPlan'
+import { soundMix } from './musicPlan'
 import { currentReel, reelDir } from './reels'
 import { stopGroup } from './shell'
 import { getMusic, resourcePath } from './workspace'
@@ -56,14 +56,15 @@ export async function previewMusic(id: unknown): Promise<string | null> {
   const info = await probe(clip, started)
   if (child !== mine) return null // another clip was asked for meanwhile
   if (!info || !(info.duration > 0)) throw new Error('Could not read the clip.')
+  const bed = soundMix({ seconds: info.duration, audio: info.audio }, layer, [], false)
   const r = await runCommand(
     command(ffmpegBin(), [
       '-y',
       '-i',
       clip,
-      ...songInput(layer.song, layer.music),
+      ...(bed?.inputs ?? []),
       '-filter_complex',
-      musicFilter(layer.music, { seconds: info.duration, audio: info.audio }, false),
+      bed?.filter ?? '',
       '-map',
       '[out]',
       '-c:a',

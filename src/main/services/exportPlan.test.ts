@@ -129,7 +129,7 @@ test('export renders the open clip, the newest clips of the open video, or the v
 })
 
 test('a music layer is measured and balanced together with the clip', () => {
-  const mix = { song: ['-ss', '3', '-i', '/song.mp3'], filter: '[0:a][1:a]amix[out]' }
+  const mix = { inputs: ['-ss', '3', '-i', '/song.mp3'], filter: '[0:a][1:a]amix[out]' }
   const measure = measureArgs('/in.mp4', mix).join(' ')
   expect(measure).toContain('-i /in.mp4 -ss 3 -i /song.mp3')
   expect(measure).toContain('amix[out];[out]loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json[a]')

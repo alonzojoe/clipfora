@@ -15,8 +15,8 @@ export const videoFilter = (fill: boolean, fps: Fps): string =>
       : 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black'
   },fps=${fps},setsar=1`
 
-/** A music layer to mix in: the song's input arguments, and the filter graph ending in [out]. */
-export type Mix = { song: string[]; filter: string }
+/** Sound to mix in, the music layer and voiceovers: their input arguments, and the filter graph ending in [out]. */
+export type Mix = { inputs: string[]; filter: string }
 
 /** The first pass: measure the loudness of what will be heard. ffmpeg prints a JSON block on stderr. */
 export const measureArgs = (input: string, mix?: Mix): string[] => [
@@ -26,7 +26,7 @@ export const measureArgs = (input: string, mix?: Mix): string[] => [
   input,
   ...(mix
     ? [
-        ...mix.song,
+        ...mix.inputs,
         '-filter_complex',
         `${mix.filter};[out]loudnorm=${TARGET}:print_format=json[a]`,
         '-map',
@@ -101,7 +101,7 @@ export function encodeArgs(encode: Encode): string[] {
     '-y',
     '-i',
     input,
-    ...(mix?.song ?? []),
+    ...(mix?.inputs ?? []),
     '-vf',
     videoFilter(fill, fps),
     '-c:v',
