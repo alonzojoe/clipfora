@@ -53,6 +53,15 @@ export type Music = {
 /** The longest video the preview plays the music layer under, in seconds: rendering it for hours of video is slow and large. */
 export const MUSIC_PREVIEW_MAX = 600
 
+/** A line spoken by an ElevenLabs voice, at `start` seconds into its clip. */
+export type Voiceover = {
+  id: string
+  text: string
+  start: number
+  /** clip://voiceover/<id> */
+  url: string
+}
+
 /** How a song starts out: quiet, under the voice. */
 export const DEFAULT_MUSIC: Omit<Music, 'id'> = { volume: 0.3, start: 0, duck: true, fade: true }
 
@@ -67,6 +76,8 @@ export type Workspace = {
   reference: Reference[]
   /** the song under the reel's clips, or null */
   music: Music | null
+  /** each clip's voiceovers, by the clip's path, in the order they start */
+  voiceovers: Record<string, Voiceover[]>
   info: string
   prompt: string
 }

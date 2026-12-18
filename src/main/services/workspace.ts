@@ -11,8 +11,14 @@ import {
   statSync
 } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
-import { basename, dirname, join, sep } from 'node:path'
-import { type Music, REFERENCE_LIMIT, type Resource, type Workspace } from '../../shared/types'
+import { basename, dirname, join, relative, sep } from 'node:path'
+import {
+  type Music,
+  REFERENCE_LIMIT,
+  type Resource,
+  type Voiceover,
+  type Workspace
+} from '../../shared/types'
 import { listClips, listExports, listReferences, referencePath } from './clips'
 import { freeName, importable, kindOf } from './media'
 import { toMp4 } from './optimize'
@@ -36,7 +42,11 @@ type Stored = {
   prompt: string
   notes: Record<string, string>
   music: Music | null
+  /** by the clip's path inside the reel folder, so a reel renamed after its topic keeps them */
+  voiceovers: Record<string, StoredLine[]>
 }
+/** A voiceover as reel.json keeps it: its audio is assets/voiceover/<id>.mp3. */
+type StoredLine = { id: string; text: string; start: number }
 /** `from` is where the user's file was before it was copied in, so importing it again is skipped. */
 type StoredFile = { id: string; path: string; from?: string }
 
@@ -72,10 +82,19 @@ function read(reel: string): Stored {
       notes: Object.fromEntries(
         Object.entries(s.notes ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string')
       ),
-      music: toMusic(s.music)
+      music: toMusic(s.music),
+      voiceovers: Object.fromEntries(
+        Object.entries(s.voiceovers ?? {}).map(([place, lines]) => [
+          place,
+          (Array.isArray(lines) ? lines : []).filter(
+            (l) =>
+              typeof l?.id === 'string' && typeof l.text === 'string' && Number.isFinite(l.start)
+          )
+        ])
+      )
     }
   } catch {
-    return { resources: [], info: '', prompt: '', notes: {}, music: null }
+    return { resources: [], info: '', prompt: '', notes: {}, music: null, voiceovers: {} }
   }
 }
 
@@ -121,6 +140,7 @@ export function getWorkspace(): Workspace {
       (mkdirSync(join(reelDir(reel), 'reference'), { recursive: true }),
       listReferences(reel).map((r) => ({ ...r, note: s.notes[r.name] ?? '' }))),
     music: getMusic(reel)?.music ?? null,
+    voiceovers: voiceoversOf(reel, s),
     info: s.info,
     prompt: s.prompt
   }
@@ -226,6 +246,34 @@ export function removeResource(id: unknown): Workspace {
 export function setText(key: 'info' | 'prompt', text: unknown): void {
   const reel = currentReel()
   if (typeof text === 'string') write(reel, { ...read(reel), [key]: text.slice(0, MAX_TEXT) })
+}
+
+/** Where a voiceover's audio is kept in a reel. */
+export const voiceoverFile = (reel: string, id: string): string =>
+  join(reelDir(reel), 'assets', 'voiceover', `${id}.mp3`)
+
+/** Each clip's voiceovers whose audio is still there, by the clip's full path, in the order they start. */
+function voiceoversOf(reel: string, s: Stored): Record<string, Voiceover[]> {
+  const out: Record<string, Voiceover[]> = {}
+  for (const [place, lines] of Object.entries(s.voiceovers)) {
+    const kept = lines
+      .filter((l) => isFile(voiceoverFile(reel, l.id)))
+      .sort((a, b) => a.start - b.start)
+      .map((l) => ({ ...l, url: `clip://voiceover/${l.id}` }))
+    if (kept.length > 0) out[join(reelDir(reel), place)] = kept
+  }
+  return out
+}
+
+/** Save a voiceover of the clip at `path` in the open reel. */
+export function addVoiceover(path: string, line: StoredLine): void {
+  const reel = currentReel()
+  const s = read(reel)
+  const place = relative(reelDir(reel), path)
+  write(reel, {
+    ...s,
+    voiceovers: { ...s.voiceovers, [place]: [...(s.voiceovers[place] ?? []), line] }
+  })
 }
 
 /** The id of the imported file that came from `path` on the user's disk, or is at it, or null. */
