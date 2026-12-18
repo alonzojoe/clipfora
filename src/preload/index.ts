@@ -137,6 +137,15 @@ const api = {
   getRunsLeft: (): Promise<{ session: number | null; week: number | null; runs: number }> =>
     ipcRenderer.invoke('usage:left'),
   /** ask Claude Code for a fresh reading (one tiny Haiku turn) */
+  /** speak a line with ElevenLabs at `start` seconds of a clip; rejects with the reason when nothing was made */
+  makeVoiceover: (id: string, text: string, start: number): Promise<Workspace> =>
+    ipcRenderer.invoke('voiceover:make', id, text, start),
+  /** a voiceover was made or refused: the credits changed */
+  onCreditsSpent: (fn: () => void): (() => void) => {
+    const listener = (): void => fn()
+    ipcRenderer.on('credits:spent', listener)
+    return () => ipcRenderer.removeListener('credits:spent', listener)
+  },
   /** ElevenLabs credits left, read again from ElevenLabs */
   readCredits: (): Promise<Credits> => ipcRenderer.invoke('credits:read'),
   refreshUsage: (): Promise<ClaudeUsage | null> => ipcRenderer.invoke('usage:refresh'),
