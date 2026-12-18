@@ -21,7 +21,7 @@ import { getClipCount, getFps } from './settings'
 import { notifyExport } from './notify'
 import { stopGroup } from './shell'
 import { soundMix } from './musicPlan'
-import { getMusic, resourcePath } from './workspace'
+import { getMusic, resourcePath, voiceoverLines } from './workspace'
 
 let child: ChildProcess | null = null
 let stopped = false
@@ -119,7 +119,12 @@ async function render(
   const layer = getMusic(reel)
   const mix =
     info.duration > 0
-      ? soundMix({ seconds: info.duration, audio: info.audio }, layer, [], true)
+      ? soundMix(
+          { seconds: info.duration, audio: info.audio },
+          layer,
+          voiceoverLines(path, reel),
+          true
+        )
       : null
   const audio = info.audio || !!mix
   let loudness: Loudness | null = null
