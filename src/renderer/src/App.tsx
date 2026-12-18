@@ -1,6 +1,6 @@
 import type * as React from 'react'
 import { clipSet } from '../../shared/clipSet'
-import { type Clip, MUSIC_PREVIEW_MAX, type Resource } from '../../shared/types'
+import { type Clip, MUSIC_PREVIEW_MAX, type Resource, type Voiceover } from '../../shared/types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
 import { ClipRail } from '@renderer/components/editor/ClipRail'
@@ -20,6 +20,7 @@ import { useTranscript } from '@renderer/hooks/useTranscript'
 import { useWorkspace } from '@renderer/hooks/useWorkspace'
 
 const NO_CLIPS: Clip[] = []
+const NO_LINES: Voiceover[] = []
 
 export default function App(): React.JSX.Element {
   const ws = useWorkspace()
@@ -77,6 +78,15 @@ export default function App(): React.JSX.Element {
   const playable = selected && !selected.missing && selected.kind !== 'image' ? selected : null
   // a reference video is a style to copy, never footage: it gets no range to cut and is not the agent's open video
   const isReference = ws.workspace?.reference.some((r) => r.id === selectedId) ?? false
+  // a finished clip or an imported video gets voiceovers; an export or a reference video does not
+  const canVoice = playable?.kind === 'video' && (!clip || clips.some((c) => c.id === clip.id))
+  const voiceovers = (playable && ws.workspace?.voiceovers[playable.path]) || NO_LINES
+  const voiceId = playable?.id
+  const { makeVoiceover: make } = ws
+  const makeVoiceover = useCallback(
+    (text: string, start: number) => make(voiceId ?? '', text, start),
+    [make, voiceId]
+  )
 
   // open the clip before or after the open one; from the long video, the last or the first
   const at = set.findIndex((c) => c.id === selected?.id)
@@ -279,6 +289,8 @@ export default function App(): React.JSX.Element {
           onTranscribe={transcript.start}
           onStopTranscribe={transcript.stop}
           onUseRange={isReference ? undefined : rangeToPrompt}
+          voiceovers={voiceovers}
+          onMakeVoiceover={canVoice ? makeVoiceover : undefined}
         />
         <MusicRow
           music={music}
