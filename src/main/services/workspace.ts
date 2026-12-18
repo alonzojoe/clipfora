@@ -274,6 +274,21 @@ export function voiceoverPath(id: unknown): string | null {
     : null
 }
 
+/**
+ * Change the voiceover `id` of the open reel: `change` gives its new form, or null to take it out. Throws when the
+ * reel has no such voiceover.
+ */
+export function changeVoiceover(id: unknown, change: (l: StoredLine) => StoredLine | null): void {
+  const reel = currentReel()
+  const s = read(reel)
+  const place = Object.keys(s.voiceovers).find((p) => s.voiceovers[p].some((l) => l.id === id))
+  if (!place) throw new Error('That voiceover is gone')
+  const lines = s.voiceovers[place].flatMap((l) => (l.id === id ? (change(l) ?? []) : [l]))
+  const voiceovers = { ...s.voiceovers, [place]: lines }
+  if (lines.length === 0) delete voiceovers[place]
+  write(reel, { ...s, voiceovers })
+}
+
 /** Save a voiceover of the clip at `path` in the open reel. */
 export function addVoiceover(path: string, line: StoredLine): void {
   const reel = currentReel()
@@ -311,7 +326,16 @@ export function resourcePath(id: unknown, reel = currentReel()): string | null {
 export function forgetMedia(reel = currentReel()): void {
   const s = read(reel)
   const media = join(reelDir(reel), 'media')
-  write(reel, { ...s, resources: s.resources.filter((r) => dirname(r.path) !== media) })
+  const kept = Object.entries(s.voiceovers)
+    .map(
+      ([place, lines]) => [place, lines.filter((l) => isFile(voiceoverFile(reel, l.id)))] as const
+    )
+    .filter(([, lines]) => lines.length > 0)
+  write(reel, {
+    ...s,
+    resources: s.resources.filter((r) => dirname(r.path) !== media),
+    voiceovers: Object.fromEntries(kept)
+  })
 }
 
 /**
