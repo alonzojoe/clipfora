@@ -1,4 +1,4 @@
-import { Loader2, Mic } from 'lucide-react'
+import { Loader2, Mic, X } from 'lucide-react'
 import type * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { VOICEOVER_MAX, type Voiceover } from '../../../../shared/types'
@@ -94,31 +94,42 @@ export function VoiceBlock({
     if (c && wave) draw(c, wave, width, 34, getComputedStyle(c).color)
   }, [wave, width])
   return (
-    <button
-      type="button"
-      title={`“${line.text}” at ${fmtTime(start)} · drag or use the arrow keys to move, Delete to take it out`}
-      aria-label={`Voiceover “${line.text}” at ${fmtTime(start)}`}
-      onPointerDown={drag}
-      onKeyDown={(e) => {
-        if (e.key === 'Delete' || e.key === 'Backspace') {
+    <div className="group absolute top-1 h-9" style={{ left: start * pps, width }}>
+      <button
+        type="button"
+        title={`“${line.text}” at ${fmtTime(start)} · drag or use the arrow keys to move, Delete to take it out`}
+        aria-label={`Voiceover “${line.text}” at ${fmtTime(start)}`}
+        onPointerDown={drag}
+        onKeyDown={(e) => {
+          if (e.key === 'Delete' || e.key === 'Backspace') {
+            e.preventDefault()
+            onDelete()
+          }
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
           e.preventDefault()
-          onDelete()
-        }
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-        e.preventDefault()
-        onMove(place(line.start + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1)))
-      }}
-      className="absolute top-1 flex h-9 cursor-grab items-center overflow-hidden whitespace-nowrap rounded-md border border-track-voice/70 bg-track-voice/20 px-2 text-left font-medium text-xs active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      style={{ left: start * pps, width }}
-    >
-      <canvas
-        ref={canvas}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 text-track-voice/60"
-        style={{ width, height: 34 }}
-      />
-      <span className="relative truncate">{line.text}</span>
-    </button>
+          onMove(place(line.start + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1)))
+        }}
+        className="relative flex h-full w-full cursor-grab items-center overflow-hidden whitespace-nowrap rounded-md border border-track-voice/70 bg-track-voice/20 px-2 text-left font-medium text-xs active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <canvas
+          ref={canvas}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 text-track-voice/60"
+          style={{ width, height: 34 }}
+        />
+        <span className="relative truncate">{line.text}</span>
+      </button>
+      <button
+        type="button"
+        aria-label={`Delete the voiceover “${line.text}”`}
+        title="Delete this voiceover"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={onDelete}
+        className="absolute -top-1 -right-1 z-10 hidden h-4 w-4 items-center justify-center rounded-full border border-input bg-popover text-muted-foreground hover:text-foreground focus-visible:flex focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring group-focus-within:flex group-hover:flex"
+      >
+        <X className="h-3 w-3" />
+      </button>
+    </div>
   )
 }
 
