@@ -31,6 +31,7 @@ import {
   topicName,
   transcriptPath
 } from './reels'
+import type { Line } from './musicPlan'
 import { saveJson } from './save'
 import { getReel, setReel } from './settings'
 
@@ -290,10 +291,7 @@ export function changeVoiceover(id: unknown, change: (l: StoredLine) => StoredLi
 }
 
 /** The voiceovers of the clip at `path`, as Export mixes them: each one's audio file and start. */
-export function voiceoverLines(
-  path: string,
-  reel = currentReel()
-): { file: string; start: number }[] {
+export function voiceoverLines(path: string, reel = currentReel()): Line[] {
   return (voiceoversOf(reel, read(reel))[path] ?? []).map((l) => ({
     file: voiceoverFile(reel, l.id),
     start: l.start

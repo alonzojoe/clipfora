@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import type { Workspace } from '../../shared/types'
+import { VOICEOVER_MAX, type Workspace } from '../../shared/types'
 import { clipPath } from './clips'
 import { speak } from './elevenlabs'
 import { kindOf } from './media'
@@ -13,9 +13,6 @@ import {
   resourcePath,
   voiceoverFile
 } from './workspace'
-
-/** The longest line, so a paste by mistake cannot spend a month of credits. */
-const MAX_LINE = 1000
 
 /**
  * Speak `text` with ElevenLabs and lay it on the clip or imported video `id` at `start` seconds. The line costs
@@ -29,7 +26,7 @@ export async function makeVoiceover(
 ): Promise<Workspace> {
   const path = clipPath(id) ?? resourcePath(id)
   if (!path || kindOf(path) !== 'video') throw new Error('Open a clip to add a voiceover')
-  const words = typeof text === 'string' ? text.trim().slice(0, MAX_LINE) : ''
+  const words = typeof text === 'string' ? text.trim().slice(0, VOICEOVER_MAX) : ''
   if (!words) throw new Error('Type the line to speak')
   const at = typeof start === 'number' && Number.isFinite(start) ? Math.max(0, start) : 0
   const { audio, voice } = await speak(words, request)

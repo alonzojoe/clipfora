@@ -53,6 +53,9 @@ export type Music = {
 /** The longest video the preview plays the music layer under, in seconds: rendering it for hours of video is slow and large. */
 export const MUSIC_PREVIEW_MAX = 600
 
+/** The most letters one voiceover may have, so a paste by mistake cannot spend a month of credits. */
+export const VOICEOVER_MAX = 1000
+
 /** A line spoken by an ElevenLabs voice, at `start` seconds into its clip. */
 export type Voiceover = {
   id: string
@@ -109,12 +112,12 @@ export type TranscribeEvent =
 
 /** One Claude plan window: how much is used (0 to 100) and when it resets (unix seconds). */
 export type UsageWindow = { usedPct: number; resetsAt: number | null }
-/** Claude Code plan limits (5-hour session and weekly), read from the rate_limit events Claude Code prints. */
 /** ElevenLabs credits this month, read in the main process: the key never reaches the window. */
 export type Credits =
   | { ok: true; used: number; limit: number; resetsAt: number | null; plan: string; at: number }
   | { ok: false; reason: string; at: number }
 
+/** Claude Code plan limits (5-hour session and weekly), read from the rate_limit events Claude Code prints. */
 export type ClaudeUsage = { session: UsageWindow | null; week: UsageWindow | null; at: number }
 
 /** One reel in the picker. A reel is a folder in ~/Movies/Clipfora/reels holding its files, clips and exports. */

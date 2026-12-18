@@ -1,7 +1,7 @@
 import { Loader2, Mic } from 'lucide-react'
 import type * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import type { Voiceover } from '../../../../shared/types'
+import { VOICEOVER_MAX, type Voiceover } from '../../../../shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { Textarea } from '@renderer/components/ui/textarea'
 import { type Clock, useTime } from '@renderer/hooks/usePlayer'
@@ -167,7 +167,7 @@ export function LineForm({ initial, clock, onMake, onClose }: FormProps): React.
         autoFocus
         rows={3}
         value={text}
-        maxLength={1000}
+        maxLength={VOICEOVER_MAX}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
