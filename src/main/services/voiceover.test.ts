@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -8,9 +8,12 @@ const home = mkdtempSync(join(tmpdir(), 'clipfora-voiceover-'))
 vi.mock('electron', () => ({ app: { getPath: () => home, getAppPath: () => home } }))
 
 const { listClips } = await import('./clips')
+const { cleanReel } = await import('./cleanup')
 const { createReel, reelDir } = await import('./reels')
-const { getWorkspace, importFiles } = await import('./workspace')
-const { makeVoiceover } = await import('./voiceover')
+const { forgetMedia, getWorkspace, importFiles, nameAfterTopic, setText } = await import(
+  './workspace'
+)
+const { deleteVoiceover, makeVoiceover, moveVoiceover } = await import('./voiceover')
 
 /** ElevenLabs as the tests need it: an MP3 for a line, or an error. */
 const speaks = (status = 200, detail?: unknown): typeof fetch =>
@@ -90,4 +93,44 @@ test('only a clip or an imported video gets a voiceover, and only with words', a
   const { clip, song } = await reelWithClip()
   await expect(makeVoiceover(song, 'Hi', 0, speaks())).rejects.toThrow('Open a clip')
   await expect(makeVoiceover(clip, '   ', 0, speaks())).rejects.toThrow('Type the line')
+})
+
+test('a voiceover moves to a new start and is deleted with its audio', async () => {
+  const { clip } = await reelWithClip()
+  await makeVoiceover(clip, 'One', 1, speaks())
+  let w = await makeVoiceover(clip, 'Two', 4, speaks())
+  const path = listClips()[0].path
+  const [one, two] = w.voiceovers[path]
+  w = moveVoiceover(two.id, 0.25)
+  expect(w.voiceovers[path].map((l) => [l.text, l.start])).toEqual([
+    ['Two', 0.25],
+    ['One', 1]
+  ])
+  expect(moveVoiceover(one.id, -3).voiceovers[path].map((l) => l.start)).toEqual([0, 0.25])
+  w = deleteVoiceover(two.id)
+  expect(w.voiceovers[path].map((l) => l.text)).toEqual(['One'])
+  expect(existsSync(join(reelDir(w.reel), 'assets', 'voiceover', `${two.id}.mp3`))).toBe(false)
+  expect(() => moveVoiceover('nope', 1)).toThrow()
+})
+
+test('voiceovers stay with their clip when the reel is named after its topic', async () => {
+  const { clip } = await reelWithClip()
+  await makeVoiceover(clip, 'Stay', 2, speaks())
+  setText('info', '# Summer Drop Campaign')
+  const name = nameAfterTopic(getWorkspace().reel)
+  expect(name).toBe('summer-drop-campaign')
+  const w = getWorkspace()
+  expect(
+    w.voiceovers[join(reelDir(name), 'clips', 'long', '01-a.mp4')]?.map((l) => l.text)
+  ).toEqual(['Stay'])
+})
+
+test('after Clean up a voiceover whose audio is gone is dropped from the reel', async () => {
+  const { clip } = await reelWithClip()
+  await makeVoiceover(clip, 'Gone', 0, speaks())
+  const reel = getWorkspace().reel
+  cleanReel(reelDir(reel))
+  forgetMedia(reel)
+  expect(getWorkspace().voiceovers).toEqual({})
+  expect(JSON.parse(readFileSync(join(reelDir(reel), 'reel.json'), 'utf8')).voiceovers).toEqual({})
 })

@@ -1,12 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { Workspace } from '../../shared/types'
 import { clipPath } from './clips'
 import { speak } from './elevenlabs'
 import { kindOf } from './media'
 import { currentReel } from './reels'
-import { addVoiceover, getWorkspace, resourcePath, voiceoverFile } from './workspace'
+import {
+  addVoiceover,
+  changeVoiceover,
+  getWorkspace,
+  resourcePath,
+  voiceoverFile
+} from './workspace'
 
 /** The longest line, so a paste by mistake cannot spend a month of credits. */
 const MAX_LINE = 1000
@@ -32,5 +38,19 @@ export async function makeVoiceover(
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, audio)
   addVoiceover(path, line)
+  return getWorkspace()
+}
+
+/** Move the voiceover `id` to start `start` seconds into its clip. */
+export function moveVoiceover(id: unknown, start: unknown): Workspace {
+  const at = typeof start === 'number' && Number.isFinite(start) ? Math.max(0, start) : 0
+  changeVoiceover(id, (l) => ({ ...l, start: Math.round(at * 100) / 100 }))
+  return getWorkspace()
+}
+
+/** Delete the voiceover `id` and its audio. */
+export function deleteVoiceover(id: unknown): Workspace {
+  changeVoiceover(id, () => null)
+  rmSync(voiceoverFile(currentReel(), String(id)), { force: true })
   return getWorkspace()
 }
