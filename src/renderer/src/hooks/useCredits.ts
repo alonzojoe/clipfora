@@ -7,18 +7,20 @@ const STALE_MS = 5 * 60_000
 /** ElevenLabs credits for the meter: read on open, on focus when older than 5 minutes, and on `refresh`. */
 export function useCredits(): { credits: Credits | null; busy: boolean; refresh: () => void } {
   const [credits, setCredits] = useState<Credits | null>(null)
-  const [busy, setBusy] = useState(false)
-  const refresh = useCallback(() => {
-    setBusy(true)
+  // the first reading is under way from the start
+  const [busy, setBusy] = useState(true)
+  const read = useCallback(() => {
     window.api
       .readCredits()
       .then(setCredits)
       .catch(() => {}) // keep the last reading
       .finally(() => setBusy(false))
   }, [])
-  useEffect(() => {
-    refresh()
-  }, [refresh])
+  const refresh = useCallback(() => {
+    setBusy(true)
+    read()
+  }, [read])
+  useEffect(read, [read])
   useEffect(() => {
     const onFocus = (): void => {
       if (!credits || Date.now() - credits.at > STALE_MS) refresh()
