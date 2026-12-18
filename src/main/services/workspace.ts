@@ -265,6 +265,15 @@ function voiceoversOf(reel: string, s: Stored): Record<string, Voiceover[]> {
   return out
 }
 
+/** The audio behind clip://voiceover/<id>: only a voiceover of the open reel. */
+export function voiceoverPath(id: unknown): string | null {
+  const reel = currentReel()
+  const known = Object.values(read(reel).voiceovers).some((lines) => lines.some((l) => l.id === id))
+  return known && typeof id === 'string' && isFile(voiceoverFile(reel, id))
+    ? voiceoverFile(reel, id)
+    : null
+}
+
 /** Save a voiceover of the clip at `path` in the open reel. */
 export function addVoiceover(path: string, line: StoredLine): void {
   const reel = currentReel()
