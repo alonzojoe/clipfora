@@ -1,4 +1,4 @@
-import type { ClaudeUsage, UsageWindow } from '../../../shared/types'
+import type { ClaudeUsage, Credits, UsageWindow } from '../../../shared/types'
 
 export type Tone = 'ok' | 'low' | 'out'
 /** What the meter draws: how much is LEFT (0 to 100) and the lines of its tooltip. */
@@ -19,6 +19,28 @@ export function resetText(unix: number | null, now = Date.now()): string {
   if (mins < 6 * 24 * 60)
     return `resets ${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
   return `resets ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+}
+
+const count = (n: number): string => n.toLocaleString('en-US')
+
+/** ElevenLabs credits: what is left of the month. One credit speaks about one character. */
+export function creditsMeter(c: Credits | null, now = Date.now()): Meter {
+  const head = 'ElevenLabs credits'
+  if (!c) return { leftPct: null, tone: 'ok', lines: [head, 'Not checked yet'] }
+  if (!c.ok) return { leftPct: null, tone: 'ok', lines: [head, c.reason] }
+  const left = Math.max(0, c.limit - c.used)
+  const leftPct = (left / c.limit) * 100
+  return {
+    leftPct,
+    tone: toneOf(leftPct),
+    lines: [
+      c.plan ? `${head} · ${c.plan.replace(/_/g, ' ')} plan` : head,
+      `${count(left)} of ${count(c.limit)} left (${Math.round(leftPct)}%)`,
+      [resetText(c.resetsAt, now), `about ${count(left)} characters of voiceover`]
+        .filter(Boolean)
+        .join(' · ')
+    ]
+  }
 }
 
 const windowLine = (label: string, w: UsageWindow | null, now: number): string | null =>
