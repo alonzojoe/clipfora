@@ -26,5 +26,10 @@ export default defineConfig(
       ...eslintPluginReactHooks.configs.recommended.rules,
       ...eslintPluginReactRefresh.configs.vite.rules
     }
+  },
+  {
+    // plain JavaScript has no return types to write
+    files: ['skills/**/*.mjs'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   }
 )
