@@ -8,6 +8,7 @@ An Electron + TypeScript app for macOS, used for clipping content.
 - Reels are folders in `~/Movies/Clipfora/reels/<reel>/` (`src/main/services/reels.ts`), each with `media`, `transcripts`, `assets`, `clips`, `work` and `output` and a `reel.json` for its files, brief and prompt. File access goes through the open reel, and a reel name is checked by `reelDir()` before it becomes a path.
 - The window reads imported files through `clip://media/<id>` only, never `file://`. An id must be one the workspace store knows, so add new file access there.
 - The clipping agent is Claude Code run headless by `src/main/services/agent.ts` in `~/Movies/Clipfora`. What it knows is `src/main/agent/guide.md`: change how clips are cut, captioned or animated there, and run each new command by hand first. What it may run is the `allowed` list in `agent.ts`. It runs on Opus at the default effort, like vfx Studio's chat (`--model opus` in `agent.ts`), and every run's share of the Claude plan is measured in `src/main/services/usageStore.ts`: keep new guide steps lean, since they cost the user's 5-hour and weekly limits.
+- `skills/` is the published version of the clipping guide, for agents outside the app. The app never reads it: when a command in `guide.md` changes, check whether the matching skill needs the same change.
 - UI follows vfx Studio's layout with Clipfora's own brand: colors are the CSS variables in `src/renderer/src/assets/main.css`, primitives are in `src/renderer/src/components/ui`.
 
 ## Branch names
