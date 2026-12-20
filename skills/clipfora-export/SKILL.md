@@ -2,6 +2,7 @@
 
 name: clipfora-export
 description: Finishes a vertical clip for posting - mixes in background music that gets quieter under speech, adds a voiceover at a chosen moment, and sets the loudness to -14 LUFS at 1080x1920. Use whenever the user wants music or a voiceover on a short video, says the sound is too quiet, too loud or uneven, or asks to export a clip for TikTok, Reels or Shorts.
+license: MIT
 ---
 
 # Clipfora export

@@ -2,6 +2,7 @@
 
 name: clipfora-clips
 description: Cuts one long video (podcast, interview, stream, webinar, talk, or a link to one) into vertical 9:16 clips that stand alone. Transcribes it offline, scores every moment, and cuts the best ones at 1080x1920 with the speaker in frame. Use whenever the user wants clips, shorts, Reels or TikToks from a longer video, asks for the best moments or highlights, says "clip this", or gives timestamps to cut vertical.
+license: MIT
 ---
 
 # Clipfora clips
