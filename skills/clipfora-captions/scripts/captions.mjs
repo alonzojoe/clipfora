@@ -49,7 +49,7 @@ export function groups(transcription) {
       !last ||
       last.length >= MAX_WORDS ||
       letters > MAX_LETTERS ||
-      /[.!?]$/.test(last.at(-1).text) ||
+      /[.,;:!?]$/.test(last.at(-1).text) ||
       word.from - last.at(-1).to >= PAUSE
     )
       out.push([word])

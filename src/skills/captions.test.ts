@@ -22,6 +22,10 @@ test('words are grouped by four, by width, at a sentence end and at a pause', ()
     'My views',
     'doubled'
   ])
+  // a comma is where the speaker breathes
+  expect(
+    groups([word('my', 0, 100), word('channel,', 100, 400), word('it', 400, 500)]).length
+  ).toBe(2)
   const long = ['extraordinary', 'transformation', 'now'].map((w, i) =>
     word(w, i * 300, i * 300 + 300)
   )
