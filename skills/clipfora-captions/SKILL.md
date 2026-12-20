@@ -8,6 +8,8 @@ description: Burns word-timed captions into a vertical video, in the bold upperc
 
 Adds captions to one finished 1080x1920 clip. Caption the final cut, not the long video it came from: timings made from the clip itself are exact.
 
+`<clip>` is the clip's path without `.mp4`. Coming from `clipfora-clips`, stay in that video's folder, where the cut is `work/<clip>-cut.mp4`, and keep the captioned file in `work/` too.
+
 Use relative paths without spaces, colons or brackets, because the subtitle filter breaks on them. Copy the clip to such a name first if needed. `<skill>` is the folder of this file.
 
 ## 1. Find an ffmpeg that can draw text
@@ -43,14 +45,14 @@ Read `work/<clip>-words.json` and correct the `text` of misheard names, brands a
 node <skill>/scripts/captions.mjs work/<clip>-words.json work/<clip>.ass --accent 00D4FF
 ```
 
-It groups up to 4 words, starts a new caption at punctuation or a pause, and colours the longest word. Options:
+It groups up to 4 words, starts a new caption at punctuation or a pause, and colours the longest word, which is only a guess at the one that matters. Options:
 
 - `--accent RRGGBB`: the brand's colour. Pick one that reads on the footage.
 - `--pop`: each caption grows in slightly, for an energetic clip.
 - `--hook "First line\NSecond line"`: a title for the first 3 seconds, at most 18 characters per line.
 - `--disclosure "#ad"`: a paid label for the first 3 seconds.
 
-Open the `.ass` file to move the colour to a better word or to change the style. Captions sit above the bottom 350 px, which the apps cover with their own buttons. Emoji come out as empty boxes, so keep them for the post's text.
+Read the `.ass` file once and move the colour where a small word got it. The style is in there too. Captions sit above the bottom 350 px, which the apps cover with their own buttons. Emoji come out as empty boxes, so keep them for the post's text.
 
 ## 4. Burn them in
 
