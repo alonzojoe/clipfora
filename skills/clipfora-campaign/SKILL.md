@@ -2,6 +2,7 @@
 
 name: clipfora-campaign
 description: Turns a brand's clipping brief into a checklist, checks clips against it, and writes the post caption and submission notes, for paid clipping campaigns such as Content Rewards and Whop. Use whenever the user pastes a campaign brief, mentions Content Rewards, Whop clipping, paid per view or UGC clips, asks why a clip was rejected, or wants to know if a clip is ready to submit.
+license: MIT
 ---
 
 # Clipfora campaign

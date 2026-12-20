@@ -2,6 +2,7 @@
 
 name: clipfora-motion
 description: Adds energy to a vertical clip with a hook title in the first 3 seconds, a slow push-in and fades, and joins several clips into one video. Use whenever the user wants a hook, a title on screen, zoom, motion or transitions on a short video, says a clip feels flat or boring, or wants to combine, merge or compile clips.
+license: MIT
 ---
 
 # Clipfora motion

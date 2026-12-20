@@ -2,6 +2,7 @@
 
 name: clipfora-captions
 description: Burns word-timed captions into a vertical video, in the bold uppercase style of TikTok, Reels and Shorts, with one word of each caption in an accent colour. Transcribes offline with whisper.cpp. Use whenever the user wants captions, subtitles or on-screen words on a short video, even if they only say "add text" or "make it work without sound".
+license: MIT
 ---
 
 # Clipfora captions
