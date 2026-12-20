@@ -41,6 +41,10 @@ curl -L -o ~/Movies/Clipfora/models/ggml-base.en.bin \
 
 Transcribe on the timeline uses the same speech model, and the agent reuses that transcript instead of making its own. The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps. The orange spark beside the timeline zoom shows how much of the plan is left: hover it for the 5-hour and weekly limits and about how many more agent requests fit, click it to check again. After every reply the chat says what that request used.
 
+## Skills for other agents
+
+The [skills](skills/README.md) folder holds five skills that teach a coding agent to clip without the app: finding the moments, captions, hooks and motion, campaign briefs, and the final sound. They are separate from `src/main/agent`, which is what the app's own agent reads.
+
 ## Voiceovers and ElevenLabs
 
 Voiceovers use your own ElevenLabs plan. Copy `.env.example` to `.env` in the project folder and put your key in `ELEVENLABS_API_KEY`, made at elevenlabs.io with Text to Speech access, and User Read access for the credits bar. `ELEVENLABS_VOICE_ID` picks the voice, Liam by default, and `ELEVENLABS_MODEL_ID` the model, `eleven_multilingual_v2` by default. Git ignores `.env`, and the key stays in the app's main process: the window, the agent and the reel files never see it.
