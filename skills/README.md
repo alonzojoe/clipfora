@@ -27,3 +27,7 @@ On a Mac, the tools they use come from `brew install ffmpeg ffmpeg-full whisper-
 > Here is the campaign brief. Cut one clip that fits it and write the post kit.
 
 Use only videos and music you own or are allowed to use.
+
+## License
+
+The skills in this folder are under the [MIT license](LICENSE). It does not cover the rest of the repository.
