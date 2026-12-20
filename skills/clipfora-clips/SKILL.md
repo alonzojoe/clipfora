@@ -64,7 +64,13 @@ The first 3 seconds decide whether a viewer stays. Start on the strongest line, 
 
 ## 4. Cut to 9:16
 
-Whisper's times are approximate, so start 0.3 s early and end 0.3 s late, unless that lets in a word from the next sentence.
+Whisper's times are approximate, so start 0.3 s early and end 0.3 s late, unless that lets in a word from the next sentence. When two sentences touch in the transcript, find the silence between them and cut inside it:
+
+```bash
+ffmpeg -hide_banner -ss <a little before the end> -t 3 -i "<video>" -af silencedetect=noise=-35dB:d=0.1 -f null - 2>&1 | grep silence_
+```
+
+Its times count from the `-ss` you gave.
 
 ```bash
 ffmpeg -y -ss <start> -i "<video>" -t <length> \
@@ -79,14 +85,16 @@ This keeps the centre of the picture. Look at the frame. When the speaker is cut
 
 Captions matter most on a phone with the sound off, so add them unless the user says no.
 
-- `clipfora-captions` burns in word-timed captions.
-- `clipfora-motion` adds a hook title, a slow push-in or fades.
-- `clipfora-campaign` checks the clip against a brand's brief. Read it before step 3 when there is one, because the brief decides the length and the hook.
-- `clipfora-export` adds music or a voiceover and sets the loudness.
+Run the next skills from inside `clips/<source>/`, so they share its `work/` folder, in this order:
+
+1. `clipfora-motion`, when the clip gets a hook title, a push-in or fades. Movement comes before text.
+2. `clipfora-captions` burns in the captions, the hook title and the paid label together.
+3. `clipfora-export` adds music or a voiceover and sets the loudness.
+4. `clipfora-campaign` checks the finished clip against a brand's brief. Read it before step 3 above when there is a brief, because the brief decides the length and the hook.
 
 When one of these is not installed, say what was left out and that it comes from `npx skills add alonzojoe/clipfora`.
 
-Save the finished clip as `clips/<source>/<nn>-<clip>.mp4`. With nothing to add, copy the cut there.
+Copy the last file made to `clips/<source>/<nn>-<clip>.mp4`, and leave the ones in between in `work/`.
 
 ## 6. Report
 
