@@ -22,7 +22,7 @@ WrapStyle: 2
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Caption,Arial Black,84,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,80,80,520,1
 Style: Hook,Arial Black,96,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,8,80,80,300,1
-Style: Disclosure,Arial,46,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,8,80,80,215,1
+Style: Disclosure,Arial,60,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,8,80,80,215,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -35,27 +35,34 @@ const time = (ms) => {
   return `${Math.floor(cs / 360000)}:${two(Math.floor(cs / 6000) % 60)}:${two(Math.floor(cs / 100) % 60)}.${two(cs % 100)}`
 }
 
+const fits = (words) =>
+  words.length <= MAX_WORDS && words.map((w) => w.text).join(' ').length <= MAX_LETTERS
+
 /** Whisper's entries as caption groups of { text, from, to }, without the empty ones. */
 export function groups(transcription) {
-  const out = []
+  const phrases = []
   for (const entry of transcription) {
     // braces and backslashes would be read as subtitle commands
     const text = entry.text.replace(/[{}\\]/g, '').trim()
     if (!text) continue
     const word = { text, from: entry.offsets.from, to: entry.offsets.to }
-    const last = out.at(-1)
-    const letters = last ? last.map((w) => w.text).join(' ').length + 1 + text.length : 0
-    if (
-      !last ||
-      last.length >= MAX_WORDS ||
-      letters > MAX_LETTERS ||
-      /[.,;:!?]$/.test(last.at(-1).text) ||
-      word.from - last.at(-1).to >= PAUSE
-    )
-      out.push([word])
-    else last.push(word)
+    const last = phrases.at(-1)?.at(-1)
+    if (!last || /[.,;:!?]$/.test(last.text) || word.from - last.to >= PAUSE) phrases.push([word])
+    else phrases.at(-1).push(word)
   }
-  return out
+  return phrases.flatMap((phrase) => {
+    const out = [[]]
+    for (const word of phrase) {
+      const line = out.at(-1)
+      if (line.length === 0 || fits([...line, word])) line.push(word)
+      else out.push([word])
+    }
+    // a last word on its own takes the one before it along
+    const [before, end] = out.slice(-2)
+    if (end?.length === 1 && before.length > 2 && fits([before.at(-1), ...end]))
+      end.unshift(before.pop())
+    return out
+  })
 }
 
 /** The whole .ass file. `accent` is RRGGBB; `hook` and `disclosure` show for the first 3 seconds. */
@@ -63,7 +70,7 @@ export function captions(transcription, { accent = '00D4FF', hook, disclosure, p
   const [, r, g, b] = /^#?(..)(..)(..)$/.exec(accent.toUpperCase()) ?? []
   if (!r || /[^0-9A-F]/.test(r + g + b)) throw new Error(`Not a colour like 00D4FF: ${accent}`)
   const lines = []
-  if (hook) lines.push(`Dialogue: 1,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\fad(150,150)}${hook}`)
+  if (hook) lines.push(`Dialogue: 1,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\fad(0,150)}${hook}`)
   if (disclosure) lines.push(`Dialogue: 1,0:00:00.00,0:00:03.00,Disclosure,,0,0,0,,${disclosure}`)
   const effect = pop ? '{\\fad(60,0)\\fscx85\\fscy85\\t(0,90,\\fscx100\\fscy100)}' : '{\\fad(60,0)}'
   const all = groups(transcription)

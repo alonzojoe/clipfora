@@ -46,7 +46,7 @@ test('a caption line is uppercase, timed to its words, with one word in the acce
 test('the hook and the disclosure show for the first 3 seconds, and only when given', () => {
   const ass = captions([], { hook: 'Posting less\\Nworked', disclosure: '#ad' })
   expect(ass).toContain(
-    'Dialogue: 1,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\fad(150,150)}Posting less\\Nworked'
+    'Dialogue: 1,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\fad(0,150)}Posting less\\Nworked'
   )
   expect(ass).toContain('Dialogue: 1,0:00:00.00,0:00:03.00,Disclosure,,0,0,0,,#ad')
   expect(captions([], {})).not.toContain('Dialogue:')
@@ -55,4 +55,12 @@ test('the hook and the disclosure show for the first 3 seconds, and only when gi
 test('spoken braces and backslashes cannot become subtitle commands', () => {
   expect(captions([word('{\\b1}hi', 0, 500)], {})).not.toContain('{\\b1}')
   expect(captions([word('{\\b1}hi', 0, 500)], {})).toContain('B1HI')
+})
+
+test('the last word of a phrase is not left alone on screen', () => {
+  const words = 'to two videos a week,'.split(' ').map((w, i) => word(w, i * 200, i * 200 + 200))
+  expect(groups(words).map((g: { text: string }[]) => g.map((w) => w.text).join(' '))).toEqual([
+    'to two videos',
+    'a week,'
+  ])
 })
