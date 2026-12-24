@@ -41,3 +41,8 @@ export function notifyClips(win: BrowserWindow, reel: string, made: string[], ok
   const title = made.length === 1 ? 'Clip ready to watch' : `${made.length} clips ready to watch`
   notify(win, title, made.length === 1 ? `${reel}: ${made[0]}` : `${reel}: ${made.join(', ')}`)
 }
+
+/** 5 minutes left to submit a posted clip's link; a click brings the app back, where the post kit is open. */
+export function notifySubmit(win: BrowserWindow, name: string): void {
+  notify(win, 'Submit your link', `5 minutes left to submit ${name} on Content Rewards.`)
+}
