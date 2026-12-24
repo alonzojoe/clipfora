@@ -18,6 +18,9 @@ When the open clip or export has a post kit, a Post kit panel sits above the cli
 - The post kit file stays the only record. A tick rewrites its `- [ ]` to `- [x]`, and posting adds a `Posted:` line with the time. The agent's format is unchanged, so the published skills and the app agree.
 - The main process finds the kit from a clip or export id it knows, next to that video, and reads and writes it. The window never gets a path.
 - The reminder is a timer in the main process. It is lost when the app quits, and the countdown still shows the right time after a restart, because it is worked out from the saved time.
+- A tick names its item by its words, not its place, because the agent may rewrite the kit while it is open and move the items.
+- Exporting a clip again copies its fresh kit over the export's kit, but keeps the ticks and posted time the user saved there.
+- The reminder looks up the window when it comes, since the window may have been closed and made again since posting.
 
 ## Tests
 
