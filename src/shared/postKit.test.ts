@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { markPosted, readKit, tickItem } from './postKit'
+import { leftText, markPosted, readKit, submitLeft, tickItem } from './postKit'
 
 const kit = `Platforms: TikTok, Instagram Reels
 Length: 34 s (brief: 20 to 60 s)
@@ -60,4 +60,20 @@ test('posting saves the time on its own line at the top, once', () => {
   expect(posted).toBe(`Posted: 2026-12-24T10:00:00.000Z\n${kit}`)
   expect(readKit(posted)?.postedAt).toBe(at)
   expect(markPosted(posted, at + 60_000)).toBe(`Posted: 2026-12-24T10:01:00.000Z\n${kit}`)
+})
+
+test('the submit window counts down 30 minutes from posting, and never below zero', () => {
+  const at = Date.parse('2026-12-24T10:00:00.000Z')
+  expect(submitLeft(null, at)).toBeNull()
+  expect(submitLeft(at, at)).toBe(30 * 60_000)
+  expect(submitLeft(at, at + 15 * 60_000)).toBe(15 * 60_000)
+  expect(submitLeft(at, at + 30 * 60_000)).toBe(0)
+  expect(submitLeft(at, at + 90 * 60_000)).toBe(0)
+})
+
+test('the time left reads as minutes and seconds, rounded up', () => {
+  expect(leftText(30 * 60_000)).toBe('30:00')
+  expect(leftText(4 * 60_000 + 1)).toBe('4:01')
+  expect(leftText(59_400)).toBe('1:00')
+  expect(leftText(0)).toBe('0:00')
 })

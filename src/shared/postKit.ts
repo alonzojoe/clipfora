@@ -55,3 +55,16 @@ export function tickItem(text: string, index: number, done: boolean): string {
 /** The kit's text with `Posted:` and the time `at` as its first line, replacing an earlier one. */
 export const markPosted = (text: string, at: number): string =>
   `Posted: ${new Date(at).toISOString()}\n${text.replace(/^Posted:.*\n/m, '')}`
+
+/** How long after posting Content Rewards takes a clip's link. */
+export const SUBMIT_MS = 30 * 60_000
+
+/** The time left in the submit window, in ms: null before posting, 0 once it is over. */
+export const submitLeft = (postedAt: number | null, now = Date.now()): number | null =>
+  postedAt === null ? null : Math.max(0, postedAt + SUBMIT_MS - now)
+
+/** 1 790 000 ms as "29:50": a second still running counts as a whole one, so 0:00 means over. */
+export function leftText(ms: number): string {
+  const s = Math.ceil(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
