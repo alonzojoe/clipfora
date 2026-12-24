@@ -10,7 +10,7 @@ vi.mock('electron', () => ({ app: { getPath: () => home } }))
 
 const { listClips, listExports } = await import('./clips')
 const { createReel, reelDir } = await import('./reels')
-const { getPostKit, postedPostKit, tickPostKit } = await import('./postKit')
+const { getPostKit, postedPostKit, remindSubmit, tickPostKit } = await import('./postKit')
 
 const KIT = 'Caption:\nPost less. #ad\n\nChecklist:\n- [ ] say @brand\n'
 
@@ -48,4 +48,25 @@ test('a tick and the posted time are saved in the kit file', () => {
     'Posted: 2026-12-24T10:00:00.000Z\nCaption:\nPost less. #ad\n\nChecklist:\n- [x] say @brand\n'
   )
   expect(tickPostKit('nope', 0, true)).toBeNull()
+})
+
+test('a reminder comes 5 minutes before the submit window closes, once per clip', () => {
+  vi.useFakeTimers()
+  const { clip } = reel()
+  const said: string[] = []
+  const at = Date.now()
+  remindSubmit(clip, at, (name) => said.push(name))
+  // posting again moves the reminder instead of adding one
+  remindSubmit(clip, at + 60_000, (name) => said.push(name))
+  vi.advanceTimersByTime(25 * 60_000)
+  expect(said).toEqual([])
+  vi.advanceTimersByTime(60_000)
+  expect(said).toEqual(['01-a.mp4'])
+  vi.advanceTimersByTime(60 * 60_000)
+  expect(said).toHaveLength(1)
+  // a window that has less than 5 minutes left gets no reminder
+  remindSubmit(clip, at - 28 * 60_000, (name) => said.push(name))
+  vi.advanceTimersByTime(60 * 60_000)
+  expect(said).toHaveLength(1)
+  vi.useRealTimers()
 })
