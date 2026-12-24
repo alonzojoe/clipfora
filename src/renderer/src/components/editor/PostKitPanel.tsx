@@ -96,7 +96,12 @@ function SubmitWindow({
 
 /** The open clip's post kit, above the clipping prompt: what to post with it, and the caption to copy. */
 export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Element {
-  const [open, setOpen] = useState(true)
+  // closed or open stays as the user left it, across clips and restarts
+  const [open, setOpen] = useState(() => localStorage.getItem('clipfora:postKit') !== 'closed')
+  const toggle = (): void => {
+    localStorage.setItem('clipfora:postKit', open ? 'closed' : 'open')
+    setOpen(!open)
+  }
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
@@ -108,7 +113,7 @@ export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Elemen
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         className="flex h-11 shrink-0 items-center gap-2 px-4 text-left hover:bg-surface-2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
       >
         <span className="shrink-0 font-semibold text-sm">Post kit</span>
