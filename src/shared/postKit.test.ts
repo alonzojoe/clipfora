@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readKit, tickItem } from './postKit'
+import { markPosted, readKit, tickItem } from './postKit'
 
 const kit = `Platforms: TikTok, Instagram Reels
 Length: 34 s (brief: 20 to 60 s)
@@ -52,4 +52,12 @@ test('ticking an item rewrites only its own box', () => {
   expect(readKit(tickItem(kit, 0, false))?.checklist[0].done).toBe(false)
   // an item that is not there changes nothing
   expect(tickItem(kit, 5, true)).toBe(kit)
+})
+
+test('posting saves the time on its own line at the top, once', () => {
+  const at = Date.parse('2026-12-24T10:00:00.000Z')
+  const posted = markPosted(kit, at)
+  expect(posted).toBe(`Posted: 2026-12-24T10:00:00.000Z\n${kit}`)
+  expect(readKit(posted)?.postedAt).toBe(at)
+  expect(markPosted(posted, at + 60_000)).toBe(`Posted: 2026-12-24T10:01:00.000Z\n${kit}`)
 })

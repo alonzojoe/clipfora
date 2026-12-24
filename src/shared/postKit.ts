@@ -51,3 +51,7 @@ export function tickItem(text: string, index: number, done: boolean): string {
     })
     .join('\n')
 }
+
+/** The kit's text with `Posted:` and the time `at` as its first line, replacing an earlier one. */
+export const markPosted = (text: string, at: number): string =>
+  `Posted: ${new Date(at).toISOString()}\n${text.replace(/^Posted:.*\n/m, '')}`
