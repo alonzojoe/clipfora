@@ -41,6 +41,10 @@ curl -L -o ~/Movies/Clipfora/models/ggml-base.en.bin \
 
 Transcribe on the timeline uses the same speech model, and the agent reuses that transcript instead of making its own. The speech model is English only. Every message uses your Claude plan, and a clip request takes many steps. The orange spark beside the timeline zoom shows how much of the plan is left: hover it for the 5-hour and weekly limits and about how many more agent requests fit, click it to check again. After every reply the chat says what that request used.
 
+## Post kit
+
+When the open clip or export has a post kit, the panel above the clipping prompt shows it: the platforms and length, the caption with **Copy**, and the brief's checklist, which you can tick. Press **I posted it** once the clip is up: the panel counts down the 30 minutes Content Rewards gives you to submit the link, also in its title bar, and macOS reminds you when 5 minutes are left. Ticks and the posted time are saved in the clip's `.post.txt`, so they survive a restart and go with the clip into its export.
+
 ## Skills for other agents
 
 The [skills](skills/README.md) folder holds five skills that teach a coding agent to clip without the app: finding the moments, captions, hooks and motion, campaign briefs, and the final sound. They are separate from `src/main/agent`, which is what the app's own agent reads.
