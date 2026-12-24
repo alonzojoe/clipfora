@@ -3,6 +3,7 @@ import { clipSet } from '../../shared/clipSet'
 import { type Clip, MUSIC_PREVIEW_MAX, type Resource, type Voiceover } from '../../shared/types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChatPanel } from '@renderer/components/editor/ChatPanel'
+import { PostKitPanel } from '@renderer/components/editor/PostKitPanel'
 import { ClipRail } from '@renderer/components/editor/ClipRail'
 import { MusicRow } from '@renderer/components/editor/MusicRow'
 import { Preview } from '@renderer/components/editor/Preview'
@@ -15,6 +16,7 @@ import { useExport } from '@renderer/hooks/useExport'
 import { useFps } from '@renderer/hooks/useFps'
 import { useClipCount } from '@renderer/hooks/useClipCount'
 import { useMusic } from '@renderer/hooks/useMusic'
+import { usePostKit } from '@renderer/hooks/usePostKit'
 import { useVoiceovers } from '@renderer/hooks/useVoiceovers'
 import { usePlayer } from '@renderer/hooks/usePlayer'
 import { useTranscript } from '@renderer/hooks/useTranscript'
@@ -110,6 +112,8 @@ export default function App(): React.JSX.Element {
     voiceovers
   )
   useVoiceovers(video, voiceovers)
+  // a clip or an export may have a post kit; an agent run that ends reloads the workspace, and with it the kit
+  const postKit = usePostKit(clip && !isReference ? clip.id : null, ws.workspace)
   const musicState = tooLong ? 'long' : previewed
 
   const playingAll = playAllId !== null && playAllId === selected?.id
@@ -274,13 +278,18 @@ export default function App(): React.JSX.Element {
               onPlayAll={onPlayAll}
             />
           )}
-          <ChatPanel
-            workspace={ws.workspace}
-            openPath={isReference ? null : (selected?.path ?? null)}
-            onPrompt={ws.setPrompt}
-            onDone={ws.reload}
-            clipCount={clipCount}
-          />
+          <div className="flex w-[340px] shrink-0 flex-col border-l bg-panel">
+            {postKit.kit && (
+              <PostKitPanel kit={postKit.kit} onTick={postKit.tick} onPosted={postKit.posted} />
+            )}
+            <ChatPanel
+              workspace={ws.workspace}
+              openPath={isReference ? null : (selected?.path ?? null)}
+              onPrompt={ws.setPrompt}
+              onDone={ws.reload}
+              clipCount={clipCount}
+            />
+          </div>
         </div>
         <Timeline
           resource={playable}
