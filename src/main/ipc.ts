@@ -11,6 +11,8 @@ import { exportItem, stopExport } from './services/export'
 import { runningJobs } from './services/jobs'
 import { AUDIO_EXTENSIONS, EXTENSIONS, VIDEO_EXTENSIONS } from './services/media'
 import { previewMusic } from './services/music'
+import { notifySubmit } from './services/notify'
+import { getPostKit, postedPostKit, remindSubmit, tickPostKit } from './services/postKit'
 import { deleteVoiceover, makeVoiceover, moveVoiceover } from './services/voiceover'
 import { googleDocId, loadGoogleDoc } from './services/gdoc'
 import { loadNotionPage } from './services/notion'
@@ -295,6 +297,17 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
     if (response !== 0) return getWorkspace()
     deleteReel(reel)
     return getWorkspace()
+  })
+  // the post kit beside the open clip or export: the window sends its id, never a path
+  ipcMain.handle('postKit:get', (_e, id: unknown) => getPostKit(id))
+  ipcMain.handle('postKit:tick', (_e, id: unknown, index: unknown, done: unknown) =>
+    tickPostKit(id, index, done)
+  )
+  ipcMain.handle('postKit:posted', (_e, id: unknown) => {
+    const kit = postedPostKit(id)
+    const w = getWin()
+    if (kit?.postedAt && w) remindSubmit(id, kit.postedAt, (name) => notifySubmit(w, name))
+    return kit
   })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
     if (typeof text === 'string') clipboard.writeText(text)
