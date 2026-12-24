@@ -31,3 +31,11 @@ test('the checklist reads as items, ticked or not, in their order', () => {
     { done: false, text: 'post from a linked account and submit the link within 30 minutes' }
   ])
 })
+
+test('the time it was posted is read back, and a kit not yet posted has none', () => {
+  expect(readKit(kit).postedAt).toBeNull()
+  expect(readKit(`Posted: 2026-12-24T10:00:00.000Z\n${kit}`).postedAt).toBe(
+    Date.parse('2026-12-24T10:00:00.000Z')
+  )
+  expect(readKit('Posted: someday\n').postedAt).toBeNull()
+})

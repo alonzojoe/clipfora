@@ -6,6 +6,8 @@ export type PostKit = {
   caption: string
   /** the brief's requirements, ticked when the clip meets them */
   checklist: { done: boolean; text: string }[]
+  /** when the user posted it, in ms, or null before that */
+  postedAt: number | null
 }
 
 /** A checklist line: `- [x] what` or `- [ ] what`. */
@@ -15,7 +17,7 @@ const HEADER = /^(Platforms|Length|Caption|Checklist|Posted):\s*(.*)$/
 
 /** The post kit in a `.post.txt` file's text. */
 export function readKit(text: string): PostKit {
-  const kit: PostKit = { platforms: '', length: '', caption: '', checklist: [] }
+  const kit: PostKit = { platforms: '', length: '', caption: '', checklist: [], postedAt: null }
   let section = ''
   const caption: string[] = []
   for (const line of text.split(/\r?\n/)) {
@@ -24,6 +26,7 @@ export function readKit(text: string): PostKit {
       section = head[1]
       if (section === 'Platforms') kit.platforms = head[2].trim()
       if (section === 'Length') kit.length = head[2].trim()
+      if (section === 'Posted') kit.postedAt = Date.parse(head[2]) || null
       if (section === 'Caption' && head[2].trim()) caption.push(head[2])
       continue
     }
