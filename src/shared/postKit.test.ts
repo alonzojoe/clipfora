@@ -19,3 +19,8 @@ test('a post kit reads as its platforms, length and caption', () => {
     caption: 'I posted less and my views doubled. #ad @brand #tag'
   })
 })
+
+test('a caption over several lines keeps its line breaks, and stops at the checklist', () => {
+  const two = 'Caption:\nFirst line.\n\nSecond line #ad\n\nChecklist:\n- [ ] one\n'
+  expect(readKit(two).caption).toBe('First line.\n\nSecond line #ad')
+})
