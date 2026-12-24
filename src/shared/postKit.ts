@@ -15,8 +15,8 @@ const ITEM = /^\s*[-*] \[( |x|X)\]\s+(.*)$/
 
 const HEADER = /^(Platforms|Length|Caption|Checklist|Posted):\s*(.*)$/
 
-/** The post kit in a `.post.txt` file's text. */
-export function readKit(text: string): PostKit {
+/** The post kit in a `.post.txt` file's text, or null when it holds no caption and no checklist. */
+export function readKit(text: string): PostKit | null {
   const kit: PostKit = { platforms: '', length: '', caption: '', checklist: [], postedAt: null }
   let section = ''
   const caption: string[] = []
@@ -35,5 +35,5 @@ export function readKit(text: string): PostKit {
     if (item) kit.checklist.push({ done: item[1] !== ' ', text: item[2].trim() })
   }
   kit.caption = caption.join('\n').trim()
-  return kit
+  return kit.caption || kit.checklist.length > 0 ? kit : null
 }

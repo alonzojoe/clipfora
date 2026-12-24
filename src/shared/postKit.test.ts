@@ -22,20 +22,25 @@ test('a post kit reads as its platforms, length and caption', () => {
 
 test('a caption over several lines keeps its line breaks, and stops at the checklist', () => {
   const two = 'Caption:\nFirst line.\n\nSecond line #ad\n\nChecklist:\n- [ ] one\n'
-  expect(readKit(two).caption).toBe('First line.\n\nSecond line #ad')
+  expect(readKit(two)?.caption).toBe('First line.\n\nSecond line #ad')
 })
 
 test('the checklist reads as items, ticked or not, in their order', () => {
-  expect(readKit(kit).checklist).toEqual([
+  expect(readKit(kit)?.checklist).toEqual([
     { done: true, text: 'disclosure on screen for 3 s and in the caption' },
     { done: false, text: 'post from a linked account and submit the link within 30 minutes' }
   ])
 })
 
 test('the time it was posted is read back, and a kit not yet posted has none', () => {
-  expect(readKit(kit).postedAt).toBeNull()
-  expect(readKit(`Posted: 2026-12-24T10:00:00.000Z\n${kit}`).postedAt).toBe(
+  expect(readKit(kit)?.postedAt).toBeNull()
+  expect(readKit(`Posted: 2026-12-24T10:00:00.000Z\n${kit}`)?.postedAt).toBe(
     Date.parse('2026-12-24T10:00:00.000Z')
   )
-  expect(readKit('Posted: someday\n').postedAt).toBeNull()
+  expect(readKit(`Posted: someday\n${kit}`)?.postedAt).toBeNull()
+})
+
+test('a file with no caption and no checklist is not a post kit', () => {
+  expect(readKit('')).toBeNull()
+  expect(readKit('Some notes the agent left\n')).toBeNull()
 })
