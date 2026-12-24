@@ -13,6 +13,36 @@ type Props = {
   onPosted: () => void
 }
 
+/** The ms left in the submit window, ticking each second while it runs; remount it when `postedAt` changes. */
+function useSubmitLeft(postedAt: number | null): number | null {
+  const [now, setNow] = useState(Date.now)
+  const left = submitLeft(postedAt, now)
+  const running = left !== null && left > 0
+  useEffect(() => {
+    if (!running) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [running])
+  return left
+}
+
+/** The minutes left to submit, in the title bar, so they show while the panel is scrolled or closed. */
+function HeaderLeft({ postedAt }: { postedAt: number | null }): React.JSX.Element | null {
+  const left = useSubmitLeft(postedAt)
+  if (!left) return null
+  return (
+    <span
+      aria-label={`${leftText(left)} left to submit the link`}
+      className={cn(
+        'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs tabular',
+        left <= 5 * 60_000 ? 'bg-amber-500/20' : 'bg-primary/15'
+      )}
+    >
+      {leftText(left)}
+    </span>
+  )
+}
+
 /**
  * The submit window: before posting a button that starts it, then the minutes left to submit the link, read from the
  * saved time each second, so it is right after a restart too.
@@ -24,14 +54,7 @@ function SubmitWindow({
   postedAt: number | null
   onPosted: () => void
 }): React.JSX.Element {
-  const [now, setNow] = useState(Date.now)
-  const left = submitLeft(postedAt, now)
-  const running = left !== null && left > 0
-  useEffect(() => {
-    if (!running) return
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [running])
+  const left = useSubmitLeft(postedAt)
   if (left === null)
     return (
       <div className="flex items-center gap-3">
@@ -89,12 +112,13 @@ export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Elemen
         className="flex h-11 shrink-0 items-center gap-2 px-4 text-left hover:bg-surface-2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
       >
         <span className="shrink-0 font-semibold text-sm">Post kit</span>
-        <span className="truncate text-muted-foreground text-xs">
+        <span className="min-w-0 flex-1 truncate text-muted-foreground text-xs">
           {[kit.platforms, kit.length].filter(Boolean).join(' · ')}
         </span>
+        <HeaderLeft key={kit.postedAt ?? 'not posted'} postedAt={kit.postedAt} />
         <ChevronDown
           aria-hidden="true"
-          className={cn('ml-auto h-4 w-4 shrink-0 transition-transform', !open && '-rotate-90')}
+          className={cn('h-4 w-4 shrink-0 transition-transform', !open && '-rotate-90')}
         />
       </button>
       {open && (
