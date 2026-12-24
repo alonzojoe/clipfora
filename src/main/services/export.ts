@@ -1,7 +1,8 @@
 import type { BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { keepProgress } from '../../shared/postKit'
 import type { ExportEvent } from '../../shared/types'
 import { clipPath, listClips } from './clips'
 import {
@@ -19,6 +20,7 @@ import { kindOf } from './media'
 import { currentReel, reelDir } from './reels'
 import { getClipCount, getFps } from './settings'
 import { notifyExport } from './notify'
+import { saveText } from './save'
 import { stopGroup } from './shell'
 import { soundMix } from './musicPlan'
 import { getMusic, resourcePath, voiceoverLines } from './workspace'
@@ -160,8 +162,13 @@ async function render(
     return fail({ type: 'error', text: lastLine(r.stderr) || 'The export failed.' })
   renameSync(part, join(dir, name))
   // the clip's post kit (caption, tags, checks) goes with it, since Clean up deletes the preview it sat next to
+  // and an export made again keeps the ticks and posted time the user saved in the one it replaces
   const kit = path.replace(/\.[^./]+$/, '.post.txt')
-  if (existsSync(kit)) copyFileSync(kit, join(dir, name.replace(/\.mp4$/, '.post.txt')))
+  const out = join(dir, name.replace(/\.mp4$/, '.post.txt'))
+  if (existsSync(kit)) {
+    const fresh = readFileSync(kit, 'utf8')
+    saveText(out, existsSync(out) ? keepProgress(fresh, readFileSync(out, 'utf8')) : fresh)
+  }
   child = null
   return { name, size: statSync(join(dir, name)).size }
 }
