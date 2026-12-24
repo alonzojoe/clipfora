@@ -117,12 +117,6 @@ export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Elemen
               </p>
             </div>
           )}
-          {/* a new posted time remounts it, so the countdown starts from a fresh clock */}
-          <SubmitWindow
-            key={kit.postedAt ?? 'not posted'}
-            postedAt={kit.postedAt}
-            onPosted={onPosted}
-          />
           {kit.checklist.length > 0 && (
             <fieldset>
               <legend className="mb-1.5 font-medium text-muted-foreground text-xs">
@@ -150,6 +144,12 @@ export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Elemen
               </ul>
             </fieldset>
           )}
+          {/* a new posted time remounts it, so the countdown starts from a fresh clock */}
+          <SubmitWindow
+            key={kit.postedAt ?? 'not posted'}
+            postedAt={kit.postedAt}
+            onPosted={onPosted}
+          />
         </div>
       )}
     </section>
