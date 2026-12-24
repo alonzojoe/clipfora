@@ -1,0 +1,21 @@
+import { expect, test } from 'vitest'
+import { readKit } from './postKit'
+
+const kit = `Platforms: TikTok, Instagram Reels
+Length: 34 s (brief: 20 to 60 s)
+
+Caption:
+I posted less and my views doubled. #ad @brand #tag
+
+Checklist:
+- [x] disclosure on screen for 3 s and in the caption
+- [ ] post from a linked account and submit the link within 30 minutes
+`
+
+test('a post kit reads as its platforms, length and caption', () => {
+  expect(readKit(kit)).toMatchObject({
+    platforms: 'TikTok, Instagram Reels',
+    length: '34 s (brief: 20 to 60 s)',
+    caption: 'I posted less and my views doubled. #ad @brand #tag'
+  })
+})
