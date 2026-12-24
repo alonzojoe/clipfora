@@ -7,8 +7,8 @@ import { cn } from '@renderer/lib/utils'
 
 type Props = {
   kit: PostKit
-  /** tick checklist item `index`, or take the tick off */
-  onTick: (index: number, done: boolean) => void
+  /** tick the checklist item that reads `item`, or take the tick off */
+  onTick: (item: string, done: boolean) => void
   /** save that the clip was posted now */
   onPosted: () => void
 }
@@ -154,14 +154,14 @@ export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Elemen
               </legend>
               <ul className="flex flex-col gap-1">
                 {kit.checklist.map((item, i) => (
-                  // items are only ever ticked, never added or moved, so their place is their identity
+                  // two items may read the same, so the place keeps keys unique
                   // biome-ignore lint/suspicious/noArrayIndexKey: see above
                   <li key={i}>
                     <label className="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-surface-2">
                       <input
                         type="checkbox"
                         checked={item.done}
-                        onChange={(e) => onTick(i, e.target.checked)}
+                        onChange={(e) => onTick(item.text, e.target.checked)}
                         className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
                       />
                       <span className={cn(item.done && 'text-muted-foreground line-through')}>

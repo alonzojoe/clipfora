@@ -45,13 +45,25 @@ test('a file with no caption and no checklist is not a post kit', () => {
   expect(readKit('Some notes the agent left\n')).toBeNull()
 })
 
+const POST = 'post from a linked account and submit the link within 30 minutes'
+const DISCLOSE = 'disclosure on screen for 3 s and in the caption'
+
 test('ticking an item rewrites only its own box', () => {
-  const ticked = tickItem(kit, 1, true)
+  const ticked = tickItem(kit, POST, true)
   expect(readKit(ticked)?.checklist.map((i) => i.done)).toEqual([true, true])
   expect(ticked.replace('- [x] post from', '- [ ] post from')).toBe(kit)
-  expect(readKit(tickItem(kit, 0, false))?.checklist[0].done).toBe(false)
+  expect(readKit(tickItem(kit, DISCLOSE, false))?.checklist[0].done).toBe(false)
   // an item that is not there changes nothing
-  expect(tickItem(kit, 5, true)).toBe(kit)
+  expect(tickItem(kit, 'gone', true)).toBe(kit)
+})
+
+test('a tick finds its item by its words, even after the agent moved it', () => {
+  const moved = kit.replace('Checklist:\n', 'Checklist:\n- [ ] a new first item\n')
+  expect(readKit(tickItem(moved, POST, true))?.checklist.map((i) => i.done)).toEqual([
+    false,
+    true,
+    true
+  ])
 })
 
 test('posting saves the time on its own line at the top, once', () => {
@@ -80,9 +92,17 @@ test('the time left reads as minutes and seconds, rounded up', () => {
 
 test('a kit saved with Windows line endings ticks and posts the same', () => {
   const crlf = kit.replace(/\n/g, '\r\n')
-  expect(readKit(tickItem(crlf, 1, true))?.checklist.map((i) => i.done)).toEqual([true, true])
+  expect(readKit(tickItem(crlf, POST, true))?.checklist.map((i) => i.done)).toEqual([true, true])
   const at = Date.parse('2026-12-24T10:00:00.000Z')
   const twice = markPosted(markPosted(crlf, at), at + 60_000)
   expect(twice.match(/^Posted:/gm)).toHaveLength(1)
   expect(readKit(twice)?.postedAt).toBe(at + 60_000)
+})
+
+test('posting again replaces a posted line even when it is the last line', () => {
+  const at = Date.parse('2026-12-24T10:00:00.000Z')
+  const last = `${kit}Posted: 2026-12-24T09:00:00.000Z`
+  const again = markPosted(last, at)
+  expect(again.match(/^Posted:/gm)).toHaveLength(1)
+  expect(readKit(again)?.postedAt).toBe(at)
 })

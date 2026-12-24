@@ -39,15 +39,19 @@ export function readKit(text: string): PostKit | null {
   return kit.caption || kit.checklist.length > 0 ? kit : null
 }
 
-/** The kit's text with checklist item `index` ticked or not; unchanged when there is no such item. */
-export function tickItem(text: string, index: number, done: boolean): string {
-  let n = -1
+/**
+ * The kit's text with the checklist item that reads `item` ticked or not; unchanged when there is none. The words,
+ * not the place, find it, since the agent may rewrite the kit while it is open.
+ */
+export function tickItem(text: string, item: string, done: boolean): string {
+  let found = false
   let section = ''
   return text
     .split('\n')
     .map((line) => {
       section = HEADER.exec(line)?.[1] ?? section
-      if (section !== 'Checklist' || !ITEM.test(line) || ++n !== index) return line
+      if (found || section !== 'Checklist' || ITEM.exec(line)?.[2] !== item) return line
+      found = true
       return line.replace(/\[( |x|X)\]/, done ? '[x]' : '[ ]')
     })
     .join('\n')
@@ -55,7 +59,7 @@ export function tickItem(text: string, index: number, done: boolean): string {
 
 /** The kit's text with `Posted:` and the time `at` as its first line, replacing an earlier one. */
 export const markPosted = (text: string, at: number): string =>
-  `Posted: ${new Date(at).toISOString()}\n${text.replace(/^Posted:.*\r?\n/m, '')}`
+  `Posted: ${new Date(at).toISOString()}\n${text.replace(/^Posted:.*(?:\r?\n|$)/gm, '')}`
 
 /** How long after posting Content Rewards takes a clip's link. */
 export const SUBMIT_MS = 30 * 60_000

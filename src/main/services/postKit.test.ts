@@ -41,13 +41,13 @@ test('an unknown id, or a clip without a kit, has no post kit', () => {
 
 test('a tick and the posted time are saved in the kit file', () => {
   const { dir, clip } = reel()
-  expect(tickPostKit(clip, 0, true)?.checklist[0].done).toBe(true)
+  expect(tickPostKit(clip, 'say @brand', true)?.checklist[0].done).toBe(true)
   const at = Date.parse('2026-12-24T10:00:00.000Z')
   expect(postedPostKit(clip, at)?.postedAt).toBe(at)
   expect(readFileSync(join(dir, 'clips', 'long', '01-a.post.txt'), 'utf8')).toBe(
     'Posted: 2026-12-24T10:00:00.000Z\nCaption:\nPost less. #ad\n\nChecklist:\n- [x] say @brand\n'
   )
-  expect(tickPostKit('nope', 0, true)).toBeNull()
+  expect(tickPostKit('nope', 'say @brand', true)).toBeNull()
 })
 
 test('a reminder comes 5 minutes before the submit window closes, once per clip', () => {

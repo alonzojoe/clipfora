@@ -10,7 +10,8 @@ export function usePostKit(
   version: unknown
 ): {
   kit: PostKit | null
-  tick: (index: number, done: boolean) => void
+  /** tick the checklist item that reads `item`, or take the tick off */
+  tick: (item: string, done: boolean) => void
   posted: () => void
 } {
   const [read, setRead] = useState<{ id: string; kit: PostKit | null } | null>(null)
@@ -36,7 +37,7 @@ export function usePostKit(
     [id]
   )
   const tick = useCallback(
-    (index: number, done: boolean) => id && save(window.api.tickPostKit(id, index, done)),
+    (item: string, done: boolean) => id && save(window.api.tickPostKit(id, item, done)),
     [id, save]
   )
   const posted = useCallback(() => id && save(window.api.postedPostKit(id)), [id, save])

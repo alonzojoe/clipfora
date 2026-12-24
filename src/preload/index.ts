@@ -167,9 +167,9 @@ const api = {
   copyText: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:write', text),
   /** the post kit beside the clip or export `id`, or null without one */
   getPostKit: (id: string): Promise<PostKit | null> => ipcRenderer.invoke('postKit:get', id),
-  /** tick checklist item `index` of the post kit of `id`, or take the tick off */
-  tickPostKit: (id: string, index: number, done: boolean): Promise<PostKit | null> =>
-    ipcRenderer.invoke('postKit:tick', id, index, done),
+  /** tick the checklist item that reads `item` in the post kit of `id`, or take the tick off */
+  tickPostKit: (id: string, item: string, done: boolean): Promise<PostKit | null> =>
+    ipcRenderer.invoke('postKit:tick', id, item, done),
   /** save that the clip `id` was posted now, which starts its submit window */
   postedPostKit: (id: string): Promise<PostKit | null> => ipcRenderer.invoke('postKit:posted', id),
   /** absolute path of a file dropped from Finder */

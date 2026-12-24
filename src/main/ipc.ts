@@ -300,8 +300,8 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   })
   // the post kit beside the open clip or export: the window sends its id, never a path
   ipcMain.handle('postKit:get', (_e, id: unknown) => getPostKit(id))
-  ipcMain.handle('postKit:tick', (_e, id: unknown, index: unknown, done: unknown) =>
-    tickPostKit(id, index, done)
+  ipcMain.handle('postKit:tick', (_e, id: unknown, item: unknown, done: unknown) =>
+    tickPostKit(id, item, done)
   )
   ipcMain.handle('postKit:posted', (_e, id: unknown) => {
     const kit = postedPostKit(id)

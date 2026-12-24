@@ -25,11 +25,9 @@ function changeKit(id: unknown, change: (text: string) => string): PostKit | nul
   return getPostKit(id)
 }
 
-/** Tick checklist item `index` of the post kit of `id`, or take the tick off. */
-export const tickPostKit = (id: unknown, index: unknown, done: unknown): PostKit | null =>
-  typeof index === 'number' && Number.isInteger(index)
-    ? changeKit(id, (text) => tickItem(text, index, done === true))
-    : null
+/** Tick the checklist item that reads `item` in the post kit of `id`, or take the tick off. */
+export const tickPostKit = (id: unknown, item: unknown, done: unknown): PostKit | null =>
+  typeof item === 'string' ? changeKit(id, (text) => tickItem(text, item, done === true)) : null
 
 /** Save that the clip of `id` was posted at `at`, which starts its submit window. */
 export const postedPostKit = (id: unknown, at = Date.now()): PostKit | null =>
