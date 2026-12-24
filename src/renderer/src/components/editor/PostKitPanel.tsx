@@ -1,7 +1,7 @@
 import { Check, ChevronDown, Copy } from 'lucide-react'
 import type * as React from 'react'
 import { useEffect, useState } from 'react'
-import type { PostKit } from '../../../../shared/postKit'
+import { leftText, type PostKit, SUBMIT_MS, submitLeft } from '../../../../shared/postKit'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/utils'
 
@@ -9,10 +9,70 @@ type Props = {
   kit: PostKit
   /** tick checklist item `index`, or take the tick off */
   onTick: (index: number, done: boolean) => void
+  /** save that the clip was posted now */
+  onPosted: () => void
+}
+
+/**
+ * The submit window: before posting a button that starts it, then the minutes left to submit the link, read from the
+ * saved time each second, so it is right after a restart too.
+ */
+function SubmitWindow({
+  postedAt,
+  onPosted
+}: {
+  postedAt: number | null
+  onPosted: () => void
+}): React.JSX.Element {
+  const [now, setNow] = useState(Date.now)
+  const left = submitLeft(postedAt, now)
+  const running = left !== null && left > 0
+  useEffect(() => {
+    if (!running) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [running])
+  if (left === null)
+    return (
+      <div className="flex items-center gap-3">
+        <Button size="sm" onClick={onPosted}>
+          I posted it
+        </Button>
+        <span className="text-muted-foreground text-xs">
+          Starts the {SUBMIT_MS / 60_000} minutes to submit the link on Content Rewards
+        </span>
+      </div>
+    )
+  return (
+    <div
+      role="timer"
+      aria-live="off"
+      className={cn(
+        'flex items-center gap-3 rounded-lg border px-3 py-2 text-sm',
+        left === 0
+          ? 'border-input text-muted-foreground'
+          : left <= 5 * 60_000
+            ? 'border-amber-500/60 bg-amber-500/10'
+            : 'border-primary/50 bg-primary/10'
+      )}
+    >
+      {left > 0 ? (
+        <span>
+          Submit the link: <span className="font-mono font-semibold tabular">{leftText(left)}</span>{' '}
+          left
+        </span>
+      ) : (
+        <span>The {SUBMIT_MS / 60_000} minutes to submit the link are over</span>
+      )}
+      <Button variant="ghost" size="sm" className="ml-auto" onClick={onPosted}>
+        Posted again
+      </Button>
+    </div>
+  )
 }
 
 /** The open clip's post kit, above the clipping prompt: what to post with it, and the caption to copy. */
-export function PostKitPanel({ kit, onTick }: Props): React.JSX.Element {
+export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Element {
   const [open, setOpen] = useState(true)
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -57,6 +117,7 @@ export function PostKitPanel({ kit, onTick }: Props): React.JSX.Element {
               </p>
             </div>
           )}
+          <SubmitWindow postedAt={kit.postedAt} onPosted={onPosted} />
           {kit.checklist.length > 0 && (
             <fieldset>
               <legend className="mb-1.5 font-medium text-muted-foreground text-xs">
