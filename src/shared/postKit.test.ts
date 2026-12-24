@@ -24,3 +24,10 @@ test('a caption over several lines keeps its line breaks, and stops at the check
   const two = 'Caption:\nFirst line.\n\nSecond line #ad\n\nChecklist:\n- [ ] one\n'
   expect(readKit(two).caption).toBe('First line.\n\nSecond line #ad')
 })
+
+test('the checklist reads as items, ticked or not, in their order', () => {
+  expect(readKit(kit).checklist).toEqual([
+    { done: true, text: 'disclosure on screen for 3 s and in the caption' },
+    { done: false, text: 'post from a linked account and submit the link within 30 minutes' }
+  ])
+})

@@ -4,13 +4,18 @@ export type PostKit = {
   length: string
   /** what to paste under the post, tags and disclosure included */
   caption: string
+  /** the brief's requirements, ticked when the clip meets them */
+  checklist: { done: boolean; text: string }[]
 }
+
+/** A checklist line: `- [x] what` or `- [ ] what`. */
+const ITEM = /^\s*[-*] \[( |x|X)\]\s+(.*)$/
 
 const HEADER = /^(Platforms|Length|Caption|Checklist|Posted):\s*(.*)$/
 
 /** The post kit in a `.post.txt` file's text. */
 export function readKit(text: string): PostKit {
-  const kit: PostKit = { platforms: '', length: '', caption: '' }
+  const kit: PostKit = { platforms: '', length: '', caption: '', checklist: [] }
   let section = ''
   const caption: string[] = []
   for (const line of text.split(/\r?\n/)) {
@@ -23,6 +28,8 @@ export function readKit(text: string): PostKit {
       continue
     }
     if (section === 'Caption') caption.push(line)
+    const item = section === 'Checklist' && ITEM.exec(line)
+    if (item) kit.checklist.push({ done: item[1] !== ' ', text: item[2].trim() })
   }
   kit.caption = caption.join('\n').trim()
   return kit
