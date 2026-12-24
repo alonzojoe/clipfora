@@ -44,7 +44,7 @@ It sits just below the top 200 px the platforms cover, above where the `Hook` st
 
 ## Post kit
 
-Next to each finished clip, write `<nn>-<clip>.post.txt` so the user can post and submit fast. Content Rewards only accepts a link submitted within 30 minutes of posting, from a linked account.
+Next to each finished clip, write `<nn>-<clip>.post.txt` so the user can post and submit fast. Content Rewards only accepts a link submitted within 30 minutes of posting, from a linked account. Clipfora shows the kit beside the clip, lets the user tick it and adds a `Posted:` line: when you rewrite a kit, keep that line and the ticks the user made.
 
 ```
 Platforms: TikTok, Instagram Reels
