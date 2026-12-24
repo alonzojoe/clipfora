@@ -110,7 +110,7 @@ test('posting again replaces a posted line even when it is the last line', () =>
 test('a fresh kit keeps the ticks and posted time of the kit it replaces', () => {
   const at = Date.parse('2026-12-24T10:00:00.000Z')
   const old = markPosted(tickItem(kit, POST, true), at)
-  const fresh = kit.replace('Post less.', 'Post less, again.')
+  const fresh = kit.replace('views doubled.', 'views doubled again.')
   const kept = readKit(keepProgress(fresh, old))
   expect(kept?.caption).toContain('again')
   expect(kept?.checklist.map((i) => i.done)).toEqual([true, true])
