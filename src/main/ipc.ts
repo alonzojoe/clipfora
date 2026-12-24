@@ -305,8 +305,12 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   )
   ipcMain.handle('postKit:posted', (_e, id: unknown) => {
     const kit = postedPostKit(id)
-    const w = getWin()
-    if (kit?.postedAt && w) remindSubmit(id, kit.postedAt, (name) => notifySubmit(w, name))
+    // the window is looked up when the reminder comes, since it may have been closed and made again by then
+    if (kit?.postedAt)
+      remindSubmit(id, kit.postedAt, (name) => {
+        const w = getWin()
+        if (w) notifySubmit(w, name)
+      })
     return kit
   })
   ipcMain.handle('clipboard:write', (_e, text: unknown) => {
