@@ -88,7 +88,7 @@ export function PostKitPanel({ kit, onTick, onPosted }: Props): React.JSX.Elemen
         onClick={() => setOpen((o) => !o)}
         className="flex h-11 shrink-0 items-center gap-2 px-4 text-left hover:bg-surface-2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
       >
-        <span className="font-semibold text-sm">Post kit</span>
+        <span className="shrink-0 font-semibold text-sm">Post kit</span>
         <span className="truncate text-muted-foreground text-xs">
           {[kit.platforms, kit.length].filter(Boolean).join(' · ')}
         </span>
