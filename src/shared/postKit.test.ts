@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readKit } from './postKit'
+import { readKit, tickItem } from './postKit'
 
 const kit = `Platforms: TikTok, Instagram Reels
 Length: 34 s (brief: 20 to 60 s)
@@ -43,4 +43,13 @@ test('the time it was posted is read back, and a kit not yet posted has none', (
 test('a file with no caption and no checklist is not a post kit', () => {
   expect(readKit('')).toBeNull()
   expect(readKit('Some notes the agent left\n')).toBeNull()
+})
+
+test('ticking an item rewrites only its own box', () => {
+  const ticked = tickItem(kit, 1, true)
+  expect(readKit(ticked)?.checklist.map((i) => i.done)).toEqual([true, true])
+  expect(ticked.replace('- [x] post from', '- [ ] post from')).toBe(kit)
+  expect(readKit(tickItem(kit, 0, false))?.checklist[0].done).toBe(false)
+  // an item that is not there changes nothing
+  expect(tickItem(kit, 5, true)).toBe(kit)
 })

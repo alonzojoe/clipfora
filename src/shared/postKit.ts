@@ -37,3 +37,17 @@ export function readKit(text: string): PostKit | null {
   kit.caption = caption.join('\n').trim()
   return kit.caption || kit.checklist.length > 0 ? kit : null
 }
+
+/** The kit's text with checklist item `index` ticked or not; unchanged when there is no such item. */
+export function tickItem(text: string, index: number, done: boolean): string {
+  let n = -1
+  let section = ''
+  return text
+    .split('\n')
+    .map((line) => {
+      section = HEADER.exec(line)?.[1] ?? section
+      if (section !== 'Checklist' || !ITEM.test(line) || ++n !== index) return line
+      return line.replace(/\[( |x|X)\]/, done ? '[x]' : '[ ]')
+    })
+    .join('\n')
+}
