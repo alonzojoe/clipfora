@@ -23,6 +23,12 @@ _Avoid_: tokens, characters, quota.
 **Export**: a clip or resource rendered for posting.
 _Avoid_: output, final.
 
+**Post kit**: what goes with a clip when it is posted: the platforms, the caption with its tags and disclosure, and the brief's checklist. It travels with the clip into its export.
+_Avoid_: post text, caption file.
+
+**Submit window**: the 30 minutes after a clip is posted in which Content Rewards accepts its link.
+_Avoid_: deadline, timer.
+
 **Reference video**: a video whose editing style the clips copy, such as its captions, framing, hook title and effects. Its footage and sound never appear in a clip. A reel holds at most five.
 _Avoid_: reference clip, style video, resource.
 
