@@ -73,3 +73,12 @@ export function leftText(ms: number): string {
   const s = Math.ceil(ms / 1000)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/** `fresh` with the ticks and posted time the user saved in `old`, the kit it replaces. */
+export function keepProgress(fresh: string, old: string): string {
+  const was = readKit(old)
+  if (!was) return fresh
+  let text = fresh
+  for (const item of was.checklist) if (item.done) text = tickItem(text, item.text, true)
+  return was.postedAt === null ? text : markPosted(text, was.postedAt)
+}

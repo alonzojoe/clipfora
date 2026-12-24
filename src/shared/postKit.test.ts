@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { leftText, markPosted, readKit, submitLeft, tickItem } from './postKit'
+import { keepProgress, leftText, markPosted, readKit, submitLeft, tickItem } from './postKit'
 
 const kit = `Platforms: TikTok, Instagram Reels
 Length: 34 s (brief: 20 to 60 s)
@@ -105,4 +105,16 @@ test('posting again replaces a posted line even when it is the last line', () =>
   const again = markPosted(last, at)
   expect(again.match(/^Posted:/gm)).toHaveLength(1)
   expect(readKit(again)?.postedAt).toBe(at)
+})
+
+test('a fresh kit keeps the ticks and posted time of the kit it replaces', () => {
+  const at = Date.parse('2026-12-24T10:00:00.000Z')
+  const old = markPosted(tickItem(kit, POST, true), at)
+  const fresh = kit.replace('Post less.', 'Post less, again.')
+  const kept = readKit(keepProgress(fresh, old))
+  expect(kept?.caption).toContain('again')
+  expect(kept?.checklist.map((i) => i.done)).toEqual([true, true])
+  expect(kept?.postedAt).toBe(at)
+  // nothing to keep from a kit that was never ticked or posted
+  expect(keepProgress(fresh, kit)).toBe(fresh)
 })
