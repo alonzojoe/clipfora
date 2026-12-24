@@ -143,10 +143,7 @@ export const ChatPanel = memo(function ChatPanel({
   }
 
   return (
-    <aside
-      aria-label="Clipping prompt"
-      className="flex w-[340px] shrink-0 flex-col border-l bg-panel"
-    >
+    <aside aria-label="Clipping prompt" className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-[53px] shrink-0 items-center border-subtle border-b px-3.5 font-semibold">
         Clipping prompt
       </div>
