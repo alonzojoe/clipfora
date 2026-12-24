@@ -77,3 +77,12 @@ test('the time left reads as minutes and seconds, rounded up', () => {
   expect(leftText(59_400)).toBe('1:00')
   expect(leftText(0)).toBe('0:00')
 })
+
+test('a kit saved with Windows line endings ticks and posts the same', () => {
+  const crlf = kit.replace(/\n/g, '\r\n')
+  expect(readKit(tickItem(crlf, 1, true))?.checklist.map((i) => i.done)).toEqual([true, true])
+  const at = Date.parse('2026-12-24T10:00:00.000Z')
+  const twice = markPosted(markPosted(crlf, at), at + 60_000)
+  expect(twice.match(/^Posted:/gm)).toHaveLength(1)
+  expect(readKit(twice)?.postedAt).toBe(at + 60_000)
+})

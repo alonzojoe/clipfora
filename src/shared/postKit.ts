@@ -11,9 +11,10 @@ export type PostKit = {
 }
 
 /** A checklist line: `- [x] what` or `- [ ] what`. */
-const ITEM = /^\s*[-*] \[( |x|X)\]\s+(.*)$/
+const ITEM = /^\s*[-*] \[( |x|X)\]\s+(.*?)\s*$/
 
-const HEADER = /^(Platforms|Length|Caption|Checklist|Posted):\s*(.*)$/
+// the trailing \s* also takes the \r of a Windows line ending
+const HEADER = /^(Platforms|Length|Caption|Checklist|Posted):\s*(.*?)\s*$/
 
 /** The post kit in a `.post.txt` file's text, or null when it holds no caption and no checklist. */
 export function readKit(text: string): PostKit | null {
@@ -54,7 +55,7 @@ export function tickItem(text: string, index: number, done: boolean): string {
 
 /** The kit's text with `Posted:` and the time `at` as its first line, replacing an earlier one. */
 export const markPosted = (text: string, at: number): string =>
-  `Posted: ${new Date(at).toISOString()}\n${text.replace(/^Posted:.*\n/m, '')}`
+  `Posted: ${new Date(at).toISOString()}\n${text.replace(/^Posted:.*\r?\n/m, '')}`
 
 /** How long after posting Content Rewards takes a clip's link. */
 export const SUBMIT_MS = 30 * 60_000
